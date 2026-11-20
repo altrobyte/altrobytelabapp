@@ -9,7 +9,6 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.graphics.Color
 import android.graphics.PixelFormat
 import android.net.Uri
 import android.os.Build
@@ -20,14 +19,12 @@ import android.provider.ContactsContract
 import org.json.JSONArray
 import android.util.Log
 import android.view.Gravity
-import android.view.View
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
 import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.widget.FrameLayout
-import android.widget.TextView
 import org.json.JSONObject
 import org.vosk.Model
 import org.vosk.Recognizer
@@ -47,13 +44,14 @@ import java.net.URL
  *  service, Travis, nervous, harvest, serve, "call Ravi" did. Adding near-twins (jervis, jarvi) split the confidence and
  *  lost the real word, so they are left out.
  *
- *  Talking: on a wake the microphone is let go and a thin glowing strip appears along the top of the screen, over any
- *  app (a system overlay, so it stays when the founder moves between apps). Under the strip, out of sight, one WebView
+ *  Talking: on a wake the microphone is let go and a see-through circular orb (OrbView, founder 21 Nov: "transparent
+ *  futuristic circular") appears over any app (a system overlay, so it stays when the founder moves between apps). It
+ *  sits top right at first; drag it anywhere and it stays there next time. Under the orb, out of sight, one WebView
  *  runs Altron's live voice page in founder mode. Only one: a second wake while talking does nothing. When the page
- *  rests (5 s of quiet) or the strip is tapped, the WebView is destroyed (the voice and its bill stop with it) and
+ *  rests (5 s of quiet) or the orb is tapped, the WebView is destroyed (the voice and its bill stop with it) and
  *  listening starts again.
  *
- *  The × on the strip ends the talk and listening goes on (founder, 25 Oct: after closing, "Jarvis" must still wake it).
+ *  A tap on the orb ends the talk and listening goes on (founder, 25 Oct: after closing, "Jarvis" must still wake it).
  *  Off: Stop in the notification, or swiping the app away, ends everything: no listening, no voice. */
 class WakeService : Service(), RecognitionListener {
     companion object {
@@ -72,7 +70,7 @@ class WakeService : Service(), RecognitionListener {
     private var model: Model? = null
     private var speech: SpeechService? = null
     private var strip: FrameLayout? = null
-    private var glow: GlowView? = null
+    private var glow: OrbView? = null
     private var web: WebView? = null
     private var talkWhenReady = false
 
@@ -262,35 +260,55 @@ class WakeService : Service(), RecognitionListener {
         glow = null
     }
 
-    // ── the strip ──
+    // ── the orb ──
 
+    @SuppressLint("ClickableViewAccessibility")
     private fun showStrip() {
         if (strip != null) return
         val d = resources.displayMetrics.density
+        val size = (120 * d).toInt()
+        val prefs = getSharedPreferences("altron", MODE_PRIVATE)
+        val wm = getSystemService(WINDOW_SERVICE) as WindowManager
         val box = FrameLayout(this)
-        // Over the voice page (added under everything later): a tap on the strip ends the talk; listening goes on.
-        box.addView(View(this).apply { setOnClickListener { endTalk(); listen() } },
-            FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
-        val g = GlowView(this)
-        box.addView(g, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, (14 * d).toInt(), Gravity.TOP))
-        val close = TextView(this).apply {
-            text = "✕"; setTextColor(Color.WHITE); textSize = 13f; gravity = Gravity.CENTER
-            setBackgroundColor(Color.argb(150, 15, 37, 48))
-            setOnClickListener { endTalk(); listen() }   // ends this talk; "Jarvis" still wakes it (Stop in the notification = off)
-        }
-        box.addView(close, FrameLayout.LayoutParams((30 * d).toInt(), (24 * d).toInt(), Gravity.TOP or Gravity.END).apply {
-            topMargin = (6 * d).toInt(); rightMargin = (8 * d).toInt()
-        })
+        val g = OrbView(this)
+        box.addView(g, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
         val type = if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
                    else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
-        val lp = WindowManager.LayoutParams(WindowManager.LayoutParams.MATCH_PARENT, (34 * d).toInt(), type,
+        val lp = WindowManager.LayoutParams(size, size, type,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-            PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP }
+            PixelFormat.TRANSLUCENT).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = prefs.getInt("orb_x", resources.displayMetrics.widthPixels - size - (12 * d).toInt())
+            y = prefs.getInt("orb_y", (56 * d).toInt())
+        }
+        // Drag to move (the place is kept); a tap without moving ends the talk and listening goes on.
+        val slop = 8 * d
+        var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var moved = false
+        g.setOnTouchListener { _, ev ->
+            when (ev.actionMasked) {
+                android.view.MotionEvent.ACTION_DOWN -> {
+                    downX = ev.rawX; downY = ev.rawY; startX = lp.x; startY = lp.y; moved = false
+                }
+                android.view.MotionEvent.ACTION_MOVE -> {
+                    val dx = ev.rawX - downX; val dy = ev.rawY - downY
+                    if (moved || dx * dx + dy * dy > slop * slop) {
+                        moved = true
+                        lp.x = startX + dx.toInt(); lp.y = startY + dy.toInt()
+                        try { wm.updateViewLayout(box, lp) } catch (_: Exception) {}
+                    }
+                }
+                android.view.MotionEvent.ACTION_UP -> {
+                    if (moved) prefs.edit().putInt("orb_x", lp.x).putInt("orb_y", lp.y).apply()
+                    else { endTalk(); listen() }   // "Jarvis" still wakes it (Stop in the notification = off)
+                }
+            }
+            true
+        }
         try {
-            (getSystemService(WINDOW_SERVICE) as WindowManager).addView(box, lp)
+            wm.addView(box, lp)
             strip = box; glow = g
         } catch (e: Exception) {
-            Log.w("Altron", "no strip (display over other apps not allowed?): ${e.message}")
+            Log.w("Altron", "no orb (display over other apps not allowed?): ${e.message}")
         }
     }
 
