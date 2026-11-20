@@ -208,11 +208,13 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
           content: Text(r['scheduled'] == true
               ? 'Scheduled for ${r['people']} people. See it in Report.'
               : 'Sending to ${r['people']} people, a few at a time. See how it goes in Report.')));
-      setState(() {
-        _text.clear();
-        _later = null;
-        _media = null;
-      });
+      if (mounted) {
+        setState(() {
+          _text.clear();
+          _later = null;
+          _media = null;
+        });
+      }
     } on CallerError catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(e.message)));
     } finally {
