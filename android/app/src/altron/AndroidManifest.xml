@@ -26,6 +26,8 @@
     <!-- "Sir, Ravi ka phone aa raha hai": the ringing number (both are needed for it on Android 10+). -->
     <uses-permission android:name="android.permission.READ_PHONE_STATE" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <!-- the ringtone silent while Jarvis says who is calling -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
 
     <application android:label="Jarvis" tools:replace="android:label">
         <activity android:name=".MainActivity" tools:node="remove" />

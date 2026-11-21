@@ -57,6 +57,7 @@ class WakeService : Service(), RecognitionListener {
     companion object {
         const val ACTION_TALK = "com.altrobyte.altron.TALK"
         const val ACTION_STOP = "com.altrobyte.altron.STOP"
+        const val ACTION_CALLS = "com.altrobyte.altron.CALLS"
         private const val CHANNEL = "altron_listening"
         private const val NOTE_ID = 7
         private const val GRAMMAR = "[\"jarvis\", \"service\", \"travis\", \"nervous\", \"harvest\", \"serve\", " +
@@ -92,8 +93,17 @@ class WakeService : Service(), RecognitionListener {
             getSharedPreferences("altron", MODE_PRIVATE).edit()
                 .putString("key", k).putString("api", intent.getStringExtra("api") ?: "").apply()
         }
+        // the plain "Sir, aapka phone aa raha hai" ready before any ring, so the first words come at once
+        if (!voiceFile("").exists()) Thread { fetchVoice("") }.start()
         when (intent?.action) {
             ACTION_STOP -> { off(); return START_NOT_STICKY }
+            ACTION_CALLS -> {
+                val p = getSharedPreferences("altron", MODE_PRIVATE)
+                p.edit().putBoolean("announce_calls", !callsOn()).apply()
+                if (!callsOn()) callOver()
+                goForeground()                     // the button shows the new state
+                return START_STICKY
+            }
             ACTION_TALK -> if (model == null) talkWhenReady = true else talk()
         }
         return START_STICKY
@@ -126,7 +136,7 @@ class WakeService : Service(), RecognitionListener {
 
     private fun listen() {
         val m = model ?: return
-        if (speech != null || web != null) return
+        if (speech != null || web != null || inCall) return
         try {
             val r = Recognizer(m, 16000.0f, GRAMMAR).apply { setWords(true) }
             speech = SpeechService(r, 16000.0f).also { it.startListening(this) }
@@ -163,9 +173,23 @@ class WakeService : Service(), RecognitionListener {
 
     // ── talking ──
 
+    // Backstop (21 Nov 2026): the page rests by itself after 25 s without words, but on one phone it never did and the
+    // talk stayed open for 20 minutes in call mode. With no "talk" from the page for 45 s, the app ends it itself.
+    private var lastLife = 0L
+    private val watchdog = object : Runnable {
+        override fun run() {
+            if (strip == null) return
+            if (System.currentTimeMillis() - lastLife > 45000) { endTalk(); main.postDelayed({ listen() }, 800); return }
+            main.postDelayed(this, 5000)
+        }
+    }
+
     private fun talk() {
         talkWhenReady = false
+        if (inCall) return                         // never during a phone call
         if (web != null) return                    // already talking: one voice only
+        lastLife = System.currentTimeMillis()
+        main.removeCallbacks(watchdog); main.postDelayed(watchdog, 5000)
         quiet()                                    // the voice page needs the microphone now
         showStrip()
         val prefs = getSharedPreferences("altron", MODE_PRIVATE)
@@ -203,9 +227,13 @@ class WakeService : Service(), RecognitionListener {
                 val m = try { JSONObject(s) } catch (e: Exception) { return }
                 if (m.optString("type") != "state") return
                 val st = m.optString("state")
+                Log.i("Altron", "page state: $st")
                 main.post {
                     if (st == "paused" || st == "error" || st == "out_of_minutes") { endTalk(); main.postDelayed({ listen() }, 800) }
-                    else glow?.speaking = st == "talk"
+                    else {
+                        glow?.speaking = st == "talk"
+                        if (st == "talk") lastLife = System.currentTimeMillis()
+                    }
                 }
             }
 
@@ -256,24 +284,99 @@ class WakeService : Service(), RecognitionListener {
         return JSONObject().put("calling", who.ifEmpty { number }).toString()
     }
 
-    // ── who is calling (founder: Jarvis says "Sir, Ravi ka phone aa raha hai" when the phone rings) ──
-    // The ring's number comes with READ_PHONE_STATE + READ_CALL_LOG; the name from the contacts (else none: "Sir, aapka
-    // phone aa raha hai"). The server speaks it in Jarvis's voice (/founder/caller-announcement) and keeps each name.
+    // ── who is calling (founder: "Sir, Ravi ka phone aa raha hai" the moment the phone rings, instead of the ringtone) ──
+    // Rebuilt 21 Nov 2026 from how the lost version worked: instant, the ringtone silent while Jarvis speaks it (again
+    // every few seconds until the call is answered or ends), and "Calls" on/off in the notification. The ring's number
+    // comes with READ_PHONE_STATE + READ_CALL_LOG, the name from the contacts. Each voice is kept on the phone, so a name
+    // heard once plays at once; the plain "Sir, aapka phone aa raha hai" is fetched ahead and covers a new name until its
+    // own voice arrives. Muting the ring needs Do Not Disturb access (asked once by the app).
 
     private var player: android.media.MediaPlayer? = null
+    @Volatile private var inCall = false
+    @Volatile private var ringing = false
+    private var ringMuted = false
     private var lastRing = ""
     private var lastRingAt = 0L
+    private var ringName = ""
+    private var plays = 0
+    private var token = ""
+    private var tokenAt = 0L
+
+    private fun callsOn() = getSharedPreferences("altron", MODE_PRIVATE).getBoolean("announce_calls", true)
 
     private val rings = object : android.content.BroadcastReceiver() {
         override fun onReceive(ctx: Context, i: Intent) {
-            if (i.getStringExtra(android.telephony.TelephonyManager.EXTRA_STATE) != android.telephony.TelephonyManager.EXTRA_STATE_RINGING) return
+            when (i.getStringExtra(android.telephony.TelephonyManager.EXTRA_STATE)) {
+                android.telephony.TelephonyManager.EXTRA_STATE_IDLE -> {
+                    callOver()
+                    if (inCall) { inCall = false; main.postDelayed({ listen() }, 2000) }
+                    return
+                }
+                android.telephony.TelephonyManager.EXTRA_STATE_OFFHOOK -> {
+                    inCall = true; callOver(); endTalk(); quiet()
+                    return
+                }
+                android.telephony.TelephonyManager.EXTRA_STATE_RINGING -> {
+                    // a phone call comes first: the voice and the microphone are let go (a talk left open broke calling)
+                    inCall = true; endTalk(); quiet()
+                    if (!callsOn()) return
+                    if (!ringing) { ringing = true; plays = 0; ringName = ""; playVoice(voiceFile("")) }
+                }
+                else -> return
+            }
             @Suppress("DEPRECATION")
-            val number = i.getStringExtra(android.telephony.TelephonyManager.EXTRA_INCOMING_NUMBER) ?: return   // the copy with the number
+            val number = i.getStringExtra(android.telephony.TelephonyManager.EXTRA_INCOMING_NUMBER) ?: return
             val now = System.currentTimeMillis()
             if (number == lastRing && now - lastRingAt < 30000) return    // Android sends each ring more than once
             lastRing = number; lastRingAt = now
-            announce(contactName(number))
+            val name = contactName(number)
+            ringName = name
+            val f = voiceFile(name)
+            if (f.exists()) playVoice(f)                                   // a known name: straight away
+            else Thread { if (fetchVoice(name)) main.post { if (ringing && player == null) playVoice(f) } }.start()
         }
+    }
+
+    private fun callOver() {
+        ringing = false
+        main.removeCallbacks(again)
+        player?.release(); player = null
+        muteRing(false)
+    }
+
+    private fun muteRing(on: Boolean) {
+        if (on == ringMuted) return
+        val am = getSystemService(Context.AUDIO_SERVICE) as android.media.AudioManager
+        try {
+            am.adjustStreamVolume(android.media.AudioManager.STREAM_RING,
+                if (on) android.media.AudioManager.ADJUST_MUTE else android.media.AudioManager.ADJUST_UNMUTE, 0)
+            ringMuted = on
+        } catch (e: Exception) { Log.w("Altron", "ring not muted (Do Not Disturb access?): ${e.message}") }
+    }
+
+    private val again = Runnable {
+        if (ringing && player == null && plays < 8) playVoice(voiceFile(ringName).takeIf { it.exists() } ?: voiceFile(""))
+    }
+
+    private fun playVoice(f: java.io.File) {
+        if (!ringing || !f.exists()) return
+        try {
+            main.removeCallbacks(again)
+            muteRing(true)                         // only once Jarvis really has something to say: else it rings as usual
+            player?.release()
+            player = android.media.MediaPlayer().apply {
+                setAudioAttributes(android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_ASSISTANT)
+                    .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                setDataSource(f.absolutePath)
+                setOnCompletionListener { p ->
+                    p.release(); if (player === p) player = null
+                    main.postDelayed(again, 1500)          // again until answered or ended, like a ringtone
+                }
+                prepare(); start()
+            }
+            plays++
+        } catch (e: Exception) { Log.w("Altron", "caller voice failed: ${e.message}"); player = null }
     }
 
     private fun contactName(number: String): String {
@@ -286,45 +389,54 @@ class WakeService : Service(), RecognitionListener {
         } catch (e: Exception) { "" }
     }
 
-    private fun announce(name: String) {
+    private fun voiceFile(name: String): java.io.File {
+        val dir = java.io.File(filesDir, "voices").apply { mkdirs() }
+        val id = java.security.MessageDigest.getInstance("SHA-1").digest(name.trim().lowercase().toByteArray())
+            .joinToString("") { "%02x".format(it) }
+        return java.io.File(dir, "$id.wav")
+    }
+
+    /** A sign-in for the server, kept 20 minutes so a ring does not wait for one. */
+    private fun signIn(): String {
+        if (token.isNotEmpty() && System.currentTimeMillis() - tokenAt < 20 * 60 * 1000) return token
         val prefs = getSharedPreferences("altron", MODE_PRIVATE)
         val key = prefs.getString("key", "") ?: ""
         val api = prefs.getString("api", "") ?: ""
-        if (key.isEmpty() || api.isEmpty()) return
-        Thread {
-            try {
-                val login = URL("$api/founder/key-login").openConnection() as HttpURLConnection
-                login.requestMethod = "POST"
-                login.setRequestProperty("X-Founder-Key", key)
-                login.connectTimeout = 8000; login.readTimeout = 8000
-                if (login.responseCode != 200) return@Thread
-                val token = JSONObject(login.inputStream.bufferedReader().readText()).optString("token")
-                val c = URL("$api/founder/caller-announcement").openConnection() as HttpURLConnection
-                c.requestMethod = "POST"
-                c.doOutput = true
-                c.setRequestProperty("Authorization", "Bearer $token")
-                c.setRequestProperty("Content-Type", "application/json")
-                c.connectTimeout = 8000; c.readTimeout = 15000
-                c.outputStream.use { it.write(JSONObject().put("name", name).toString().toByteArray()) }
-                if (c.responseCode != 200) { Log.w("Altron", "caller voice: ${c.responseCode}"); return@Thread }
-                val f = java.io.File(cacheDir, "caller.wav")
-                c.inputStream.use { inp -> f.outputStream().use { inp.copyTo(it) } }
-                main.post {
-                    player?.release()
-                    player = android.media.MediaPlayer().apply {
-                        setAudioAttributes(android.media.AudioAttributes.Builder()
-                            .setUsage(android.media.AudioAttributes.USAGE_ASSISTANT)
-                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                        setDataSource(f.absolutePath)
-                        setOnCompletionListener { it.release(); if (player === it) player = null }
-                        prepare(); start()
-                    }
-                }
-            } catch (e: Exception) { Log.w("Altron", "caller voice failed: ${e.message}") }
-        }.start()
+        if (key.isEmpty() || api.isEmpty()) return ""
+        val c = URL("$api/founder/key-login").openConnection() as HttpURLConnection
+        c.requestMethod = "POST"
+        c.setRequestProperty("X-Founder-Key", key)
+        c.connectTimeout = 8000; c.readTimeout = 8000
+        if (c.responseCode != 200) return ""
+        token = JSONObject(c.inputStream.bufferedReader().readText()).optString("token"); tokenAt = System.currentTimeMillis()
+        return token
     }
 
+    /** Jarvis's voice for this caller from the server, kept on the phone. */
+    private fun fetchVoice(name: String): Boolean = try {
+        val t = signIn()
+        val api = getSharedPreferences("altron", MODE_PRIVATE).getString("api", "") ?: ""
+        if (t.isEmpty()) false else {
+            val c = URL("$api/founder/caller-announcement").openConnection() as HttpURLConnection
+            c.requestMethod = "POST"
+            c.doOutput = true
+            c.setRequestProperty("Authorization", "Bearer $t")
+            c.setRequestProperty("Content-Type", "application/json")
+            c.connectTimeout = 8000; c.readTimeout = 20000
+            c.outputStream.use { it.write(JSONObject().put("name", name).toString().toByteArray()) }
+            if (c.responseCode != 200) { Log.w("Altron", "caller voice: ${c.responseCode}"); false }
+            else {
+                val f = voiceFile(name)
+                val tmp = java.io.File(f.path + ".part")
+                c.inputStream.use { inp -> tmp.outputStream().use { inp.copyTo(it) } }
+                tmp.renameTo(f)
+            }
+        }
+    } catch (e: Exception) { Log.w("Altron", "caller voice failed: ${e.message}"); false }
+
+
     private fun endTalk() {
+        main.removeCallbacks(watchdog)
         web?.let { it.loadUrl("about:blank"); it.destroy() }
         web = null
         strip?.let { try { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } catch (_: Exception) {} }
@@ -393,12 +505,15 @@ class WakeService : Service(), RecognitionListener {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val stop = PendingIntent.getService(this, 1, Intent(this, WakeService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE)
+        val calls = PendingIntent.getService(this, 2, Intent(this, WakeService::class.java).setAction(ACTION_CALLS),
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(this)
         val note = b.setContentTitle("Jarvis is listening")
             .setContentText("Say \"Jarvis\". Stop turns it off completely.")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setOngoing(true)
             .setContentIntent(talkNow)
+            .addAction(Notification.Action.Builder(null, if (callsOn()) "Calls: ON" else "Calls: OFF", calls).build())
             .addAction(Notification.Action.Builder(null, "Stop", stop).build())
             .build()
         if (Build.VERSION.SDK_INT >= 30) startForeground(NOTE_ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
