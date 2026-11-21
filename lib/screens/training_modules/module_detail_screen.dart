@@ -367,8 +367,8 @@ class _ModuleDetailScreenState extends State<ModuleDetailScreen> {
                 Expanded(
                   child: _ContentTypeCard(
                     icon: Icons.assignment_rounded,
-                    label: 'Assignment',
-                    subtitle: 'A task learners hand in (Assignments tab)',
+                    label: 'Challenge',
+                    subtitle: 'A task learners hand in (Challenges tab)',
                     color: const Color(0xFFE65100),
                     onTap: () {
                       Navigator.pop(ctx);
@@ -428,7 +428,7 @@ class _ModuleDetailScreenState extends State<ModuleDetailScreen> {
         id: 0,
         subtopicId: subtopic.id,
         type: type,
-        title: result['title'] ?? (type == 'assignment' ? 'Untitled assignment' : 'Untitled Notes'),
+        title: result['title'] ?? (type == 'assignment' ? 'Untitled challenge' : 'Untitled Notes'),
         htmlContent: result['html'] ?? '',
         order: subtopic.contentItems.length,
       );
@@ -1484,7 +1484,7 @@ class _SubtopicTile extends StatelessWidget {
       case 'project':
         return 'Project task · ${item.resourceUrl ?? 'esp32dev'}';
       case 'assignment':
-        return 'Assignment';
+        return 'Challenge';
       default:
         return item.type;
     }

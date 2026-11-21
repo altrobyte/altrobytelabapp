@@ -67,7 +67,7 @@ class _StudentWorkScreenState extends State<StudentWorkScreen> {
               child: Column(mainAxisSize: MainAxisSize.min, children: [
                 TextField(controller: name, decoration: const InputDecoration(labelText: 'Learner name')),
                 TextField(controller: phone, decoration: const InputDecoration(labelText: 'WhatsApp number (optional)')),
-                TextField(controller: title, decoration: const InputDecoration(labelText: 'Assignment')),
+                TextField(controller: title, decoration: const InputDecoration(labelText: 'Challenge')),
                 TextField(controller: mentor, decoration: const InputDecoration(labelText: 'Mentor')),
                 TextField(controller: link, decoration: const InputDecoration(labelText: 'Link to the work (https://…)')),
                 TextField(controller: learned, maxLines: 3, decoration: const InputDecoration(labelText: 'What they learnt (their words)')),
@@ -134,7 +134,7 @@ class _StudentWorkScreenState extends State<StudentWorkScreen> {
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
-            Expanded(child: Text('${w['name'] ?? ''} · ${'${w['title'] ?? ''}'.replaceFirst('Assignment: ', '')}', style: const TextStyle(fontWeight: FontWeight.w700))),
+            Expanded(child: Text('${w['name'] ?? ''} · ${'${w['title'] ?? ''}'.replaceFirst(RegExp(r'^(Assignment|Challenge): '), '')}', style: const TextStyle(fontWeight: FontWeight.w700))),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(color: color.withValues(alpha: .15), borderRadius: BorderRadius.circular(99)),

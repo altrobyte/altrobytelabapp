@@ -53,17 +53,17 @@
   // One place to hand in: the assignment's own page (18 Nov 2026, founder: "it was already there, why a form?").
   if (/^\/work\/submit\/?$/.test(location.pathname)) { location.replace('/learn/assignments'); return; }
   if (false) {
-    document.title = 'Submit your assignment · Altrobyte Lab';
+    document.title = 'Submit your challenge · Altrobyte Lab';
     // Only signed-in learners submit (18 Nov 2026, founder); their name and number come from the sign-in.
     var tok = ''; try { tok = JSON.parse(localStorage.getItem('flutter.student_token') || '""') || ''; } catch (x) {}
     if (!tok) {
-      app.innerHTML = '<h1>Submit your assignment</h1><p class="lead">Sign in with your WhatsApp number first, then come back to this page.</p>' +
+      app.innerHTML = '<h1>Submit your challenge</h1><p class="lead">Sign in with your WhatsApp number first, then come back to this page.</p>' +
         '<a class="btn btn-main" href="/signin?next=' + encodeURIComponent('/work/submit') + '">Sign in with WhatsApp</a>';
       return;
     }
-    app.innerHTML = '<h1>Submit your assignment</h1><p class="lead">Your mentor reviews it. With your permission, it goes on altrobytelab.com/work: a public page to share on LinkedIn.</p>' +
-      '<form id="f"><label>Assignment</label><select name="title" required><option value="">Loading the assignments…</option></select>' +
-      '<input name="other" maxlength="200" placeholder="Name of the assignment" style="display:none;margin-top:8px">' +
+    app.innerHTML = '<h1>Submit your challenge</h1><p class="lead">Your mentor reviews it. With your permission, it goes on altrobytelab.com/work: a public page to share on LinkedIn.</p>' +
+      '<form id="f"><label>Challenge</label><select name="title" required><option value="">Loading the challenges…</option></select>' +
+      '<input name="other" maxlength="200" placeholder="Name of the challenge" style="display:none;margin-top:8px">' +
       '<label>Mentor</label><input name="mentor" maxlength="80" value="Pawan Meena">' +
       '<label>Link to your work</label><input name="link" required type="url" placeholder="https://github.com/you/project">' +
       '<label>What did you learn? (2-3 lines)</label><textarea name="learned" rows="3" maxlength="1000"></textarea>' +
@@ -72,7 +72,7 @@
     var f = document.getElementById('f'), E = f.elements, sel = E.title;
     fetch(API + '/learn/roadmap').then(function (r) { return r.json(); }).then(function (d) {
       var opts = '<option value="">Choose…</option>';
-      (d.modules || []).forEach(function (m) { (m.items || []).forEach(function (it) { if (it.type === 'assignment') opts += '<option>' + esc(String(it.title).replace(/^Assignment:\s*/, '')) + '</option>'; }); });
+      (d.modules || []).forEach(function (m) { (m.items || []).forEach(function (it) { if (it.type === 'assignment') opts += '<option>' + esc(String(it.title).replace(/^(Assignment|Challenge):\s*/, '')) + '</option>'; }); });
       sel.innerHTML = opts + '<option value="__other">Other</option>';
     }).catch(function () { sel.innerHTML = '<option value="__other">Other</option>'; E.other.style.display = 'block'; });
     sel.onchange = function () { E.other.style.display = sel.value === '__other' ? 'block' : 'none'; };
@@ -80,7 +80,7 @@
       e.preventDefault();
       var msg = document.getElementById('msg'), b = f.querySelector('button');
       var title = sel.value === '__other' ? E.other.value.trim() : sel.value;
-      if (!title) { msg.textContent = 'Choose the assignment.'; return; }
+      if (!title) { msg.textContent = 'Choose the challenge.'; return; }
       b.disabled = true; b.textContent = 'Sending…';
       fetch(API + '/work/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify({
         name: '', title: title, mentor: E.mentor.value.trim(), link: E.link.value.trim(),
@@ -103,7 +103,7 @@
       ld.textContent = JSON.stringify({ '@context': 'https://schema.org', '@type': 'BlogPosting', headline: title, datePublished: w.date,
         author: { '@type': 'Person', name: w.name }, publisher: { '@type': 'Organization', name: 'Altrobyte Lab', url: 'https://altrobytelab.com' }, description: w.summary });
       document.head.appendChild(ld);
-      app.innerHTML = '<p style="margin:24px 0 0"><a class="muted" href="/work">← All student work</a></p><div class="k" style="margin-top:14px">Assignment</div><h1 style="margin-top:4px">' + esc(w.title) + '</h1>' +
+      app.innerHTML = '<p style="margin:24px 0 0"><a class="muted" href="/work">← All student work</a></p><div class="k" style="margin-top:14px">Challenge</div><h1 style="margin-top:4px">' + esc(w.title) + '</h1>' +
         '<div class="meta">' + esc(w.name) + (w.mentor ? ' · mentor ' + esc(w.mentor) : '') + (w.date ? ' · ' + day(w.date) : '') + '</div>' +
         '<p class="post">' + esc(w.summary) + '</p>' + (w.learned ? '<div class="quote">“' + esc(w.learned) + '”</div>' : '') +
         (w.link ? '<a class="btn btn-ghost" href="' + esc(w.link) + '" target="_blank" rel="noopener">See the work →</a>' : '') + cta;
@@ -111,7 +111,7 @@
   } else {
     fetch(API + '/work').then(function (r) { return r.json(); }).then(function (d) {
       var ws = d.work || [];
-      app.innerHTML = '<h1>Student work</h1><p class="lead">Projects and assignments built by our learners, reviewed by their mentors.</p>' +
+      app.innerHTML = '<h1>Student work</h1><p class="lead">Projects and challenges built by our learners, reviewed by their mentors.</p>' +
         (ws.length ? ws.map(function (w) {
           return '<a class="card" href="/work/' + esc(w.slug) + '"><div class="k">' + esc(w.name) + (w.date ? ' · ' + day(w.date) : '') + '</div><h2>' + esc(w.title) + '</h2>' +
             '<div class="muted" style="font-size:15px">' + esc(String(w.summary).slice(0, 220)) + (String(w.summary).length > 220 ? '…' : '') + '</div></a>';
