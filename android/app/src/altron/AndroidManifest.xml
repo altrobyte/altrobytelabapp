@@ -23,6 +23,9 @@
     <!-- "Altron, Ravi ko call karo": the founder's contacts and placing the call. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- "Sir, Ravi ka phone aa raha hai": the ringing number (both are needed for it on Android 10+). -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
 
     <application android:label="Jarvis" tools:replace="android:label">
         <activity android:name=".MainActivity" tools:node="remove" />

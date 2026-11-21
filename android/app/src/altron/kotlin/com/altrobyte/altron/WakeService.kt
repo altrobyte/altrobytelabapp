@@ -80,6 +80,8 @@ class WakeService : Service(), RecognitionListener {
         super.onCreate()
         running = true
         goForeground()
+        val f = android.content.IntentFilter(android.telephony.TelephonyManager.ACTION_PHONE_STATE_CHANGED)
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(rings, f, Context.RECEIVER_EXPORTED) else registerReceiver(rings, f)
         StorageService.unpack(this, "model-en-in", "model",
             { m -> model = m; if (talkWhenReady) talk() else listen() },
             { e -> Log.w("Altron", "wake model not ready: ${e.message}") })
@@ -105,6 +107,8 @@ class WakeService : Service(), RecognitionListener {
 
     override fun onDestroy() {
         running = false
+        try { unregisterReceiver(rings) } catch (_: Exception) {}
+        player?.release(); player = null
         quiet()
         endTalk()
         model?.close()
@@ -250,6 +254,74 @@ class WakeService : Service(), RecognitionListener {
             main.postDelayed({ listen() }, 3000)
         }
         return JSONObject().put("calling", who.ifEmpty { number }).toString()
+    }
+
+    // ── who is calling (founder: Jarvis says "Sir, Ravi ka phone aa raha hai" when the phone rings) ──
+    // The ring's number comes with READ_PHONE_STATE + READ_CALL_LOG; the name from the contacts (else none: "Sir, aapka
+    // phone aa raha hai"). The server speaks it in Jarvis's voice (/founder/caller-announcement) and keeps each name.
+
+    private var player: android.media.MediaPlayer? = null
+    private var lastRing = ""
+    private var lastRingAt = 0L
+
+    private val rings = object : android.content.BroadcastReceiver() {
+        override fun onReceive(ctx: Context, i: Intent) {
+            if (i.getStringExtra(android.telephony.TelephonyManager.EXTRA_STATE) != android.telephony.TelephonyManager.EXTRA_STATE_RINGING) return
+            @Suppress("DEPRECATION")
+            val number = i.getStringExtra(android.telephony.TelephonyManager.EXTRA_INCOMING_NUMBER) ?: return   // the copy with the number
+            val now = System.currentTimeMillis()
+            if (number == lastRing && now - lastRingAt < 30000) return    // Android sends each ring more than once
+            lastRing = number; lastRingAt = now
+            announce(contactName(number))
+        }
+    }
+
+    private fun contactName(number: String): String {
+        if (checkSelfPermission(android.Manifest.permission.READ_CONTACTS) != android.content.pm.PackageManager.PERMISSION_GRANTED) return ""
+        return try {
+            contentResolver.query(Uri.withAppendedPath(ContactsContract.PhoneLookup.CONTENT_FILTER_URI, Uri.encode(number)),
+                arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME), null, null, null)?.use { c ->
+                if (c.moveToFirst()) c.getString(0) ?: "" else ""
+            } ?: ""
+        } catch (e: Exception) { "" }
+    }
+
+    private fun announce(name: String) {
+        val prefs = getSharedPreferences("altron", MODE_PRIVATE)
+        val key = prefs.getString("key", "") ?: ""
+        val api = prefs.getString("api", "") ?: ""
+        if (key.isEmpty() || api.isEmpty()) return
+        Thread {
+            try {
+                val login = URL("$api/founder/key-login").openConnection() as HttpURLConnection
+                login.requestMethod = "POST"
+                login.setRequestProperty("X-Founder-Key", key)
+                login.connectTimeout = 8000; login.readTimeout = 8000
+                if (login.responseCode != 200) return@Thread
+                val token = JSONObject(login.inputStream.bufferedReader().readText()).optString("token")
+                val c = URL("$api/founder/caller-announcement").openConnection() as HttpURLConnection
+                c.requestMethod = "POST"
+                c.doOutput = true
+                c.setRequestProperty("Authorization", "Bearer $token")
+                c.setRequestProperty("Content-Type", "application/json")
+                c.connectTimeout = 8000; c.readTimeout = 15000
+                c.outputStream.use { it.write(JSONObject().put("name", name).toString().toByteArray()) }
+                if (c.responseCode != 200) { Log.w("Altron", "caller voice: ${c.responseCode}"); return@Thread }
+                val f = java.io.File(cacheDir, "caller.wav")
+                c.inputStream.use { inp -> f.outputStream().use { inp.copyTo(it) } }
+                main.post {
+                    player?.release()
+                    player = android.media.MediaPlayer().apply {
+                        setAudioAttributes(android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_ASSISTANT)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                        setDataSource(f.absolutePath)
+                        setOnCompletionListener { it.release(); if (player === it) player = null }
+                        prepare(); start()
+                    }
+                }
+            } catch (e: Exception) { Log.w("Altron", "caller voice failed: ${e.message}") }
+        }.start()
     }
 
     private fun endTalk() {
