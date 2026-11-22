@@ -62,7 +62,7 @@ h1{font-size:36px;line-height:1.08;margin:7px 0 8px;letter-spacing:-.02em}
 <h1>XR Lab</h1>
 <p class="lead">One IoT machine, three realities. Pick one and try it on your phone.</p>
 <button class="mode ar" data-mode="ar"><div class="ico">AR</div><div><b>Augmented Reality</b><span>Your real world, with live digital labels on top.</span><i>Like Google Maps live arrows</i></div></button>
-<button class="mode mr" data-mode="mr"><div class="ico">MR</div><div><b>Mixed Reality</b><span>Place a virtual machine in your real room.</span><i>Like previewing a sofa at home</i></div></button>
+<button class="mode mr" data-mode="mr"><div class="ico">MR</div><div><b>Mixed Reality</b><span>Put a robot on your real floor and give it work.</span><i>It sees you, moves and obeys</i></div></button>
 <button class="mode vr" data-mode="vr"><div class="ico">VR</div><div><b>Virtual Reality</b><span>Enter a dark factory. A ghost is watching you.</span><i>Look around and catch it</i></div></button>
 <p class="tip"><b>Easy way to remember:</b> AR <b>adds</b> information. MR <b>mixes</b> objects into your room. VR <b>replaces</b> your world.</p>
 <button id="install">Install XR Lab on this phone</button>
@@ -86,10 +86,11 @@ h1{font-size:36px;line-height:1.08;margin:7px 0 8px;letter-spacing:-.02em}
 <script type="module">
 import * as THREE from '/xr/three.module.min.js';
 import { makeGhost, CATCH_GOAL } from '/xr/ghost.js';
+import { makeRobot, CELL_GOAL } from '/xr/robot.js';
 const $ = s => document.querySelector(s);
 const INFO = {
   ar: ['Augmented Reality', 'Look around. The labels stay in place.'],
-  mr: ['Mixed Reality', 'The machine sits in your real room.'],
+  mr: ['Mixed Reality', 'A robot on your real floor.'],
   vr: ['Virtual Reality', 'Move your phone to look around. Sound helps!'],
 };
 const PARTS = {
@@ -163,10 +164,20 @@ const ghost = makeGhost(THREE, scene, camera, {
   won: boos => { $('#st').textContent = 'You caught the ghost!'; $('#sd').textContent = `Boo count: ${boos}. VR knows where you look because the phone's gyroscope tracks your head. That is how the ghost could sneak up when you looked away.`; $('#sheet').style.display = 'block'; $('#fault').textContent = 'Play again'; $('#fault').className = 'act fix'; $('#hint').textContent = 'VR replaces your world.'; },
   closeWon: () => { $('#sheet').style.display = 'none'; },
 });
-function ghostBubble() {
+const robot = makeRobot(THREE, scene, camera, {
+  hint: t => { $('#hint').textContent = t; },
+  stats: (n, c, text) => { $('#vT').textContent = `${n}/${CELL_GOAL}`; $('#vV').textContent = c + '%'; $('#vS').textContent = text; },
+  bubble: t => { const e = $('#gBubble'); e.textContent = t; if (!t) { e.style.display = 'none'; } },
+  place: v => { bubbleAt = v; },
+  stop: on => { const b = $('#fault'); b.textContent = on ? 'Resume robot' : 'Emergency STOP'; b.className = 'act ' + (on ? 'fix' : 'fault'); },
+  ping: () => { try { navigator.vibrate?.(40); } catch {} },
+  won: () => { $('#st').textContent = 'Mission complete!'; $('#sd').textContent = 'Every robot works like this: SENSE the world, THINK of a plan, ACT with motors. Mixed Reality placed it in your real room, on your real floor.'; $('#sheet').style.display = 'block'; const b = $('#fault'); b.textContent = 'Play again'; b.className = 'act fix'; },
+  closeWon: () => { $('#sheet').style.display = 'none'; },
+});
+function ghostBubble(view = camera) {
   const e = $('#gBubble');
   if (!bubbleAt || !e.textContent || stereo) { e.style.display = 'none'; return; }
-  W.copy(bubbleAt); W.y += .85; W.project(camera);
+  W.copy(bubbleAt); W.y += mode === 'vr' ? .85 : .12; W.project(view);
   if (W.z >= 1 || Math.abs(W.x) > 1.05 || Math.abs(W.y) > 1.05) { e.style.display = 'none'; return; }
   e.style.display = 'block';
   const w = e.offsetWidth, x = Math.max(6, Math.min(innerWidth - w - 6, (W.x + 1) / 2 * innerWidth - w / 2)), y = Math.max(70, (1 - W.y) / 2 * innerHeight - 40);
@@ -206,7 +217,9 @@ function pick() {
   if (h) { const [t, d] = PARTS[h.object.userData.part]; $('#st').textContent = t; $('#sd').textContent = d; $('#sheet').style.display = 'block'; }
 }
 function placeAt(v) {
-  root.position.copy(v); root.visible = true; placed = true; reticle.visible = false;
+  placed = true; reticle.visible = false;
+  if (mode === 'mr') { root.visible = false; robot.start(v.clone(), xrSession ? 1 : 1.15); return; }
+  root.position.copy(v); root.visible = true;
   root.rotation.y = Math.atan2(camera.position.x - v.x, camera.position.z - v.z) - Math.PI / 6;
   $('#hint').textContent = 'Tap a part to learn what it does';
 }
@@ -214,6 +227,7 @@ function tapScreen(x, y) {
   ray.setFromCamera({ x: x / innerWidth * 2 - 1, y: -(y / innerHeight) * 2 + 1 }, camera);
   if (mode === 'mr' && !placed) { if (ray.ray.intersectPlane(floor, P)) placeAt(P); return; }
   if (mode === 'vr') { ghost.tap(ray); return; }
+  if (mode === 'mr') { robot.tap(ray); return; }
   if (mode !== 'ar') pick();
 }
 let down = null;
@@ -230,14 +244,18 @@ function setFault(on) {
   b.textContent = on ? 'Repair the motor' : 'Damage the motor'; b.className = 'act ' + (on ? 'fix' : 'fault');
   if (root.visible) $('#hint').textContent = on ? 'Watch the temperature climb' : 'Motor repaired. Cooling down.';
 }
-$('#fault').addEventListener('click', () => { if (mode === 'vr') ghost.button(); else setFault(!faulty); });
+$('#fault').addEventListener('click', () => { if (mode === 'vr') ghost.button(); else if (mode === 'mr') robot.button(); else setFault(!faulty); });
 $('#closeSheet').addEventListener('click', () => $('#sheet').style.display = 'none');
 $('#extra').addEventListener('click', () => {
   if (mode === 'vr') { stereo = !stereo; exp.classList.toggle('stereo', stereo); $('#extra').textContent = stereo ? 'Exit headset view' : 'Headset view'; if (stereo) exp.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); size(); }
-  else if (mode === 'mr') { placed = false; root.visible = false; $('#hint').textContent = xrSession ? 'Point at the floor, then tap' : 'Tap the floor to place the machine'; }
+  else if (mode === 'mr') { robot.stop(); $('#sheet').style.display = 'none'; robotReady(); placed = false; root.visible = false; $('#hint').textContent = xrSession ? 'Point at the floor, then tap' : 'Tap the floor to place the robot'; }
   else { yaw = 0; zero = null; }
 });
 
+function robotReady() {
+  $('#vT').textContent = `0/${CELL_GOAL}`; $('#vV').textContent = '40%'; $('#vS').textContent = 'Not placed';
+  const b = $('#fault'); b.textContent = 'Emergency STOP'; b.className = 'act fault';
+}
 async function startCamera() {
   try {
     const asked = mode;
@@ -254,7 +272,7 @@ async function startXR() {
   const c = renderer.xr.getController(0); scene.add(c);
   c.addEventListener('select', () => {
     if (mode === 'mr' && !placed) { if (reticle.visible) placeAt(P.setFromMatrixPosition(reticle.matrix)); return; }
-    m4.identity().extractRotation(c.matrixWorld); ray.ray.origin.setFromMatrixPosition(c.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(m4); if (mode === 'mr') pick();
+    m4.identity().extractRotation(c.matrixWorld); ray.ray.origin.setFromMatrixPosition(c.matrixWorld); ray.ray.direction.set(0, 0, -1).applyMatrix4(m4); if (mode === 'mr') robot.tap(ray);
   });
   s.addEventListener('end', () => { if (mode) leave(); });
 }
@@ -266,13 +284,14 @@ async function enter(m) {
   $('#home').style.display = 'none'; exp.style.display = 'block'; exp.style.background = '#000'; exp.className = ''; $('#sheet').style.display = 'none';
   $('#mt').textContent = INFO[m][0]; $('#mh').textContent = INFO[m][1];
   camera.position.set(0, 0, 0); root.rotation.set(0, 0, 0); root.scale.setScalar(m === 'mr' ? .55 : 1);
-  M.g.visible = m !== 'ar';
+  M.g.visible = m === 'vr';
   room.visible = m === 'vr'; scene.background = m === 'vr' ? new THREE.Color(0x12303c) : null; video.style.display = m === 'vr' ? 'none' : 'block';
-  $('#extra').textContent = m === 'vr' ? 'Headset view' : m === 'mr' ? 'Move machine' : 'Re-centre';
-  $('#hint').textContent = m === 'mr' ? 'Tap the floor to place the machine' : m === 'ar' ? 'Labels are floating on your real world' : 'Tap a part to learn what it does';
+  $('#extra').textContent = m === 'vr' ? 'Headset view' : m === 'mr' ? 'Move robot' : 'Re-centre';
+  $('#hint').textContent = m === 'mr' ? 'Tap the floor to place the robot' : m === 'ar' ? 'Labels are floating on your real world' : 'Tap a part to learn what it does';
   const inVR = m === 'vr'; exp.classList.toggle('ghost', inVR); sky.intensity = inVR ? .34 : 2.1; sun.intensity = inVR ? .32 : 2; if (inVR) scene.background = new THREE.Color(0x071015);
-  $('#lT').textContent = inVR ? 'Caught' : 'Temperature'; $('#lV').textContent = inVR ? 'Boo!' : 'Vibration'; $('#lS').textContent = inVR ? 'Ghost distance' : 'Status';
-  if (!inVR) { $('#vT').textContent = '48°C'; $('#vV').textContent = 'Low'; $('#vS').textContent = 'Healthy'; }
+  const inMR = m === 'mr'; $('#lT').textContent = inVR ? 'Caught' : inMR ? 'Power cells' : 'Temperature'; $('#lV').textContent = inVR ? 'Boo!' : inMR ? 'Charge' : 'Vibration'; $('#lS').textContent = inVR ? 'Ghost distance' : inMR ? 'Robot' : 'Status';
+  if (m === 'ar') { $('#vT').textContent = '48°C'; $('#vV').textContent = 'Low'; $('#vS').textContent = 'Healthy'; }
+  if (inMR) robotReady();
   size();
   if (m === 'vr') { root.position.set(0, -1.09, -2.4); root.visible = true; placed = true; camera.rotation.set(0, 0, 0); camera.updateMatrixWorld(); ghost.start(); }
   else if (m === 'ar') { root.position.set(0, -.65, -2); root.scale.setScalar(.9); root.visible = true; placed = true; }
@@ -283,7 +302,7 @@ async function enter(m) {
   } else if (m !== 'vr') startCamera();
 }
 function leave() {
-  const was = mode; mode = null; renderer.setAnimationLoop(null); ghost.stop(); exp.classList.remove('ghost'); sky.intensity = 2.1; sun.intensity = 2;
+  const was = mode; mode = null; renderer.setAnimationLoop(null); ghost.stop(); robot.stop(); bubbleAt = null; exp.classList.remove('ghost'); sky.intensity = 2.1; sun.intensity = 2;
   if (xrSession) { const s = xrSession; xrSession = null; hitSource = null; if (was) s.end().catch(() => {}); }
   stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null;
   removeEventListener('deviceorientation', onOrient); gyro = null; stereo = false; root.visible = false; room.visible = false; reticle.visible = false;
@@ -294,7 +313,7 @@ $('#back').addEventListener('click', leave);
 
 const W = new THREE.Vector3();
 function labels(cam) {
-  const show = root.visible && !stereo && mode !== 'vr';
+  const show = root.visible && !stereo && mode === 'ar';
   PINS.forEach(p => {
     p.o.getWorldPosition(W); W.project(cam);
     const on = show && W.z < 1 && Math.abs(W.x) < 1.1 && Math.abs(W.y) < 1.1;
@@ -306,15 +325,16 @@ function labels(cam) {
 }
 function loop(t, frame) {
   const dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
-  if (mode !== 'vr') temp += ((faulty ? 97 : 48) - temp) * dt * .32;
+  if (mode === 'ar') temp += ((faulty ? 97 : 48) - temp) * dt * .32;
   M.fan.rotation.z -= dt * (faulty ? 2.2 : 11);
   M.g.position.x = faulty ? Math.sin(t * .07) * .012 : 0; M.g.position.z = faulty ? Math.cos(t * .09) * .008 : 0;
   const c = temp > 80 ? 0xf0604d : temp > 60 ? 0xffc34d : 0x43e08a; M.lightMat.color.setHex(c); M.lightMat.emissive.setHex(c);
-  if (mode !== 'vr') { $('#vT').textContent = Math.round(temp) + '°C'; $('#vV').textContent = vibText(); $('#vS').textContent = statusText(); }
+  if (mode === 'ar') { $('#vT').textContent = Math.round(temp) + '°C'; $('#vV').textContent = vibText(); $('#vS').textContent = statusText(); }
   if (frame) {
     const space = renderer.xr.getReferenceSpace();
     if (mode === 'ar') { const v = frame.getViewerPose(space); if (v && !root.userData.xr) { const pos = v.transform.position, q = new THREE.Quaternion().copy(v.transform.orientation), f = new THREE.Vector3(0, 0, -1.7).applyQuaternion(q); root.position.set(pos.x + f.x, pos.y - .55, pos.z + f.z); root.userData.xr = true; } }
     if (mode === 'mr' && !placed && hitSource) { const h = frame.getHitTestResults(hitSource); if (h.length) { const pose = h[0].getPose(space); reticle.visible = true; reticle.matrix.fromArray(pose.transform.matrix); } else reticle.visible = false; }
+    if (mode === 'mr') { robot.update(dt); ghostBubble(renderer.xr.getCamera()); }
     renderer.render(scene, camera); labels(renderer.xr.getCamera()); return;
   }
   aim();
@@ -324,6 +344,7 @@ function loop(t, frame) {
   }
   camera.updateMatrixWorld();
   if (mode === 'vr') { ghost.update(dt); ghostBubble(); }
+  if (mode === 'mr') { robot.update(dt); ghostBubble(); }
   const w = innerWidth, h = innerHeight;
   if (stereo) {
     renderer.setScissorTest(true); const base = camera.position.clone(), right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
