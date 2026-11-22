@@ -43,9 +43,17 @@ h1{font-size:36px;line-height:1.08;margin:7px 0 8px;letter-spacing:-.02em}
 .acts{display:flex;gap:7px}.act{flex:1;min-height:46px;border-radius:8px;border:1px solid var(--line);background:rgba(23,49,60,.95);font-weight:700;font-size:14px;padding:6px}.act.fault{background:var(--red);border-color:var(--red)}.act.fix{background:var(--green);border-color:var(--green);color:#06230F}
 #sheet{position:absolute;left:10px;right:10px;bottom:calc(164px + env(safe-area-inset-bottom));background:#fff;color:#14343F;border-radius:10px;padding:12px 44px 12px 14px;display:none;font-size:15px;line-height:1.38;max-width:520px;margin:auto}
 #sheet b{display:block;font-size:17px}#sheet button{position:absolute;right:5px;top:5px;width:36px;height:36px;border:0;background:none;font-size:18px;color:#14343F}
-#exp.stereo .top>div,#exp.stereo #labels,#exp.stereo .stats,#exp.stereo #hint{display:none}
+#exp.stereo .top>div,#exp.stereo #labels,#exp.stereo .stats,#exp.stereo #hint,#exp.stereo #gArrow,#exp.stereo #gBubble{display:none}
+#gCross{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;display:none;background:conic-gradient(#7FE9FF calc(var(--p,0)*1turn),rgba(255,255,255,.2) 0);-webkit-mask:radial-gradient(circle,transparent 17px,#000 18px);mask:radial-gradient(circle,transparent 17px,#000 18px)}
+#gDot{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:#fff;display:none}
+#exp.ghost #gCross,#exp.ghost #gDot{display:block}
+#exp.stereo #gCross,#exp.stereo #gDot{left:25%}
+#gArrow{position:absolute;left:50%;top:44%;width:0;height:0;display:none;color:#7FE9FF;font-size:30px;line-height:1;text-shadow:0 0 10px #18c8e8}
+#gBubble{position:absolute;left:0;top:0;display:none;background:#fff;color:#10242c;font-weight:800;font-size:15px;padding:7px 11px;border-radius:12px;white-space:nowrap;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+#gFlash{position:absolute;inset:0;background:radial-gradient(circle,transparent 25%,rgba(220,20,30,.85));opacity:0;pointer-events:none}
+#gFlash.go{animation:boo .75s ease-out}@keyframes boo{0%{opacity:1}100%{opacity:0}}
 #exp.stereo:after{content:"";position:absolute;left:50%;top:0;bottom:0;border-left:2px solid #000}
-@media(prefers-reduced-motion:reduce){.mode:active{transform:none}}
+@media(prefers-reduced-motion:reduce){.mode:active{transform:none}#gFlash.go{animation-duration:.01s}}
 </style>
 </head>
 <body>
@@ -55,7 +63,7 @@ h1{font-size:36px;line-height:1.08;margin:7px 0 8px;letter-spacing:-.02em}
 <p class="lead">One IoT machine, three realities. Pick one and try it on your phone.</p>
 <button class="mode ar" data-mode="ar"><div class="ico">AR</div><div><b>Augmented Reality</b><span>Your real world, with live digital labels on top.</span><i>Like Google Maps live arrows</i></div></button>
 <button class="mode mr" data-mode="mr"><div class="ico">MR</div><div><b>Mixed Reality</b><span>Place a virtual machine in your real room.</span><i>Like previewing a sofa at home</i></div></button>
-<button class="mode vr" data-mode="vr"><div class="ico">VR</div><div><b>Virtual Reality</b><span>Step inside a fully virtual factory.</span><i>Like safety training with no danger</i></div></button>
+<button class="mode vr" data-mode="vr"><div class="ico">VR</div><div><b>Virtual Reality</b><span>Enter a dark factory. A ghost is watching you.</span><i>Look around and catch it</i></div></button>
 <p class="tip"><b>Easy way to remember:</b> AR <b>adds</b> information. MR <b>mixes</b> objects into your room. VR <b>replaces</b> your world.</p>
 <button id="install">Install XR Lab on this phone</button>
 </main>
@@ -64,12 +72,12 @@ h1{font-size:36px;line-height:1.08;margin:7px 0 8px;letter-spacing:-.02em}
 <video id="cam" playsinline muted autoplay></video>
 <canvas id="gl"></canvas>
 <div id="ui">
-<div id="labels"></div>
+<div id="labels"></div><div id="gFlash"></div><div id="gCross"></div><div id="gDot"></div><div id="gArrow" aria-hidden="true">➤</div><div id="gBubble" role="status"></div>
 <div class="top"><button class="round" id="back" aria-label="Back">←</button><div><div id="mt"></div><div id="mh"></div></div></div>
 <div id="sheet" role="status"><button id="closeSheet" aria-label="Close">✕</button><b id="st"></b><span id="sd"></span></div>
 <div class="bot">
 <p id="hint"></p>
-<div class="stats"><div><b id="vT">48°C</b>Temperature</div><div><b id="vV">Low</b>Vibration</div><div><b id="vS">Healthy</b>Status</div></div>
+<div class="stats"><div><b id="vT">48°C</b><span id="lT">Temperature</span></div><div><b id="vV">Low</b><span id="lV">Vibration</span></div><div><b id="vS">Healthy</b><span id="lS">Status</span></div></div>
 <div class="acts"><button class="act fault" id="fault">Damage the motor</button><button class="act" id="extra"></button></div>
 </div>
 </div>
@@ -77,11 +85,12 @@ h1{font-size:36px;line-height:1.08;margin:7px 0 8px;letter-spacing:-.02em}
 
 <script type="module">
 import * as THREE from '/xr/three.module.min.js';
+import { makeGhost, CATCH_GOAL } from '/xr/ghost.js';
 const $ = s => document.querySelector(s);
 const INFO = {
   ar: ['Augmented Reality', 'Look around. The labels stay in place.'],
   mr: ['Mixed Reality', 'The machine sits in your real room.'],
-  vr: ['Virtual Reality', 'Move your phone to look around.'],
+  vr: ['Virtual Reality', 'Move your phone to look around. Sound helps!'],
 };
 const PARTS = {
   motor: ['Motor', 'The part that does the work. In a factory, a motor failure can stop the whole line.'],
@@ -96,7 +105,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.xr.enabled = true;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, 1, 0.02, 60);
-scene.add(camera, new THREE.HemisphereLight(0xffffff, 0x4a5b60, 2.1));
+const sky = new THREE.HemisphereLight(0xffffff, 0x4a5b60, 2.1); scene.add(camera, sky);
 const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(2, 4, 3); scene.add(sun);
 const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: .5, metalness: .25, ...o });
 
@@ -140,6 +149,29 @@ const room = new THREE.Group(); room.visible = false; scene.add(room);
 const reticle = new THREE.Mesh(new THREE.RingGeometry(.11, .15, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x4fcb85 }));
 reticle.matrixAutoUpdate = false; reticle.visible = false; scene.add(reticle);
 
+let bubbleAt = null;
+const ghost = makeGhost(THREE, scene, camera, {
+  hint: t => { $('#hint').textContent = t; },
+  count: (c, b) => { $('#vT').textContent = `${c}/${CATCH_GOAL}`; $('#vV').textContent = b; },
+  dist: d => { $('#vS').textContent = d.toFixed(1) + ' m'; },
+  ring: p => $('#gCross').style.setProperty('--p', p),
+  bubble: t => { const e = $('#gBubble'); e.textContent = t; if (!t) { e.style.display = 'none'; bubbleAt = null; } },
+  place: v => { bubbleAt = v; },
+  arrow: a => { const e = $('#gArrow'); if (a === null) { e.style.display = 'none'; return; } const r = Math.min(innerWidth, innerHeight) * .32; e.style.display = 'block'; e.style.transform = `translate(${Math.sin(a) * r - 13}px,${-Math.cos(a) * r - 15}px) rotate(${a - Math.PI / 2}rad)`; },
+  flash: () => { const e = $('#gFlash'); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); },
+  sound: off => { $('#fault').textContent = off ? 'Sound: off' : 'Sound: on'; $('#fault').className = 'act'; },
+  won: boos => { $('#st').textContent = 'You caught the ghost!'; $('#sd').textContent = `Boo count: ${boos}. VR knows where you look because the phone's gyroscope tracks your head. That is how the ghost could sneak up when you looked away.`; $('#sheet').style.display = 'block'; $('#fault').textContent = 'Play again'; $('#fault').className = 'act fix'; $('#hint').textContent = 'VR replaces your world.'; },
+  closeWon: () => { $('#sheet').style.display = 'none'; },
+});
+function ghostBubble() {
+  const e = $('#gBubble');
+  if (!bubbleAt || !e.textContent || stereo) { e.style.display = 'none'; return; }
+  W.copy(bubbleAt); W.y += .85; W.project(camera);
+  if (W.z >= 1 || Math.abs(W.x) > 1.05 || Math.abs(W.y) > 1.05) { e.style.display = 'none'; return; }
+  e.style.display = 'block';
+  const w = e.offsetWidth, x = Math.max(6, Math.min(innerWidth - w - 6, (W.x + 1) / 2 * innerWidth - w / 2)), y = Math.max(70, (1 - W.y) / 2 * innerHeight - 40);
+  e.style.transform = `translate(${x}px,${y}px)`;
+}
 let mode = null, faulty = false, temp = 48, placed = false, stereo = false, stream = null, hitSource = null, xrSession = null;
 let yaw = 0, pitch = 0, gyro = null, zero = null, last = 0;
 const statusText = () => temp > 80 ? 'CHECK NOW' : temp > 60 ? 'Warning' : 'Healthy';
@@ -181,6 +213,7 @@ function placeAt(v) {
 function tapScreen(x, y) {
   ray.setFromCamera({ x: x / innerWidth * 2 - 1, y: -(y / innerHeight) * 2 + 1 }, camera);
   if (mode === 'mr' && !placed) { if (ray.ray.intersectPlane(floor, P)) placeAt(P); return; }
+  if (mode === 'vr') { ghost.tap(ray); return; }
   if (mode !== 'ar') pick();
 }
 let down = null;
@@ -197,7 +230,7 @@ function setFault(on) {
   b.textContent = on ? 'Repair the motor' : 'Damage the motor'; b.className = 'act ' + (on ? 'fix' : 'fault');
   if (root.visible) $('#hint').textContent = on ? 'Watch the temperature climb' : 'Motor repaired. Cooling down.';
 }
-$('#fault').addEventListener('click', () => setFault(!faulty));
+$('#fault').addEventListener('click', () => { if (mode === 'vr') ghost.button(); else setFault(!faulty); });
 $('#closeSheet').addEventListener('click', () => $('#sheet').style.display = 'none');
 $('#extra').addEventListener('click', () => {
   if (mode === 'vr') { stereo = !stereo; exp.classList.toggle('stereo', stereo); $('#extra').textContent = stereo ? 'Exit headset view' : 'Headset view'; if (stereo) exp.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen(); size(); }
@@ -237,8 +270,11 @@ async function enter(m) {
   room.visible = m === 'vr'; scene.background = m === 'vr' ? new THREE.Color(0x12303c) : null; video.style.display = m === 'vr' ? 'none' : 'block';
   $('#extra').textContent = m === 'vr' ? 'Headset view' : m === 'mr' ? 'Move machine' : 'Re-centre';
   $('#hint').textContent = m === 'mr' ? 'Tap the floor to place the machine' : m === 'ar' ? 'Labels are floating on your real world' : 'Tap a part to learn what it does';
+  const inVR = m === 'vr'; exp.classList.toggle('ghost', inVR); sky.intensity = inVR ? .34 : 2.1; sun.intensity = inVR ? .32 : 2; if (inVR) scene.background = new THREE.Color(0x071015);
+  $('#lT').textContent = inVR ? 'Caught' : 'Temperature'; $('#lV').textContent = inVR ? 'Boo!' : 'Vibration'; $('#lS').textContent = inVR ? 'Ghost distance' : 'Status';
+  if (!inVR) { $('#vT').textContent = '48°C'; $('#vV').textContent = 'Low'; $('#vS').textContent = 'Healthy'; }
   size();
-  if (m === 'vr') { root.position.set(0, -1.09, -2.4); root.visible = true; placed = true; }
+  if (m === 'vr') { root.position.set(0, -1.09, -2.4); root.visible = true; placed = true; camera.rotation.set(0, 0, 0); camera.updateMatrixWorld(); ghost.start(); }
   else if (m === 'ar') { root.position.set(0, -.65, -2); root.scale.setScalar(.9); root.visible = true; placed = true; }
   renderer.setAnimationLoop(loop);               // first, so a slow camera never leaves a frozen screen
   if (xrStart) {
@@ -247,7 +283,7 @@ async function enter(m) {
   } else if (m !== 'vr') startCamera();
 }
 function leave() {
-  const was = mode; mode = null; renderer.setAnimationLoop(null);
+  const was = mode; mode = null; renderer.setAnimationLoop(null); ghost.stop(); exp.classList.remove('ghost'); sky.intensity = 2.1; sun.intensity = 2;
   if (xrSession) { const s = xrSession; xrSession = null; hitSource = null; if (was) s.end().catch(() => {}); }
   stream?.getTracks().forEach(t => t.stop()); stream = null; video.srcObject = null;
   removeEventListener('deviceorientation', onOrient); gyro = null; stereo = false; root.visible = false; room.visible = false; reticle.visible = false;
@@ -258,7 +294,7 @@ $('#back').addEventListener('click', leave);
 
 const W = new THREE.Vector3();
 function labels(cam) {
-  const show = root.visible && !stereo;
+  const show = root.visible && !stereo && mode !== 'vr';
   PINS.forEach(p => {
     p.o.getWorldPosition(W); W.project(cam);
     const on = show && W.z < 1 && Math.abs(W.x) < 1.1 && Math.abs(W.y) < 1.1;
@@ -270,11 +306,11 @@ function labels(cam) {
 }
 function loop(t, frame) {
   const dt = Math.min(.05, (t - last) / 1000 || .016); last = t;
-  temp += ((faulty ? 97 : 48) - temp) * dt * .32;
+  if (mode !== 'vr') temp += ((faulty ? 97 : 48) - temp) * dt * .32;
   M.fan.rotation.z -= dt * (faulty ? 2.2 : 11);
   M.g.position.x = faulty ? Math.sin(t * .07) * .012 : 0; M.g.position.z = faulty ? Math.cos(t * .09) * .008 : 0;
   const c = temp > 80 ? 0xf0604d : temp > 60 ? 0xffc34d : 0x43e08a; M.lightMat.color.setHex(c); M.lightMat.emissive.setHex(c);
-  $('#vT').textContent = Math.round(temp) + '°C'; $('#vV').textContent = vibText(); $('#vS').textContent = statusText();
+  if (mode !== 'vr') { $('#vT').textContent = Math.round(temp) + '°C'; $('#vV').textContent = vibText(); $('#vS').textContent = statusText(); }
   if (frame) {
     const space = renderer.xr.getReferenceSpace();
     if (mode === 'ar') { const v = frame.getViewerPose(space); if (v && !root.userData.xr) { const pos = v.transform.position, q = new THREE.Quaternion().copy(v.transform.orientation), f = new THREE.Vector3(0, 0, -1.7).applyQuaternion(q); root.position.set(pos.x + f.x, pos.y - .55, pos.z + f.z); root.userData.xr = true; } }
@@ -287,6 +323,7 @@ function loop(t, frame) {
     reticle.visible = !!hit; if (hit) reticle.matrix.makeTranslation(P.x, P.y, P.z);
   }
   camera.updateMatrixWorld();
+  if (mode === 'vr') { ghost.update(dt); ghostBubble(); }
   const w = innerWidth, h = innerHeight;
   if (stereo) {
     renderer.setScissorTest(true); const base = camera.position.clone(), right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
