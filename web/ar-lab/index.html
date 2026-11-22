@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AR Lab · Altrobyte</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0E2029">
+<!-- AR Lab demo (22 Nov 2026): Altron shows the LED wiring on the learner's live camera. The steps, voice and check are in
+     the backend's ar_lab.py. The drawing sits on the real holes through a perspective map from four marked holes. -->
+<style>
+:root{--bg:#0E2029;--card:#17313C;--line:#2B4B58;--ink:#F2F7F8;--dim:#A9C0C8;--orange:#FF9A3D;--teal:#2BB3BD;--red:#F0604D;--green:#4FCB85;--sans:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;--mono:ui-monospace,Consolas,Menlo,monospace}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans)}
+button,select{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,select:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 370px;height:100vh}
+.stage{position:relative;background:#000;overflow:hidden;min-height:300px}
+video,#ov{position:absolute;left:0;top:0}#ov{touch-action:none}
+.side{background:var(--card);border-left:1px solid var(--line);padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}
+.brand{font-size:12px;font-weight:800;letter-spacing:.09em;color:var(--orange);margin:0}h1{font-size:25px;line-height:1.15;margin:3px 0 0}
+h2{font-size:21px;line-height:1.2;margin:0}.dim{color:var(--dim);font-size:15px;line-height:1.42;margin:0}
+.btn{min-height:44px;border-radius:8px;border:1px solid var(--line);background:#20404C;font-weight:700;font-size:15px;padding:8px 12px}.btn:hover{background:#2A505E}.btn.go{background:var(--orange);border-color:var(--orange);color:#201204}.btn.chk{background:var(--teal);border-color:var(--teal);color:#06232A}.btn:disabled{opacity:.5;cursor:default}
+.row{display:flex;gap:8px}.row .btn{flex:1}
+select{width:100%;padding:9px;border-radius:7px;border:1px solid var(--line);background:#0F2630}
+ul.parts{margin:0;padding-left:20px;color:var(--dim);font-size:15px;line-height:1.6}
+.bar{display:flex;gap:4px}.bar i{flex:1;height:6px;border-radius:3px;background:var(--line)}.bar i.d{background:var(--green)}.bar i.c{background:var(--orange)}
+#say{background:#0F2630;border-left:3px solid var(--orange);border-radius:0 7px 7px 0;padding:10px 12px;font-size:16px;line-height:1.42}
+#res{border-radius:7px;padding:10px 12px;font-weight:600;font-size:15px;line-height:1.38;display:none}#res.ok{display:block;background:rgba(79,203,133,.2);color:#9CF0C1}#res.wrong{display:block;background:rgba(240,96,77,.2);color:#FFB3A8}#res.unclear,#res.wait{display:block;background:rgba(255,154,61,.16);color:#FFD2A6}
+pre{margin:0;background:#091820;color:#BFEBD0;font:13px/1.5 var(--mono);padding:10px;border-radius:7px;overflow:auto}
+#msg{position:absolute;left:50%;top:14px;transform:translateX(-50%);max-width:calc(100% - 24px);background:rgba(9,27,35,.94);padding:9px 14px;border-radius:7px;font-weight:700;font-size:15px;text-align:center;display:none}
+#empty{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:var(--dim);font-size:17px}
+@media(max-width:860px){.app{grid-template-columns:1fr;grid-template-rows:56vh auto;height:auto;min-height:100vh}.side{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div class="app">
+<main class="stage" id="stage"><div id="empty">Your camera will appear here.</div><video id="v" playsinline muted autoplay hidden></video><canvas id="ov" hidden></canvas><div id="msg" role="status"></div></main>
+<aside class="side" id="side">
+<div><p class="brand">ALTROBYTE AR LAB · DEMO</p><h1>Blink an LED with Altron</h1></div>
+<section id="p0">
+<p class="dim" style="margin-bottom:8px">Keep these on your table:</p>
+<ul class="parts"><li>ESP32 DevKit (30-pin)</li><li>Breadboard</li><li>1 LED and a 220 Ω resistor</li><li>2 male-to-male jumper wires</li><li>USB cable</li></ul>
+<p class="dim" style="margin:10px 0">Fix your camera above the table so it looks straight down at the breadboard. It should not move after this.</p>
+<select id="cams" aria-label="Camera" hidden style="margin-bottom:8px"></select>
+<button class="btn go" id="start" style="width:100%">Start camera</button>
+</section>
+<section id="p1" hidden>
+<h2>Mark your breadboard</h2>
+<p class="dim" style="margin:8px 0">Drag the 4 orange dots onto these exact holes: <b>a1, j1, j30, a30</b>. Zoom your eyes in, this is what makes the wiring land on the right holes.</p>
+<button class="btn go" id="marked" style="width:100%">Done, start wiring</button>
+</section>
+<section id="p2" hidden style="display:none;flex-direction:column;gap:12px">
+<div class="bar" id="bar"></div>
+<div><p class="dim" id="count"></p><h2 id="ttl"></h2></div>
+<div id="say"></div>
+<pre id="code" hidden></pre>
+<div id="res" role="status"></div>
+<button class="btn chk" id="check">Check my wiring</button>
+<div class="row"><button class="btn" id="back">Back</button><button class="btn" id="again">Say again</button><button class="btn go" id="next">Next</button></div>
+<button class="btn" id="remark">Camera moved? Mark again</button>
+</section>
+</aside>
+</div>
+<script>
+(function(){
+var API='https://edu.altrobytelab.com',$=function(i){return document.getElementById(i)},v=$('v'),ov=$('ov'),ctx=ov.getContext('2d'),stage=$('stage');
+var L=null,at=0,stream=null,H=null,phase=0,drag=-1,rect={x:0,y:0,w:1,h:1},pts=[],audio=null,sayId=0,clips={},lastCheck=0;
+var COL={a:0,b:1,c:2,d:3,e:4,f:7,g:8,h:9,i:10,j:11},REF=[[0,1],[11,1],[11,30],[0,30]],NAMES=['a1','j1','j30','a30'];
+function token(){var k=['flutter.jwt_token','flutter.token'];for(var i=0;i<k.length;i++){try{var t=JSON.parse(localStorage.getItem(k[i])||'""');if(t)return t}catch(e){}}return ''}
+function api(p,o){o=o||{};o.headers=Object.assign({Authorization:'Bearer '+token()},o.body?{'Content-Type':'application/json'}:{},o.headers||{});return fetch(API+p,o)}
+function msg(t){var m=$('msg');m.textContent=t||'';m.style.display=t?'block':'none'}
+function show(n){phase=n;[0,1,2].forEach(function(i){var e=$('p'+i);e.hidden=i!==n;e.style.display=i!==n?'none':(i===2?'flex':'block')});msg(n===1?'Drag each dot onto its hole':'')}
+
+// perspective map: board holes (column, row) to picture
+function solve(A,b){var n=b.length,i,j,k;for(i=0;i<n;i++){var p=i;for(j=i+1;j<n;j++)if(Math.abs(A[j][i])>Math.abs(A[p][i]))p=j;var t=A[i];A[i]=A[p];A[p]=t;t=b[i];b[i]=b[p];b[p]=t;if(Math.abs(A[i][i])<1e-9)return null;for(j=i+1;j<n;j++){var f=A[j][i]/A[i][i];for(k=i;k<n;k++)A[j][k]-=f*A[i][k];b[j]-=f*b[i]}}var x=[];for(i=n-1;i>=0;i--){var s=b[i];for(k=i+1;k<n;k++)s-=A[i][k]*x[k];x[i]=s/A[i][i]}return x}
+function homography(){var A=[],b=[];for(var i=0;i<4;i++){var x=REF[i][0],y=REF[i][1],u=pts[i][0],w=pts[i][1];A.push([x,y,1,0,0,0,-u*x,-u*y]);b.push(u);A.push([0,0,0,x,y,1,-w*x,-w*y]);b.push(w)}H=solve(A,b)}
+function mapXY(c,r){var d=H[6]*c+H[7]*r+1;return [rect.x+rect.w*(H[0]*c+H[1]*r+H[2])/d,rect.y+rect.h*(H[3]*c+H[4]*r+H[5])/d]}
+function hole(n){return mapXY(COL[n[0]],+n.slice(1))}
+function unit(){var a=mapXY(5,15),b=mapXY(6,15),c=mapXY(5,16);return Math.max(3,Math.min(Math.hypot(a[0]-b[0],a[1]-b[1]),Math.hypot(a[0]-c[0],a[1]-c[1])))}
+
+function fit(){var W=stage.clientWidth,Hh=stage.clientHeight,d=devicePixelRatio||1;ov.width=W*d;ov.height=Hh*d;ov.style.width=W+'px';ov.style.height=Hh+'px';ctx.setTransform(d,0,0,d,0,0);var vw=v.videoWidth||16,vh=v.videoHeight||9,s=Math.min(W/vw,Hh/vh);rect={w:vw*s,h:vh*s,x:(W-vw*s)/2,y:(Hh-vh*s)/2};v.style.left=rect.x+'px';v.style.top=rect.y+'px';v.style.width=rect.w+'px';v.style.height=rect.h+'px';if(pts.length)homography()}
+addEventListener('resize',fit);
+
+// drawing
+function ring(p,t,col){var u=unit(),r=u*.55+Math.sin(t/190)*u*.14;ctx.lineWidth=2.5;ctx.strokeStyle=col||'#4FCB85';ctx.beginPath();ctx.arc(p[0],p[1],r,0,7);ctx.stroke();ctx.globalAlpha=.25;ctx.beginPath();ctx.arc(p[0],p[1],r+u*(.35+.35*((t%900)/900)),0,7);ctx.stroke();ctx.globalAlpha=1}
+function tag(p,text,dx,dy,col){ctx.font='700 13px system-ui,Segoe UI,sans-serif';var w=ctx.measureText(text).width+12,x=Math.max(rect.x+3,Math.min(rect.x+rect.w-w-3,p[0]+dx-w/2)),y=Math.max(rect.y+3,Math.min(rect.y+rect.h-24,p[1]+dy-11));ctx.strokeStyle=col||'#FF9A3D';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(x+w/2,y+11);ctx.stroke();ctx.fillStyle='rgba(9,27,35,.94)';ctx.fillRect(x,y,w,22);ctx.fillStyle=col||'#FF9A3D';ctx.fillRect(x,y,3,22);ctx.fillStyle='#fff';ctx.textBaseline='middle';ctx.fillText(text,x+7,y+11.5)}
+function arc(a,b,lift){var mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return [mx+dy/l*lift,my-dx/l*lift]}
+function wire(a,b,col,t){var u=unit(),c=arc(a,b,-u*3.2);ctx.lineCap='round';ctx.lineWidth=Math.max(3,u*.34);ctx.strokeStyle='rgba(0,0,0,.45)';ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo(c[0],c[1],b[0],b[1]);ctx.stroke();ctx.lineWidth=Math.max(2,u*.22);ctx.strokeStyle=col;ctx.setLineDash([u*.9,u*.5]);ctx.lineDashOffset=-t/32;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo(c[0],c[1],b[0],b[1]);ctx.stroke();ctx.setLineDash([]);var k=((t%1500)/1500),q=1-k,x=q*q*a[0]+2*q*k*c[0]+k*k*b[0],y=q*q*a[1]+2*q*k*c[1]+k*k*b[1];ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,Math.max(3,u*.25),0,7);ctx.fill()}
+function poly(c,fill,stroke,dash){ctx.beginPath();c.forEach(function(p,i){i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1])});ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}ctx.strokeStyle=stroke;ctx.lineWidth=2.5;ctx.setLineDash(dash||[]);ctx.stroke();ctx.setLineDash([])}
+function espBox(t){var o=.6,c=[mapXY(1-o,1-o),mapXY(11+o,1-o),mapXY(11+o,15+o),mapXY(1-o,15+o)];poly(c,'rgba(79,203,133,.17)','#4FCB85',[9,6]);ctx.lineDashOffset=0;var u=mapXY(6,15.2);tag(u,'USB this side',0,unit()*3.2,'#4FCB85');tag(mapXY(1,1),'Left pins: column b',-20,-unit()*2,'#4FCB85');tag(mapXY(11,1),'Right pins: column j',20,-unit()*2,'#4FCB85');for(var r=1;r<=15;r++){ring2(mapXY(1,r));ring2(mapXY(11,r))}}
+function ring2(p){ctx.fillStyle='rgba(79,203,133,.9)';ctx.beginPath();ctx.arc(p[0],p[1],Math.max(1.6,unit()*.16),0,7);ctx.fill()}
+function resistor(a,b){var u=unit(),dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l,nx=-uy,ny=ux,h=u*.55,s=l*.28;ctx.lineWidth=Math.max(2,u*.14);ctx.strokeStyle='#D8DEE0';ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();var m=[(a[0]+b[0])/2,(a[1]+b[1])/2];poly([[m[0]-ux*s+nx*h,m[1]-uy*s+ny*h],[m[0]+ux*s+nx*h,m[1]+uy*s+ny*h],[m[0]+ux*s-nx*h,m[1]+uy*s-ny*h],[m[0]-ux*s-nx*h,m[1]-uy*s-ny*h]],'#D9B98A','#8A6D45');['#C0392B','#C0392B','#6B3E1E','#C9A227'].forEach(function(c,i){var f=-.6+i*.4;ctx.strokeStyle=c;ctx.lineWidth=Math.max(2,u*.2);ctx.beginPath();ctx.moveTo(m[0]+ux*s*f+nx*h,m[1]+uy*s*f+ny*h);ctx.lineTo(m[0]+ux*s*f-nx*h,m[1]+uy*s*f-ny*h);ctx.stroke()})}
+function led(a,b,t){var u=unit(),m=[(a[0]+b[0])/2,(a[1]+b[1])/2],on=Math.floor(t/500)%2===0;ctx.lineWidth=Math.max(2,u*.14);ctx.strokeStyle='#D8DEE0';ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(m[0],m[1]);ctx.lineTo(b[0],b[1]);ctx.stroke();if(on){ctx.fillStyle='rgba(255,70,50,.28)';ctx.beginPath();ctx.arc(m[0],m[1],u*1.5,0,7);ctx.fill()}ctx.fillStyle=on?'#FF4B38':'#8E2A20';ctx.strokeStyle='#FFD0C8';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(m[0],m[1],u*.72,0,7);ctx.fill();ctx.stroke()}
+var DRAW={
+ esp:function(t){espBox(t)},
+ signal:function(t){var a=hole('a13'),b=hole('a20');wire(a,b,'#FF9A3D',t);ring(a,t);ring(b,t);tag(a,'a13 = D13',-unit()*5,0);tag(b,'a20',-unit()*4,0)},
+ resistor:function(t){var a=hole('c20'),b=hole('c24');resistor(a,b);ring(a,t);ring(b,t);tag(a,'c20',unit()*5,-unit());tag(b,'c24',unit()*5,unit());tag([(a[0]+b[0])/2,(a[1]+b[1])/2],'220 Ω resistor',unit()*8,0,'#4FCB85')},
+ led:function(t){var a=hole('d24'),b=hole('d25');led(a,b,t);ring(a,t);ring(b,t);tag(a,'LONG leg (+) d24',unit()*7,-unit()*1.6);tag(b,'short leg (-) d25',unit()*7,unit()*1.6)},
+ ground:function(t){var a=hole('a25'),b=hole('a14');wire(a,b,'#20262A',t);ring(a,t);ring(b,t);tag(a,'a25',-unit()*4,0);tag(b,'a14 = GND',-unit()*5,0)},
+ run:function(t){done('esp');done('signal');done('resistor');done('led');done('ground');var a=hole('d24'),b=hole('d25');led(a,b,t);tag(a,'LED blinks here',unit()*7,0,'#4FCB85')}
+};
+function done(id){ctx.globalAlpha=.45;if(id==='esp')poly([mapXY(.4,.4),mapXY(11.6,.4),mapXY(11.6,15.6),mapXY(.4,15.6)],null,'#4FCB85');if(id==='signal')staticWire('a13','a20','#FF9A3D');if(id==='ground')staticWire('a25','a14','#20262A');if(id==='resistor')resistor(hole('c20'),hole('c24'));if(id==='led')led(hole('d24'),hole('d25'),1);ctx.globalAlpha=1}
+function staticWire(x,y,col){var a=hole(x),b=hole(y),u=unit(),c=arc(a,b,-u*3.2);ctx.lineWidth=Math.max(2,u*.22);ctx.strokeStyle=col;ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.quadraticCurveTo(c[0],c[1],b[0],b[1]);ctx.stroke()}
+function grid(){var c=[mapXY(-.5,.5),mapXY(11.5,.5),mapXY(11.5,30.5),mapXY(-.5,30.5)];poly(c,null,'rgba(255,154,61,.8)');ctx.fillStyle='rgba(255,255,255,.55)';for(var r=1;r<=30;r++)['a','b','c','d','e','f','g','h','i','j'].forEach(function(n){var p=mapXY(COL[n],r);ctx.fillRect(p[0]-1,p[1]-1,2,2)})}
+function frame(t){requestAnimationFrame(frame);if(ov.hidden)return;var W=stage.clientWidth,Hh=stage.clientHeight;ctx.clearRect(0,0,W,Hh);if(!H)return;
+ if(phase===1){grid();pts.forEach(function(p,i){var s=[rect.x+rect.w*p[0],rect.y+rect.h*p[1]];ctx.fillStyle='#FF9A3D';ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(s[0],s[1],9,0,7);ctx.fill();ctx.stroke();ctx.strokeStyle='#000';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(s[0]-5,s[1]);ctx.lineTo(s[0]+5,s[1]);ctx.moveTo(s[0],s[1]-5);ctx.lineTo(s[0],s[1]+5);ctx.stroke();tag(s,NAMES[i],(i===1||i===2?1:-1)*44,(i<2?-1:1)*26)})}
+ else if(phase===2&&L){var s=L.steps[at];for(var i=0;i<at&&s.id!=='run';i++)done(L.steps[i].id);DRAW[s.id](t)}}
+
+// the corners
+function evPt(e){var r=ov.getBoundingClientRect();return [(e.clientX-r.left-rect.x)/rect.w,(e.clientY-r.top-rect.y)/rect.h]}
+ov.addEventListener('pointerdown',function(e){if(phase!==1)return;var p=evPt(e),best=-1,bd=1e9;pts.forEach(function(q,i){var d=Math.hypot((q[0]-p[0])*rect.w,(q[1]-p[1])*rect.h);if(d<bd){bd=d;best=i}});if(bd<46){drag=best;ov.setPointerCapture(e.pointerId)}});
+ov.addEventListener('pointermove',function(e){if(drag<0)return;var p=evPt(e);pts[drag]=[Math.min(1,Math.max(0,p[0])),Math.min(1,Math.max(0,p[1]))];homography()});
+ov.addEventListener('pointerup',function(){drag=-1});
+
+// voice
+function stopVoice(){sayId++;if(audio){audio.pause();audio=null}try{speechSynthesis.cancel()}catch(e){}}
+function fallback(text){try{var u=new SpeechSynthesisUtterance(text);u.lang='hi-IN';speechSynthesis.speak(u)}catch(e){}}
+function speakStep(){var n=at,id=++sayId;if(audio){audio.pause();audio=null}try{speechSynthesis.cancel()}catch(e){}
+ var p=clips[n]||(clips[n]=api('/trainer/ar/say',{method:'POST',body:JSON.stringify({step:n})}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return URL.createObjectURL(b)}).catch(function(e){delete clips[n];throw e}));
+ p.then(function(url){if(id!==sayId)return;audio=new Audio(url);return audio.play()}).catch(function(){if(id===sayId)fallback(L.steps[n].say)})}
+function speakText(t){stopVoice();fallback(t)}
+
+function drawStep(){var s=L.steps[at];$('count').textContent='Step '+(at+1)+' of '+L.steps.length;$('ttl').textContent=s.title;$('say').textContent=s.text;$('code').hidden=s.id!=='run';var r=$('res');r.className='';r.textContent='';$('back').disabled=at===0;$('next').textContent=at===L.steps.length-1?'Finish':'Next';$('bar').innerHTML=L.steps.map(function(x,i){return '<i class="'+(i<at?'d':i===at?'c':'')+'"></i>'}).join('');speakStep()}
+function goStep(n){at=Math.max(0,Math.min(L.steps.length-1,n));drawStep()}
+
+$('start').addEventListener('click',function(){var b=$('start');b.disabled=true;b.textContent='Starting...';
+ if(!token()){b.disabled=false;b.textContent='Start camera';msg('AR Lab is in team testing. It opens for students soon.');return}
+ api('/trainer/ar/lesson').then(function(r){if(r.status===401||r.status===403)throw 'login';if(!r.ok)throw 'server';return r.json()}).then(function(d){L=d;$('code').textContent=d.code;return openCam()}).then(function(){return navigator.mediaDevices.enumerateDevices()}).then(function(list){var c=list.filter(function(x){return x.kind==='videoinput'}),s=$('cams');if(c.length>1){s.hidden=false;s.innerHTML=c.map(function(x,i){return '<option value="'+x.deviceId+'">'+(x.label||('Camera '+(i+1))).replace(/</g,'')+'</option>'}).join('');$('p1').insertBefore(s,$('marked'))}
+  fit();var hw=.36*(11/29)*rect.h/rect.w;pts=[[.5-hw,.14],[.5+hw,.14],[.5+hw,.86],[.5-hw,.86]];homography();show(1)}).catch(function(e){b.disabled=false;b.textContent='Start camera';msg(e==='login'?'AR Lab is in team testing. It opens for students soon.':e==='server'?'Could not load the lesson. Try again.':'Allow the camera in your browser and try again.')})});
+function openCam(id){if(stream)stream.getTracks().forEach(function(t){t.stop()});return navigator.mediaDevices.getUserMedia({audio:false,video:id?{deviceId:{exact:id},width:{ideal:1920},height:{ideal:1080}}:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}}).then(function(s){stream=s;v.srcObject=s;v.hidden=false;ov.hidden=false;$('empty').style.display='none';return new Promise(function(ok){if(v.videoWidth)ok();else{v.onloadedmetadata=function(){ok()};setTimeout(ok,2500)}})}).then(function(){v.play().catch(function(){});fit()})}
+$('cams').addEventListener('change',function(e){openCam(e.target.value).catch(function(){msg('That camera did not open.')})});
+$('marked').addEventListener('click',function(){if(!H){msg('Move the dots apart.');return}show(2);goStep(0)});
+$('remark').addEventListener('click',function(){stopVoice();show(1)});
+$('next').addEventListener('click',function(){if(at===L.steps.length-1){stopVoice();var r=$('res');r.className='ok';r.textContent='Demo complete! You wired and blinked an LED with Altron.';speakText('Shabaash! Aapne LED blink kar li.');return}goStep(at+1)});
+$('back').addEventListener('click',function(){goStep(at-1)});
+$('again').addEventListener('click',speakStep);
+
+function photo(){var c=document.createElement('canvas'),s=Math.min(1,1280/v.videoWidth);c.width=Math.round(v.videoWidth*s);c.height=Math.round(v.videoHeight*s);var x=c.getContext('2d');x.drawImage(v,0,0,c.width,c.height);var id=L.steps[at].id,m=function(c0,r){var d=H[6]*c0+H[7]*r+1;return [c.width*(H[0]*c0+H[1]*r+H[2])/d,c.height*(H[3]*c0+H[4]*r+H[5])/d]},H2={esp:null,signal:['a13','a20'],resistor:['c20','c24'],led:['d24','d25'],ground:['a25','a14'],run:null}[id];x.strokeStyle='#00FF66';x.lineWidth=2;if(id==='esp'){var q=[m(.4,.4),m(11.6,.4),m(11.6,15.6),m(.4,15.6)];x.beginPath();q.forEach(function(p,i){i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1])});x.closePath();x.stroke()}(H2||[]).forEach(function(n){var p=m(COL[n[0]],+n.slice(1));x.beginPath();x.arc(p[0],p[1],Math.max(6,c.width/110),0,7);x.stroke()});return c.toDataURL('image/jpeg',.82).split(',')[1]}
+$('check').addEventListener('click',function(){var now=Date.now();if(now-lastCheck<3000)return;lastCheck=now;var b=$('check'),r=$('res'),n=at;b.disabled=true;r.className='wait';r.textContent='Altron is looking at your board...';stopVoice();
+ api('/trainer/ar/check',{method:'POST',body:JSON.stringify({step:n,image:photo()})}).then(function(x){if(!x.ok)throw 0;return x.json()}).then(function(d){if(n!==at)return;r.className=d.status;r.textContent=(d.status==='ok'?'✓ ':d.status==='wrong'?'✗ ':'')+d.say;speakText(d.say)}).catch(function(){if(n===at){r.className='unclear';r.textContent='Abhi check nahi ho paya. Ek baar phir try kijiye.'}}).then(function(){b.disabled=false})});
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
