@@ -23,6 +23,11 @@
         "destination": "/admissions/index.html"
       },
       {
+        "//": "XR Lab: try AR, MR and VR on a phone, opened from the AR/VR note (22 Nov 2026, founder). The note is sandboxed, so the camera needs its own page.",
+        "source": "/xr",
+        "destination": "/xr/index.html"
+      },
+      {
         "//": "Careers: internships and the application (19 Nov 2026).",
         "source": "/careers",
         "destination": "/careers/index.html"

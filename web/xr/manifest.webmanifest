@@ -1,0 +1,15 @@
+{
+  "name": "XR Lab by Altrobyte",
+  "short_name": "XR Lab",
+  "description": "Try AR, MR and VR on your phone with a live IoT machine.",
+  "start_url": "/xr/",
+  "scope": "/xr/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0E2029",
+  "theme_color": "#0E2029",
+  "icons": [
+    { "src": "/icons/Icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/Icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
