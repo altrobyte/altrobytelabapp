@@ -3,12 +3,12 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
-  firebase_auth
   firebase_core
+  firebase_auth
   permission_handler_windows
-  share_plus
   universal_ble
   url_launcher_windows
+  share_plus
   webview_windows
 )
 
