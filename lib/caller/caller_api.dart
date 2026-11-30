@@ -191,6 +191,11 @@ class CallerApi {
   // ── templates and campaigns (crm_campaigns.py) ──
   Future<List<Map<String, dynamic>>> waTemplates() async => _maps(await _send('GET', '/crm/wa-templates', null, const Duration(seconds: 40)), 'templates');
 
+  /// The templates with the server's warning when Meta could not be read and the saved list is shown instead.
+  Future<({List<Map<String, dynamic>> templates, String warning})> waTemplateList() async {
+    final r = await _send('GET', '/crm/wa-templates', null, const Duration(seconds: 40));
+    return (templates: _maps(r, 'templates'), warning: r is Map ? '${r['warning'] ?? ''}' : '');
+  }
   Future<void> deleteTemplate(String name) => _send('DELETE', '/crm/wa-templates/${Uri.encodeComponent(name)}');
 
   /// A form with an optional file, sent once to the host that answered last.

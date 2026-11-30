@@ -372,6 +372,105 @@ class _SendTabState extends State<_SendTab> with AutomaticKeepAliveClientMixin {
 }
 
 // ── Templates ──────────────────────────────────────────────────────────────
+// 27 Nov 2026 (founder: "ye khali kyu hai, smart feature banao"): never a blank screen. When Meta cannot be read the
+// server sends the list it saved last time with a warning; with no list at all the reason is shown with ready-made
+// templates to start from. Each template says what our campaigns did with it (sent, replies), the best one is marked,
+// and a rejected one can be fixed and sent again in one tap.
+
+/// What the New template form opens with.
+class _Draft {
+  final String title, hint, name, category, body, headerKind, headerText, footer, btnText, btnUrl, quick;
+  const _Draft({
+    this.title = '',
+    this.hint = '',
+    this.name = '',
+    this.category = 'MARKETING',
+    this.body = 'Hi {{name}}, ',
+    this.headerKind = '',
+    this.headerText = '',
+    this.footer = 'Reply STOP to unsubscribe',
+    this.btnText = '',
+    this.btnUrl = '',
+    this.quick = '',
+  });
+
+  /// A template from Meta back into the form: {{1}}/{{2}} become {{name}}/{{text}} again; a media header needs a new
+  /// sample, so it starts as no header.
+  factory _Draft.of(Map<String, dynamic> t) {
+    final vars = ((t['vars'] as List?) ?? const []).map((e) => '$e').toList();
+    var body = '${t['body'] ?? ''}';
+    for (var i = 0; i < vars.length; i++) {
+      body = body.replaceAll('{{${i + 1}}}', '{{${vars[i]}}}');
+    }
+    final buttons = ((t['buttons'] as List?) ?? const []).whereType<Map>().toList();
+    final link = buttons.where((b) => b['type'] == 'url').firstOrNull;
+    final name = '${t['name'] ?? ''}'.replaceAll(RegExp(r'_v\d+$'), '');
+    return _Draft(
+      name: '${name}_v2',
+      category: '${t['category']}'.toUpperCase() == 'UTILITY' ? 'UTILITY' : 'MARKETING',
+      body: body,
+      headerKind: t['header_kind'] == 'text' ? 'text' : '',
+      headerText: '${t['header'] ?? ''}',
+      footer: '${t['footer'] ?? ''}',
+      btnText: '${link?['text'] ?? ''}',
+      btnUrl: '${link?['url'] ?? ''}',
+      quick: buttons.where((b) => b['type'] == 'quick_reply').map((b) => '${b['text']}').join(' | '),
+    );
+  }
+}
+
+const _starters = [
+  _Draft(
+    title: 'Free demo class invite',
+    hint: 'Marketing · the date and time typed when you send',
+    name: 'free demo invite',
+    body: 'Hi {{name}}, our next free live demo class on embedded systems and IoT is {{text}}. You will see an ESP32 '
+        'project built live and can ask any doubt. Reply YES to book your seat.',
+    quick: 'Yes, book me | Call me',
+  ),
+  _Draft(
+    title: 'New batch starting',
+    hint: 'Marketing · the start date typed when you send',
+    name: 'new batch announcement',
+    body: 'Hi {{name}}, a new Altrobyte Lab batch in embedded systems and IoT starts {{text}}. Live classes, your own '
+        'lab kit and real projects. Reply YES for the details.',
+    quick: 'Yes, send details | Call me',
+  ),
+  _Draft(
+    title: 'Lab kit offer',
+    hint: 'Marketing · with a button to the kits page',
+    name: 'lab kit offer',
+    body: 'Hi {{name}}, build your own electronics and IoT lab at home. Our ready lab kits come with every part tested '
+        'and free lessons for each part. Pick the one for what you want to build.',
+    btnText: 'See lab kits',
+    btnUrl: 'https://altrobytelab.com/kits',
+  ),
+  _Draft(
+    title: 'Follow-up, no reply yet',
+    hint: 'Marketing · for leads who went quiet',
+    name: 'gentle follow up',
+    body: 'Hi {{name}}, just checking in. Do you still want to learn embedded systems and IoT with us? Reply YES and we '
+        'will call you at a time that suits you.',
+    quick: 'Yes | Not now',
+  ),
+  _Draft(
+    title: 'Class reminder',
+    hint: 'Utility · for someone already enrolled',
+    name: 'class reminder',
+    category: 'UTILITY',
+    body: 'Hi {{name}}, a reminder that your Altrobyte Lab class is {{text}}. Please join on time with your kit ready.',
+    footer: '',
+  ),
+  _Draft(
+    title: 'Fee reminder',
+    hint: 'Utility · the amount and due date typed when you send',
+    name: 'fee reminder',
+    category: 'UTILITY',
+    body: 'Hi {{name}}, a gentle reminder about your Altrobyte Lab fee: {{text}}. Reply here if you need any help with '
+        'the payment.',
+    footer: '',
+  ),
+];
 
 class _TemplatesTab extends StatefulWidget {
   const _TemplatesTab();
@@ -383,6 +482,7 @@ class _TemplatesTab extends StatefulWidget {
 class _TemplatesTabState extends State<_TemplatesTab> {
   List<Map<String, dynamic>>? _list;
   String? _problem;
+  String _warning = '', _query = '', _filter = 'all';
 
   CallerApi get _api => context.read<CallerController>().api;
 
@@ -395,11 +495,21 @@ class _TemplatesTabState extends State<_TemplatesTab> {
   Future<void> _load() async {
     setState(() => _problem = null);
     try {
-      final t = await _api.waTemplates();
-      if (mounted) setState(() => _list = t);
+      final r = await _api.waTemplateList();
+      if (mounted) {
+        setState(() {
+          _list = r.templates;
+          _warning = r.warning;
+        });
+      }
     } on CallerError catch (e) {
       if (mounted) setState(() => _problem = e.message);
     }
+  }
+
+  Future<void> _open([_Draft? draft]) async {
+    final made = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => _NewTemplate(start: draft)));
+    if (made == true) _load();
   }
 
   Future<void> _delete(Map<String, dynamic> t) async {
@@ -423,61 +533,202 @@ class _TemplatesTabState extends State<_TemplatesTab> {
     }
   }
 
+  static String _group(Map<String, dynamic> t) => switch ('${t['status']}') {
+        'approved' => 'approved',
+        'rejected' || 'disabled' || 'paused' => 'rejected',
+        _ => 'pending',
+      };
+
+  static Map<String, dynamic> _use(Map<String, dynamic> t) => ((t['usage'] as Map?) ?? const {}).cast<String, dynamic>();
+
+  static int _n(Object? v) => (v as num?)?.toInt() ?? 0;
+
+  /// The template whose campaigns got the most replies per message sent, once it has been sent to at least 20 people.
+  static String? _best(List<Map<String, dynamic>> list) {
+    String? best;
+    var top = 0.0;
+    for (final t in list) {
+      final u = _use(t), sent = _n(u['sent']);
+      if (sent < 20) continue;
+      final rate = _n(u['replied']) / sent;
+      if (rate > top) {
+        best = '${t['name']}';
+        top = rate;
+      }
+    }
+    return best;
+  }
+
   @override
   Widget build(BuildContext context) {
     final list = _list;
+    final fab = FloatingActionButton.extended(
+      heroTag: 'newtpl',
+      backgroundColor: _teal,
+      foregroundColor: Colors.white,
+      onPressed: _open,
+      icon: const Icon(Icons.add),
+      label: const Text('New template'),
+    );
+    if (_problem != null && list == null) {
+      return Scaffold(
+        floatingActionButton: fab,
+        body: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
+          _notice(Icons.cloud_off_rounded, Colors.red, 'Could not load the templates', _problem!,
+              action: TextButton(onPressed: _load, child: const Text('Try again'))),
+          const SizedBox(height: 14),
+          ..._starterList(),
+        ]),
+      );
+    }
+    if (list == null) return Scaffold(floatingActionButton: fab, body: const Center(child: CircularProgressIndicator()));
+
+    final count = {
+      'all': list.length,
+      for (final g in const ['approved', 'pending', 'rejected']) g: list.where((t) => _group(t) == g).length,
+    };
+    final q = _query.trim().toLowerCase();
+    final shown = list.where((t) {
+      if (_filter != 'all' && _group(t) != _filter) return false;
+      return q.isEmpty || '${t['name']} ${t['body']}'.toLowerCase().contains(q);
+    }).toList();
+    final best = _best(list);
+
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        heroTag: 'newtpl',
-        backgroundColor: _teal,
-        foregroundColor: Colors.white,
-        onPressed: () async {
-          final made = await Navigator.of(context).push<bool>(MaterialPageRoute(builder: (_) => const _NewTemplate()));
-          if (made == true) _load();
-        },
-        icon: const Icon(Icons.add),
-        label: const Text('New template'),
-      ),
-      body: _problem != null
-          ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
-              Padding(padding: const EdgeInsets.all(24), child: Text(_problem!, textAlign: TextAlign.center)),
-              TextButton(onPressed: _load, child: const Text('Try again')),
-            ]))
-          : list == null
-              ? const Center(child: CircularProgressIndicator())
-              : RefreshIndicator(
-                  onRefresh: _load,
-                  child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
-                    const Text('Approval by WhatsApp takes a few minutes to a day. Pull down to refresh.', style: TextStyle(color: _grey, fontSize: 12.5)),
-                    const SizedBox(height: 8),
-                    for (final t in list) _card(t),
-                  ]),
+      floatingActionButton: fab,
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(padding: const EdgeInsets.fromLTRB(12, 12, 12, 90), children: [
+          if (_warning.isNotEmpty) ...[
+            _notice(Icons.history_rounded, Colors.orange, 'Showing the saved list', _warning),
+            const SizedBox(height: 10),
+          ],
+          if (list.isNotEmpty) ...[
+            TextField(
+              onChanged: (v) => setState(() => _query = v),
+              decoration: const InputDecoration(
+                  hintText: 'Search templates', prefixIcon: Icon(Icons.search), isDense: true, border: OutlineInputBorder()),
+            ),
+            const SizedBox(height: 8),
+            Wrap(spacing: 6, runSpacing: 6, children: [
+              for (final (k, label) in const [('all', 'All'), ('approved', 'Approved'), ('pending', 'Waiting'), ('rejected', 'Rejected')])
+                ChoiceChip(
+                  label: Text('$label ${count[k]}'),
+                  selected: _filter == k,
+                  onSelected: (_) => setState(() => _filter = k),
                 ),
+            ]),
+            const SizedBox(height: 6),
+            const Text('Approval by WhatsApp takes a few minutes to a day. Pull down to refresh.',
+                style: TextStyle(color: _grey, fontSize: 12.5)),
+            const SizedBox(height: 8),
+          ],
+          for (final t in shown) _card(t, best: '${t['name']}' == best),
+          if (list.isNotEmpty && shown.isEmpty)
+            const Padding(padding: EdgeInsets.all(20), child: Center(child: Text('No template matches.', style: TextStyle(color: _grey)))),
+          if (list.isEmpty || count['approved'] == 0) ...[const SizedBox(height: 14), ..._starterList()],
+        ]),
+      ),
     );
   }
 
-  Widget _card(Map<String, dynamic> t) {
+  Widget _notice(IconData icon, Color color, String title, String text, {Widget? action}) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .08),
+          border: Border.all(color: color.withValues(alpha: .35)),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Icon(icon, color: color),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 2),
+              Text(text, style: const TextStyle(fontSize: 13)),
+              if (action != null) Align(alignment: Alignment.centerRight, child: action),
+            ]),
+          ),
+        ]),
+      );
+
+  List<Widget> _starterList() => [
+        const Text('Start from a ready-made template', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+        const Text('Tap one, change anything, and send it to WhatsApp for approval.', style: TextStyle(color: _grey, fontSize: 12.5)),
+        const SizedBox(height: 6),
+        for (final s in _starters)
+          Card(
+            child: ListTile(
+              title: Text(s.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text(s.hint),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _open(s),
+            ),
+          ),
+      ];
+
+  Widget _card(Map<String, dynamic> t, {bool best = false}) {
     final s = '${t['status']}';
-    final color = s == 'approved' ? Colors.green : (s == 'rejected' || s == 'disabled' || s == 'paused' ? Colors.red : Colors.orange);
+    final g = _group(t);
+    final color = g == 'approved' ? Colors.green : (g == 'rejected' ? Colors.red : Colors.orange);
+    final u = _use(t);
+    final sent = _n(u['sent']), replied = _n(u['replied']), campaigns = _n(u['campaigns']);
+    final last = '${u['last_used'] ?? ''}';
+    final used = campaigns == 0
+        ? (g == 'approved' ? 'Not used in a campaign yet' : '')
+        : 'Sent to $sent in $campaigns campaign${campaigns == 1 ? '' : 's'} · $replied replied'
+            '${sent > 0 ? ' (${(replied * 100 / sent).round()}%)' : ''}'
+            '${last.isNotEmpty ? ' · last ${_when(context, last).split(' ').first}' : ''}';
     return Card(
+      shape: best
+          ? RoundedRectangleBorder(side: const BorderSide(color: _teal, width: 1.5), borderRadius: BorderRadius.circular(12))
+          : null,
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
             Expanded(child: Text('${t['name']}', style: const TextStyle(fontWeight: FontWeight.w700))),
+            if (best)
+              Container(
+                margin: const EdgeInsets.only(right: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(color: _teal, borderRadius: BorderRadius.circular(99)),
+                child: const Text('★ Best replies', style: TextStyle(color: Colors.white, fontSize: 11.5, fontWeight: FontWeight.w700)),
+              ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(color: color.withValues(alpha: .14), borderRadius: BorderRadius.circular(99)),
-              child: Text(s == 'pending' ? 'waiting for approval' : s, style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
+              child: Text(s == 'pending' ? 'waiting for approval' : s,
+                  style: TextStyle(color: color, fontSize: 12, fontWeight: FontWeight.w600)),
             ),
           ]),
           Text('${'${t['category']}'.toLowerCase()} · ${t['language']}${'${t['header_kind']}'.isNotEmpty ? ' · ${t['header_kind']} header' : ''}',
               style: const TextStyle(color: _grey, fontSize: 12)),
           const SizedBox(height: 6),
           Text(_filled(t, 'Rahul', '<your message>'), style: const TextStyle(fontSize: 13.5)),
-          if ('${t['rejected_reason']}'.isNotEmpty) Text('Why rejected: ${t['rejected_reason']}', style: const TextStyle(color: Colors.red, fontSize: 12.5)),
-          if (!'${t['name']}'.startsWith('t1_lab_'))
-            Align(alignment: Alignment.centerRight, child: TextButton(onPressed: () => _delete(t), child: const Text('Delete'))),
+          if (used.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(children: [
+                const Icon(Icons.insights_rounded, size: 15, color: _grey),
+                const SizedBox(width: 4),
+                Expanded(child: Text(used, style: const TextStyle(color: _grey, fontSize: 12))),
+              ]),
+            ),
+          if ('${t['rejected_reason'] ?? ''}'.isNotEmpty)
+            Text('Why rejected: ${t['rejected_reason']}', style: const TextStyle(color: Colors.red, fontSize: 12.5)),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(alignment: WrapAlignment.end, children: [
+              if (g == 'rejected')
+                TextButton.icon(
+                    onPressed: () => _open(_Draft.of(t)), icon: const Icon(Icons.edit, size: 16), label: const Text('Fix and send again'))
+              else
+                TextButton(onPressed: () => _open(_Draft.of(t)), child: const Text('Copy')),
+              if (!'${t['name']}'.startsWith('t1_lab_')) TextButton(onPressed: () => _delete(t), child: const Text('Delete')),
+            ]),
+          ),
         ]),
       ),
     );
@@ -485,17 +736,21 @@ class _TemplatesTabState extends State<_TemplatesTab> {
 }
 
 class _NewTemplate extends StatefulWidget {
-  const _NewTemplate();
+  /// A ready-made template, or one copied from Meta to fix or reuse.
+  final _Draft? start;
+  const _NewTemplate({this.start});
 
   @override
   State<_NewTemplate> createState() => _NewTemplateState();
 }
 
 class _NewTemplateState extends State<_NewTemplate> {
-  final _name = TextEditingController(), _body = TextEditingController(text: 'Hi {{name}}, ');
-  final _headerText = TextEditingController(), _footer = TextEditingController(text: 'Reply STOP to unsubscribe');
-  final _btnText = TextEditingController(), _btnUrl = TextEditingController(), _quick = TextEditingController();
-  String _category = 'MARKETING', _header = '';
+  late final _Draft _d = widget.start ?? const _Draft();
+  late final _name = TextEditingController(text: _d.name), _body = TextEditingController(text: _d.body);
+  late final _headerText = TextEditingController(text: _d.headerText), _footer = TextEditingController(text: _d.footer);
+  late final _btnText = TextEditingController(text: _d.btnText), _btnUrl = TextEditingController(text: _d.btnUrl);
+  late final _quick = TextEditingController(text: _d.quick);
+  late String _category = _d.category, _header = _d.headerKind;
   PlatformFile? _sample;
   bool _busy = false;
 
