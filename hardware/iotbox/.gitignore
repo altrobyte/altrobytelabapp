@@ -1,0 +1,9 @@
+# browser profile left by the 3D render, router scratch, reports and manufacturing outputs (rebuilt by gen.py / kicad-cli)
+kicad/e9/
+kicad/best.*
+kicad/*.rpt
+kicad/*.kicad_prl
+kicad/gerbers/
+kicad/*.zip
+kicad/routing-*.html
+kicad$f.png
