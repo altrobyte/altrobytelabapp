@@ -15,6 +15,7 @@ import '../../constants/app_colors.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../services/api_service.dart';
 import 'crm_automation_screen.dart';
+import 'crm_daily_content_screen.dart';
 import 'founder_altron_screen.dart';
 import 'crm_chat_screen.dart';
 import 'crm_messages_screen.dart';
@@ -244,6 +245,11 @@ class _CrmScreenState extends State<CrmScreen> {
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CrmMessagesScreen())),
               icon: const Icon(Icons.forum_rounded, size: 20),
               label: const Text('Messages')),
+          // Seven ready WhatsApp posts a day (topic, fact, poll, news, trick, update, challenge), shared by hand.
+          TextButton.icon(
+              onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CrmDailyContentScreen())),
+              icon: const Icon(Icons.campaign_rounded, size: 20),
+              label: const Text('Content')),
           TextButton.icon(
               onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const CrmAutomationScreen())),
               icon: const Icon(Icons.auto_mode_rounded, size: 20),

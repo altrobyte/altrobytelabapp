@@ -1194,6 +1194,16 @@ class ApiService {
         if (active != null) 'active': active,
       });
 
+  // ── CRM: Aaj ka content (daily_content.py) — posts the founder shares by hand ──
+  static Future<Map<String, dynamic>> dailyContent([String day = '']) async =>
+      Map<String, dynamic>.from(await _crmCall('GET', '/crm/daily-content${day.isEmpty ? '' : '?day=$day'}'));
+
+  static Future<Map<String, dynamic>> dailyContentRegenerate() async =>
+      Map<String, dynamic>.from(await _crmCall('POST', '/crm/daily-content/regenerate', {}));
+
+  static Future<List<dynamic>> dailyContentDays() async =>
+      ((await _crmCall('GET', '/crm/daily-content/days'))['days'] as List?) ?? [];
+
   static Future<List<dynamic>> crmUnassigned() async => ((await _crmCall('GET', '/crm/unassigned'))['leads'] as List?) ?? [];
 
   static Future<Map<String, dynamic>> crmAssign(List<String> phones, {String? owner, List<String>? roundRobin}) async =>
