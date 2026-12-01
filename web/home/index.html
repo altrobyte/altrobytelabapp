@@ -283,9 +283,11 @@
       <h1>We build industrial IoT products. <span class="grad">And train the engineers who build them.</span></h1>
       <p class="sub">Altrobyte Automation designs electronics, firmware and monitoring systems for industry: data loggers, conveyor monitoring, plant automation. Altrobyte Lab, our education wing, teaches the same work live to engineers, colleges and company teams.</p>
       <div class="ctas">
-        <a class="btn btn-main" href="#build">See what we build</a>
+        <a class="btn btn-main" id="bookdemo" href="/live-sessions">Book free demo</a>
+        <a class="btn btn-ghost" href="#build">See what we build</a>
         <a class="btn btn-ghost" href="#lab">Learn at Altrobyte Lab</a>
       </div>
+      <p id="demowhen" style="min-height:22px;margin:12px 0 0;font-size:14px;color:var(--soft)"></p>
       <div class="proof">
         <div><b>60+</b>colleges and companies our learners come from</div>
         <div><b>40+</b>cities</div>
@@ -657,6 +659,17 @@ fetch('https://edu.altrobytelab.com/program/checkout/premium').then(function (r)
   });
 }).catch(function () {});
 </script>
-<script src="/home/mnav.js?v=2" defer></script><script src="/home/activity.js?v=2" defer></script>
+<script src="/home/mnav.js?v=2" defer></script><script>
+// Book free demo opens the next free live class itself, with its real date under the button; the class list if there is none.
+fetch('https://edu.altrobytelab.com/live-sessions').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+  var at = function (s) { return new Date(String(s.session_date).replace(' ', 'T') + (/[zZ+]/.test(String(s.session_date).slice(10)) ? '' : '+05:30')); };
+  var n = (d && d.sessions || []).filter(function (s) { return s.session_date && Number(s.price || 0) <= 0 && at(s).getTime() + (s.duration_minutes || 60) * 60000 > Date.now(); })
+    .sort(function (a, b) { return at(a) - at(b); })[0];
+  if (!n) return;
+  document.getElementById('bookdemo').href = '/live-sessions/' + n.id;
+  document.getElementById('demowhen').textContent = 'Next free live demo: ' + at(n).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST';
+}).catch(function () {});
+</script>
+<script src="/home/activity.js?v=3" defer></script>
 </body>
 </html>

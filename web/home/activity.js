@@ -13,7 +13,7 @@
     all.sort(function (a, b) { return (a.action === 'registered for' ? 0 : 1) - (b.action === 'registered for' ? 0 : 1); });
     all.forEach(function (x) { var k = x.student_name + x.timestamp.slice(0, 10); if (!seen[k]) { seen[k] = 1; list.push(x); } });
     list.sort(function (a, b) { return a.timestamp < b.timestamp ? 1 : -1; });
-    return list.slice(0, 6);
+    return list.slice(0, 12);
   }
   function show(list) { if (!begun && list.length) { begun = true; start(list); } }
   // Asked for at once (it waited five seconds before, and the founder found it slow); on a later visit of the day the last
@@ -49,14 +49,14 @@
     document.body.appendChild(el);
     var b = el.querySelectorAll('b'), mid = el.querySelector('.l span'), small = el.querySelector('small'), i = 0, timer;
     el.querySelector('button').onclick = function () { clearTimeout(timer); el.remove(); try { sessionStorage.setItem('act_closed', '1'); } catch (e) {} };
-    // each person once, then it goes away: it should not cover the page for the whole visit
+    // a new person every 3 seconds (founder), each once; then it goes away, so it does not cover the page the whole visit
     (function next() {
       if (i >= list.length) { el.remove(); return; }
       var x = list[i++];
       b[0].textContent = x.student_name; mid.textContent = ' ' + x.action + ' '; b[1].textContent = x.target;
       small.textContent = new Date(x.timestamp).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
       el.classList.add('on');
-      timer = setTimeout(function () { el.classList.remove('on'); timer = setTimeout(next, 4000); }, 8000);
+      timer = setTimeout(next, 3000);
     })();
   }
   load();
