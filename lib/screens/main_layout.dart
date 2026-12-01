@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 import '../constants/app_colors.dart';
 import '../l10n/app_localizations.dart';
+import '../providers/auth_provider.dart';
 import '../widgets/sidebar_widget.dart';
 
 class MainLayout extends StatelessWidget {
@@ -14,8 +16,9 @@ class MainLayout extends StatelessWidget {
 
     if (isMobile) {
       return Scaffold(
+        drawer: const Drawer(width: 240, child: SidebarWidget()),
         body: SafeArea(child: navigationShell),
-        bottomNavigationBar: _BottomNav(shell: navigationShell),
+        bottomNavigationBar: const _BottomNav(),
       );
     }
 
@@ -30,47 +33,44 @@ class MainLayout extends StatelessWidget {
   }
 }
 
+/// The phone's bar. Each button is an address, never a branch number: the numbers move when a screen is added, and then
+/// "Attendance" opened Job Updates. "Menu" opens the same menu the computer shows at the side.
 class _BottomNav extends StatelessWidget {
-  final StatefulNavigationShell shell;
-  const _BottomNav({required this.shell});
+  const _BottomNav();
 
-  // Maps each bottom-nav slot to its branch index in the StatefulShellRoute.
-  // (dashboard=0, students=1, test-generator=4, attendance=12, settings=16)
-  static const _branchIndices = [0, 1, 4, 12, 16];
+  static const _owner = [
+    (Icons.dashboard_rounded, 'Home', '/dashboard'),
+    (Icons.contact_phone_rounded, 'CRM', '/crm'),
+    (Icons.school_rounded, 'Modules', '/training-modules'),
+    (Icons.video_camera_front_rounded, 'Live', '/live-sessions-admin'),
+    (Icons.menu_rounded, 'Menu', ''),
+  ];
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    final items = [
-      (Icons.dashboard_rounded, l10n.bottomNavHome),
-      (Icons.people_rounded, l10n.bottomNavStudents),
-      (Icons.auto_awesome_rounded, l10n.bottomNavTests),
-      (Icons.check_circle_rounded, l10n.bottomNavAttendance),
-      (Icons.settings_rounded, l10n.bottomNavSettings),
-    ];
-
-    int selected = _branchIndices.indexOf(shell.currentIndex);
-    if (selected < 0) selected = 0;
+    final items = context.watch<AuthProvider>().isSuperAdmin
+        ? _owner
+        : [
+            (Icons.dashboard_rounded, l10n.bottomNavHome, '/dashboard'),
+            (Icons.people_rounded, l10n.bottomNavStudents, '/students'),
+            (Icons.auto_awesome_rounded, l10n.bottomNavTests, '/test-generator'),
+            (Icons.check_circle_rounded, l10n.bottomNavAttendance, '/attendance'),
+            (Icons.menu_rounded, 'Menu', ''),
+          ];
+    final path = GoRouterState.of(context).uri.path;
+    final at = items.indexWhere((i) => i.$3.isNotEmpty && path.startsWith(i.$3));
 
     return BottomNavigationBar(
       type: BottomNavigationBarType.fixed,
-      currentIndex: selected,
+      currentIndex: at < 0 ? items.length - 1 : at,
       selectedItemColor: AppColors.primary,
       unselectedItemColor: AppColors.textSecondary,
       backgroundColor: Colors.white,
       selectedFontSize: 10,
       unselectedFontSize: 10,
-      onTap: (i) {
-        final branch = _branchIndices[i];
-        // Re-tapping the active tab resets it to the branch root.
-        shell.goBranch(branch, initialLocation: branch == shell.currentIndex);
-      },
-      items: items
-          .map((item) => BottomNavigationBarItem(
-                icon: Icon(item.$1, size: 22),
-                label: item.$2,
-              ))
-          .toList(),
+      onTap: (i) => items[i].$3.isEmpty ? Scaffold.of(context).openDrawer() : context.go(items[i].$3),
+      items: [for (final i in items) BottomNavigationBarItem(icon: Icon(i.$1, size: 22), label: i.$2)],
     );
   }
 }

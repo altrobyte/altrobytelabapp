@@ -8,6 +8,7 @@ import '../constants/app_colors.dart';
 import '../l10n/app_localizations.dart';
 import '../providers/auth_provider.dart';
 import '../providers/institute_provider.dart';
+import '../services/api_service.dart';
 import '../widgets/stats_card_widget.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -31,6 +32,8 @@ class _PlanBanner extends StatelessWidget {
     final max = (sub['max_students'] ?? 0) as int;
     final daysLeft = sub['days_left'];
     final unlimited = max >= 100000;
+    // A healthy plan is not news to the owner; a trial ending or an expired plan still is.
+    if (context.watch<AuthProvider>().isSuperAdmin && status == 'active') return const SizedBox.shrink();
 
     Color color;
     IconData icon;
@@ -124,7 +127,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final auth = context.read<AuthProvider>();
       if (auth.instituteId != null) {
         final p = context.read<InstituteProvider>();
-        p.ensureDashboard(auth.instituteId!);
+        if (!auth.isSuperAdmin) p.ensureDashboard(auth.instituteId!);
         p.ensureSubscription(auth.instituteId!);
       }
     });
@@ -132,6 +135,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (context.watch<AuthProvider>().isSuperAdmin) return const OwnerDashboard();
     final provider = context.watch<InstituteProvider>();
     final dash = provider.dashboard;
     final loading = provider.isLoading && dash == null;
@@ -187,6 +191,112 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ]);
           }),
         ],
+      ),
+    );
+  }
+}
+
+/// The owner's dashboard (1 Dec 2026, founder: "remove unnecessary everything from admin dashboard"): the leads, from the
+/// CRM, and the five places the day's work is in. The old cards counted an institute's own students and fees, always 0 here.
+class OwnerDashboard extends StatefulWidget {
+  final Future<Map<String, dynamic>> Function() load;
+  const OwnerDashboard({super.key, this.load = ApiService.crmSummary});
+
+  @override
+  State<OwnerDashboard> createState() => _OwnerDashboardState();
+}
+
+class _OwnerDashboardState extends State<OwnerDashboard> {
+  Map<String, dynamic>? _sum;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final s = await widget.load();
+      if (mounted) setState(() { _sum = s; _failed = false; });
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  /// "–" until the numbers are in: a 0 would read as "no leads".
+  String _n(List<String> stages) {
+    final by = _sum?['by_stage'];
+    if (by is! Map) return '–';
+    return '${stages.fold<int>(0, (n, s) => n + ((by[s] as num?)?.toInt() ?? 0))}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cards = [
+      ('Wrote to us', '${_sum?['active_24h'] ?? '–'}', 'on WhatsApp, last 24 hours', Icons.forum_rounded, AppColors.success),
+      ('New leads', _n(['new']), 'not moved forward yet', Icons.person_add_rounded, AppColors.primary),
+      ('Interested', _n(['interested', 'demo_booked', 'demo_done']), 'interested or demo', Icons.local_fire_department_rounded, AppColors.accent),
+      ('Joined', _n(['token_paid', 'enrolled']), 'seat paid or enrolled', Icons.verified_rounded, AppColors.success),
+    ];
+    const work = [
+      (Icons.contact_phone_rounded, 'CRM', '/crm'),
+      (Icons.event_available_rounded, 'Booked calls', '/bookings'),
+      (Icons.video_camera_front_rounded, 'Live sessions', '/live-sessions-admin'),
+      (Icons.school_rounded, 'Training modules', '/training-modules'),
+      (Icons.lock_open_rounded, 'Access', '/access'),
+    ];
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          _Header(),
+          const _PlanBanner(),
+          const SizedBox(height: 20),
+          if (_failed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Row(children: [
+                const Expanded(child: Text('The numbers could not be loaded.', style: TextStyle(color: AppColors.textSecondary))),
+                TextButton(onPressed: _load, child: const Text('Try again')),
+              ]),
+            ),
+          LayoutBuilder(builder: (ctx, bc) {
+            final cols = bc.maxWidth > 800 ? 4 : 2;
+            final w = (bc.maxWidth - 12 * (cols - 1)) / cols;
+            return Wrap(spacing: 12, runSpacing: 12, children: [
+              for (final (i, c) in cards.indexed)
+                SizedBox(width: w, child: StatsCard(title: c.$1, value: c.$2, subtitle: c.$3, icon: c.$4, color: c.$5, animIndex: i)),
+            ]);
+          }),
+          const SizedBox(height: 24),
+          LayoutBuilder(builder: (ctx, bc) {
+            final cols = bc.maxWidth > 800 ? 5 : 2;
+            final w = (bc.maxWidth - 12 * (cols - 1)) / cols;
+            return Wrap(spacing: 12, runSpacing: 12, children: [
+              for (final (icon, label, route) in work)
+                SizedBox(
+                  width: w,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.textPrimary,
+                      backgroundColor: Colors.white,
+                      alignment: Alignment.centerLeft,
+                      side: const BorderSide(color: Color(0xFFE0E0E0)),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    onPressed: () => context.go(route),
+                    icon: Icon(icon, size: 18, color: AppColors.primary),
+                    label: Text(label, overflow: TextOverflow.ellipsis, style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13)),
+                  ),
+                ),
+            ]);
+          }),
+        ]),
       ),
     );
   }

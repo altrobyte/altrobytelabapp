@@ -104,6 +104,8 @@ class _Nav extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
     final l10n = AppLocalizations.of(context)!;
 
+    if (auth.isSuperAdmin) return _OwnerNav(location: location);
+
     final allItems = [
       _NavItem(Icons.dashboard_rounded, l10n.navDashboard, '/dashboard'),
       _NavItem(Icons.people_rounded, l10n.navStudents, '/students'),
@@ -154,18 +156,6 @@ class _Nav extends StatelessWidget {
       // Last, because it should usually be empty — and first thing you look
       // at when something is wrong.
       _NavItem(Icons.bug_report_rounded, 'Errors', '/errors'),
-
-      // Platform-wide, and only for an account that owns the platform.
-      //
-      // These used to live behind a second login, so reaching plan limits or
-      // prices meant signing out of the account you actually work in. One
-      // person, one session — the gate is which account, not which window.
-      if (auth.isSuperAdmin) ...[
-        _NavItem(Icons.tune_rounded, 'Platform Settings', '/super/settings'),
-        _NavItem(Icons.sell_rounded, 'Platform Pricing', '/super/pricing'),
-        _NavItem(Icons.apartment_rounded, 'All Institutes', '/super/dashboard'),
-        _NavItem(Icons.percent_rounded, 'Commissions', '/super/commissions'),
-      ],
     ];
 
     return ListView(
@@ -174,6 +164,99 @@ class _Nav extends StatelessWidget {
         final active = location.startsWith(item.route);
         return _NavTile(item: item, active: active);
       }).toList(),
+    );
+  }
+}
+
+/// The owner's menu (1 Dec 2026, founder: "remove unnecessary everything"). What is used every day is in sight; the rest
+/// is one tap away in a closed group, and nothing is gone. The group of the open page is open.
+class _OwnerNav extends StatelessWidget {
+  final String location;
+  const _OwnerNav({required this.location});
+
+  static const daily = [
+    _NavItem(Icons.dashboard_rounded, 'Dashboard', '/dashboard'),
+    _NavItem(Icons.contact_phone_rounded, 'CRM', '/crm'),
+    _NavItem(Icons.forum_rounded, 'WhatsApp', '/wa-messages'),
+    _NavItem(Icons.event_available_rounded, 'Booked calls', '/bookings'),
+    _NavItem(Icons.mail_outline_rounded, 'Enquiries', '/enquiries-admin'),
+    _NavItem(Icons.assignment_turned_in_rounded, 'Enrolment forms', '/enrolment-forms'),
+    _NavItem(Icons.lock_open_rounded, 'Access', '/access'),
+    _NavItem(Icons.receipt_long_rounded, 'Invoices', '/invoices'),
+    _NavItem(Icons.school_rounded, 'Training modules', '/training-modules'),
+    _NavItem(Icons.video_camera_front_rounded, 'Live sessions', '/live-sessions-admin'),
+    _NavItem(Icons.checklist_rounded, 'My tasks', '/tasks'),
+  ];
+
+  static const groups = <(String, List<_NavItem>)>[
+    ('Learning', [
+      _NavItem(Icons.route_rounded, 'Curriculum', '/curriculum-admin'),
+      _NavItem(Icons.auto_awesome_rounded, 'Test generator', '/test-generator'),
+      _NavItem(Icons.emoji_events_rounded, 'Challenges', '/challenges-admin'),
+      _NavItem(Icons.science_rounded, 'Experiments', '/experiments'),
+      _NavItem(Icons.workspace_premium_rounded, 'Student work', '/student-work'),
+      _NavItem(Icons.workspace_premium_rounded, 'Scholarship', '/scholarship-admin'),
+      _NavItem(Icons.school_rounded, 'Scholars', '/scholars'),
+      _NavItem(Icons.smart_toy_rounded, 'AI Trainer', '/trainer-admin'),
+      _NavItem(Icons.insights_rounded, 'Trainer usage', '/trainer-usage'),
+    ]),
+    ('Website', [
+      _NavItem(Icons.view_stream_rounded, 'Home strip', '/home-strip-admin'),
+      _NavItem(Icons.collections_rounded, 'Stories & Lab', '/showcase-admin'),
+      _NavItem(Icons.inventory_2_rounded, 'Lab kits shop', '/kits-admin'),
+      _NavItem(Icons.event_rounded, 'Events', '/events-admin'),
+      _NavItem(Icons.work_rounded, 'Job updates', '/jobs-admin'),
+      _NavItem(Icons.format_quote_rounded, 'Reviews', '/reviews-admin'),
+      _NavItem(Icons.handshake_rounded, 'Clients & projects', '/company-admin'),
+      _NavItem(Icons.timeline_rounded, 'Activity feed', '/activity-feed-admin'),
+      _NavItem(Icons.sell_rounded, 'Pricing', '/pricing-admin'),
+    ]),
+    ('System', [
+      _NavItem(Icons.settings_rounded, 'Settings', '/settings'),
+      _NavItem(Icons.tune_rounded, 'Platform settings', '/super/settings'),
+      _NavItem(Icons.sell_rounded, 'Platform pricing', '/super/pricing'),
+      _NavItem(Icons.bug_report_rounded, 'Errors', '/errors'),
+    ]),
+    ('Old institute tools', [
+      _NavItem(Icons.people_rounded, 'Students', '/students'),
+      _NavItem(Icons.class_rounded, 'Batches', '/batches'),
+      _NavItem(Icons.check_circle_rounded, 'Attendance', '/attendance'),
+      _NavItem(Icons.account_balance_wallet_rounded, 'Fees', '/fees'),
+      _NavItem(Icons.bar_chart_rounded, 'Analytics', '/analytics'),
+      _NavItem(Icons.campaign_rounded, 'Broadcast', '/broadcast'),
+      _NavItem(Icons.apartment_rounded, 'All institutes', '/super/dashboard'),
+      _NavItem(Icons.percent_rounded, 'Commissions', '/super/commissions'),
+    ]),
+  ];
+
+  bool _on(_NavItem i) => location == i.route || location.startsWith('${i.route}/') || location.startsWith('${i.route}?');
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      children: [
+        for (final i in daily) _NavTile(item: i, active: _on(i)),
+        const Padding(padding: EdgeInsets.fromLTRB(16, 8, 16, 2), child: Divider(color: Colors.white24, height: 1)),
+        for (final (title, items) in groups)
+          Theme(
+            data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+            child: Material(
+              color: Colors.transparent,
+              child: ExpansionTile(
+                key: PageStorageKey('nav-$title'),
+                initiallyExpanded: items.any(_on),
+                tilePadding: const EdgeInsets.symmetric(horizontal: 26),
+                childrenPadding: EdgeInsets.zero,
+                minTileHeight: 42,
+                iconColor: Colors.white70,
+                collapsedIconColor: Colors.white60,
+                title: Text(title, style: GoogleFonts.inter(color: Colors.white70, fontSize: 13)),
+                children: [for (final i in items) _NavTile(item: i, active: _on(i))],
+              ),
+            ),
+          ),
+      ],
     );
   }
 }
@@ -202,7 +285,10 @@ class _NavTile extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
-          onTap: () => context.go(item.route),
+          onTap: () {
+            Scaffold.maybeOf(context)?.closeDrawer();        // on a phone the menu is a drawer
+            context.go(item.route);
+          },
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             child: Row(
@@ -215,8 +301,9 @@ class _NavTile extends StatelessWidget {
                             : Colors.white60,
                     size: 20),
                 const SizedBox(width: 12),
-                Text(
+                Expanded(child: Text(
                   item.label,
+                  overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(
                     color: active
                         ? Colors.white
@@ -226,9 +313,8 @@ class _NavTile extends StatelessWidget {
                     fontWeight: active ? FontWeight.w600 : FontWeight.normal,
                     fontSize: 13,
                   ),
-                ),
+                )),
                 if (active) ...[
-                  const Spacer(),
                   Container(
                     width: 4,
                     height: 4,

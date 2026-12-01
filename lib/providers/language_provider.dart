@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class LanguageProvider extends ChangeNotifier {
-  Locale _locale = const Locale('hi');
+  // English unless the person picks Hindi (1 Dec 2026, founder).
+  Locale _locale = const Locale('en');
 
   Locale get locale => _locale;
 
@@ -12,7 +13,7 @@ class LanguageProvider extends ChangeNotifier {
 
   Future<void> _load() async {
     final prefs = await SharedPreferences.getInstance();
-    final code = prefs.getString('app_language') ?? 'hi';
+    final code = prefs.getString('app_language') ?? 'en';
     _locale = Locale(code);
     notifyListeners();
   }
