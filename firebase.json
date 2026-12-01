@@ -58,6 +58,11 @@
         "destination": "/kits/index.html"
       },
       {
+        "//": "Altrobyte Blocks: block coding for the plug-and-play lab blocks, on a computer, tablet or phone (28 Nov 2026, founder).",
+        "source": "/blocks",
+        "destination": "/blocks/index.html"
+      },
+      {
         "//": "The roadmap and its lessons are a plain page (30 Oct 2026, founder: the place where people convert); /learn/<module>/<lesson> opens a lesson.",
         "source": "/learn",
         "destination": "/learn/index.html"

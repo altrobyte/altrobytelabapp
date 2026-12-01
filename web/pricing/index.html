@@ -138,6 +138,27 @@
 <section id="live"><div class="wrap">
   <div class="reveal"><div class="kicker">Three plans · pay month by month · join any time</div><h2>Pro, Premium or Elite</h2><p class="lead">The live classes run in a loop: Embedded → Advanced Embedded → IIoT → AIoT. Join in any week; you start your own path at the beginning with Altron and the recordings, and join the live class running now. Prices are per month, + 18% GST. Add a lab kit to any plan.</p></div>
   <div class="plans3" id="plans3"></div>
+  <!-- Indore lab batch (30 Nov 2026, founder): offline, Rs 5,000 + GST a month. Narrower than Premium: no placement, no internship. -->
+  <div id="indore" class="card" style="margin-top:18px;scroll-margin-top:90px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:center">
+    <div>
+      <div class="num" style="color:var(--orange2);font-weight:800;font-size:12.5px;letter-spacing:.12em">OFFLINE · INDORE</div>
+      <h3>Indore Lab Batch</h3>
+      <div class="who">Learn by building, in our lab at Gravity Mall, Indore. For students who want hands-on classes with the kit in front of them.</div>
+      <ul style="margin:10px 0 0">
+        <li>Embedded + IoT: ESP32, sensors, your own device and PCB</li>
+        <li>A lab kit to work on in every class</li>
+        <li>Projects and doubt support, certificate</li>
+        <li>Weekday batch (Mon–Fri, 1.5 h a day) or weekend batch (Sat–Sun, 3 h a day)</li>
+      </ul>
+    </div>
+    <div>
+      <div class="price" style="margin:0 0 2px">₹5,000<small> /month</small></div>
+      <div class="sub" style="margin-bottom:12px">+ GST (₹5,900 in all) · limited seats per batch</div>
+      <a class="btn btn-main" data-join="indore" href="https://wa.me/917222977927?text=Hi%2C%20I%20want%20to%20join%20the%20Indore%20Lab%20Batch%20(%E2%82%B95%2C000%20a%20month%20%2B%20GST).%20Please%20send%20the%20batch%20timings%20and%20payment%20link.">Join now · ₹5,000/month</a>
+      <div class="sub" style="margin-top:8px">Want to see the lab first? <a href="https://wa.me/917222977927?text=Hi%2C%20I%20want%20to%20visit%20the%20Indore%20lab.">Book a visit</a></div>
+    </div>
+  </div>
+  <style>@media (max-width:760px){#indore{grid-template-columns:1fr !important}}</style>
   <div id="batches" style="scroll-margin-top:90px">
     <h3 style="margin-top:40px;font-size:22px">Batches and live classes you can join</h3>
     <p class="lead" style="font-size:15px">Start with a free live demo class: see how we teach before you decide.</p>
@@ -289,10 +310,26 @@
       '<div class="who">' + esc(p.for) + '</div>' + (p.inc ? '<div class="inc">' + p.inc + '</div>' : '') +
       '<ul>' + p.f.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
       '<div class="sub" style="margin:0 0 10px">+ Lab kit add-on, any plan · <a href="/kits">see kits</a></div>' +
-      (p.name === 'Pro' ? '<a class="btn btn-ghost" href="https://wa.me/917222977927?text=' + encodeURIComponent('Hi, I want the Pro plan (₹1,999 a month).') + '">Get Pro</a>'
-        : '<a class="btn ' + (p.top ? 'btn-main' : 'btn-ghost') + '" href="/enroll/program-enrolment?plan=token" data-seat>Book my seat · ₹999</a>' +
-          '<div class="sub" style="margin-top:6px">₹999 counts towards your first month</div>') + '</div>';
+      // Join directly (29 Nov 2026, founder): pay the first month now, no demo or seat needed. Until the server knows the
+      // plan, the button asks on WhatsApp; joinLinks() below switches it to the enrolment form.
+      '<a class="btn ' + (p.top ? 'btn-main' : 'btn-ghost') + '" data-join="' + p.name.toLowerCase() + '" href="https://wa.me/917222977927?text=' +
+        encodeURIComponent('Hi, I want to join the ' + p.name + ' plan now (₹' + p.price + ' a month + GST). Please send the payment link.') + '">Join now · ₹' + p.price + '/month</a>' +
+      (p.name === 'Pro' ? '' : '<div class="sub" style="margin-top:8px">Not sure yet? <a href="/enroll/program-enrolment?plan=token" data-seat>Book a seat for ₹999</a>, it counts towards your first month.</div>') + '</div>';
   }).join('');
+  joinLinks();
+
+  // [data-join] buttons go to the enrolment form for that plan once the server can bill it; else they stay on WhatsApp.
+  function joinLinks() {
+    fetch(API + '/program/checkout/premium').then(function (r) {
+      if (!r.ok) return;
+      return fetch(API + '/program/plans').then(function (x) { return x.json(); }).catch(function () { return {}; }).then(function (p) {
+        var slug = (p && p.enrol_slug) || 'program-enrolment';
+        document.querySelectorAll('[data-join]').forEach(function (a) {
+          a.href = '/enroll/' + encodeURIComponent(slug) + '?plan=' + a.getAttribute('data-join');
+        });
+      });
+    }).catch(function () {});
+  }
 
   // Batches: published live classes still open to join (a future date, a repeating class, or open registration).
   function nextDate(s) {
@@ -352,5 +389,6 @@
   document.querySelectorAll('.reveal').forEach(function (el) { io.observe(el); });
 })();
 </script>
+<script src="/home/mnav.js?v=1" defer></script>
 </body>
 </html>

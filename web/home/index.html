@@ -110,6 +110,15 @@
   .campus img { width:100%; height:100%; object-fit: cover; display:block; transition: transform .6s ease; } .campus figure:hover img { transform: scale(1.05); }
   .campus figcaption { position:absolute; left:0; right:0; bottom:0; padding: 30px 14px 12px; font-size: 13.5px; font-weight: 600; background: linear-gradient(transparent, rgba(5,10,20,.92)); }
   @media (max-width: 800px) { .campus { grid-template-columns: 1fr; } }
+  /* talks and workshops (28 Nov 2026, the founder's photos): 4 across, the full hall twice as wide */
+  .campus.stage { grid-template-columns: repeat(4, 1fr); } .campus.stage figure:first-child { grid-column: span 2; }
+  @media (max-width: 800px) { .campus.stage { grid-template-columns: 1fr 1fr; } .campus.stage figure { height: 200px; } .campus.stage figcaption { font-size: 12.5px; padding: 26px 10px 10px; } }
+  .labshots { display:grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 26px; }
+  .labshots figure { margin:0; position:relative; border-radius: 18px; overflow:hidden; border: 1px solid var(--line); height: 380px; background: var(--panel); }
+  .labshots img { width:100%; height:100%; object-fit: cover; display:block; transition: transform .6s ease; } .labshots figure:hover img { transform: scale(1.05); }
+  .labshots figcaption { position:absolute; left:0; right:0; bottom:0; padding: 30px 14px 12px; font-size: 13.5px; font-weight: 600; background: linear-gradient(transparent, rgba(5,10,20,.92)); }
+  @media (max-width: 800px) { .labshots { display:flex; overflow-x:auto; scroll-snap-type: x mandatory; scroll-padding-inline: 20px; margin-inline: -20px; padding: 0 20px 6px; }
+    .labshots figure { flex: 0 0 72%; height: 340px; scroll-snap-align: start; } }
   .feature { display:grid; grid-template-columns: 1.3fr 1fr; gap: 0; margin-top: 16px; border-radius: 20px; overflow: hidden;
              border: 1px solid rgba(217,164,65,.45); background: linear-gradient(140deg, #0B1424, #1B2D4F); }
   .feature img { width: 100%; height: 100%; object-fit: cover; display:block; min-height: 300px; }
@@ -194,6 +203,36 @@
   footer a:hover { color: #fff; }
   .wa { position: fixed; right: 18px; bottom: 18px; z-index: 60; width: 56px; height: 56px; border-radius: 50%; background: #25D366; display:grid; place-items:center;
         box-shadow: 0 10px 26px -8px rgba(37,211,102,.8); font-size: 26px; transition: transform .2s; } .wa:hover { transform: scale(1.08); }
+  /* lab setups: the kits shop on the homepage, priced from the same catalogue as /kits (26 Nov 2026, founder) */
+  .kits-sec { padding: 64px 0 70px; }
+  section[id] { scroll-margin-top: 66px; } /* the nav "Lab kits" link lands on the heading, not under the sticky nav */
+  .kits-head { display:flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+  .ktrust { display:flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .ktrust span { font-size: 13px; padding: 6px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: #cfd9e6; }
+  .labs { display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 26px; }
+  .lab { position: relative; display:flex; flex-direction: column; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); overflow: hidden;
+         transition: transform .25s, border-color .25s, box-shadow .25s; }
+  .lab:hover { transform: translateY(-4px); border-color: rgba(255,106,26,.55); box-shadow: 0 24px 50px -28px rgba(255,106,26,.55); }
+  .lab.best { border-color: rgba(255,106,26,.6); background: linear-gradient(170deg, #2A1708, var(--panel) 45%); }
+  .lab-art { background: #0F1B2E; border-bottom: 1px solid var(--line); }
+  .lab-art svg, .lab-art img { display:block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; }
+  .lab-tag { position:absolute; top: 12px; left: 12px; z-index: 1; font-size: 11px; font-weight: 800; letter-spacing: .1em; color: var(--ink); background: var(--orange2); padding: 4px 10px; border-radius: 999px; }
+  .lab-body { padding: 16px 18px 18px; display:flex; flex-direction: column; gap: 8px; flex: 1; }
+  .lab h3 { font-size: 19px; line-height: 1.2; } .lab-for { color: var(--soft); font-size: 14px; }
+  .lab-chips { display:flex; flex-wrap: wrap; gap: 6px; }
+  .lab-chips span { font-size: 12px; padding: 4px 9px; border-radius: 8px; background: rgba(56,225,211,.08); border: 1px solid rgba(56,225,211,.22); color: #bdf3ee; }
+  .lab-foot { display:flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
+  .lab-price { font: 700 26px "Space Grotesk"; color: #fff; line-height: 1.1; }
+  .lab-worth { font-size: 12.5px; color: var(--soft); white-space: nowrap; } .lab-worth b { color: #2BD47D; font-weight: 600; }
+  .lab-go { font-weight: 700; font-size: 14px; color: var(--orange2); white-space: nowrap; }
+  .lab-inst { display:flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 18px; padding: 20px 22px; border-radius: 18px;
+              border: 1px solid rgba(217,164,65,.45); background: linear-gradient(140deg, #0B1424, #1B2D4F); }
+  .lab-inst b { display:block; font-family: "Space Grotesk"; font-size: 18px; } .lab-inst span { color: var(--soft); font-size: 14.5px; }
+  @media (max-width: 900px) { .labs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* phone: one swipeable row, so six kits do not make the page six screens longer */
+  @media (max-width: 640px) { .labs { display:flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 22px -20px 0; padding: 4px 20px 12px; scroll-padding-inline: 20px; gap: 12px; scrollbar-width: none; }
+    .ktrust { gap: 6px; } .ktrust span { font-size: 12px; padding: 5px 10px; }
+    .labs::-webkit-scrollbar { display:none; } .lab { flex: 0 0 84%; scroll-snap-align: start; } .lab:hover { transform: none; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
 </style>
 </head>
@@ -203,7 +242,7 @@
   <div class="wrap">
     <a class="logo" href="/"><img src="/icons/Icon-192.png" alt="">Altrobyte</a>
     <div class="links">
-      <a href="#build">What we build</a><a href="/corporate-training">Corporate training</a><a href="#lab">Altrobyte Lab</a><a href="#roadmap">Roadmap</a><a href="/pricing">Pricing</a><a href="/live-sessions">Live classes</a>
+      <a href="#build">What we build</a><a href="/corporate-training">Corporate training</a><a href="#lab">Altrobyte Lab</a><a href="#kits">Lab kits</a><a href="#roadmap">Roadmap</a><a href="/pricing">Pricing</a><a href="/live-sessions">Live classes</a>
     </div>
     <span id="authbtns"><a class="btn btn-ghost" href="/signin" style="padding:10px 16px">Log in</a>
     <a class="btn btn-main" href="/learn">Start free</a></span>
@@ -216,7 +255,7 @@
   if (!t) return;
   // Only a profile button; sign out and the rest sit inside it (31 Oct 2026, founder).
   var st = document.createElement('style');
-  st.textContent = '.pf{position:relative;margin-left:8px}.pf summary{list-style:none;cursor:pointer;width:40px;height:40px;border-radius:50%;' +
+  st.textContent = '.pf{position:relative;margin-left:8px;padding:0;border:0}.pf summary{list-style:none;place-content:center;cursor:pointer;width:40px;height:40px;border-radius:50%;' +
     'background:#1b2a44;border:1px solid rgba(255,255,255,.15);display:grid;place-items:center;font-size:18px}' +
     '.pf summary::-webkit-details-marker{display:none}.pf summary::after{display:none}' +
     '.pf .m{position:absolute;right:0;top:48px;min-width:200px;background:#111c30;border:1px solid rgba(255,255,255,.12);border-radius:12px;' +
@@ -309,6 +348,25 @@
     </div>
   </div>
 </header>
+
+<section id="kits" class="kits-sec">
+  <div class="wrap">
+    <div class="kits-head reveal">
+      <div>
+        <div class="kicker">Lab setups · ready to ship</div>
+        <h2>Your own electronics lab, in one box.</h2>
+        <p class="lead">Ready lab setups for embedded, IoT, robotics, edge AI and industrial work. Each costs less than buying its parts one by one, and every part has a free lesson on the roadmap.</p>
+      </div>
+      <a class="btn btn-ghost" href="/kits#build">Customise your own kit →</a>
+    </div>
+    <div class="ktrust reveal"><span>✅ Every part tested before it ships</span><span>📦 Delivery across India</span><span>📘 Free lessons for every part</span><span>💬 Help on WhatsApp</span></div>
+    <div class="labs" id="labs"></div>
+    <div class="lab-inst reveal">
+      <div><b>Setting up a lab for a class or a college?</b><span>Tell us how many benches and what you teach, and we will quote a complete lab setup.</span></div>
+      <a class="btn btn-gold" href="https://wa.me/917222977927?text=Hi%20Altrobyte%2C%20I%20want%20a%20quote%20for%20an%20embedded%20%26%20IoT%20lab%20setup%20for%20our%20college." target="_blank" rel="noopener">Get a lab quote</a>
+    </div>
+  </div>
+</section>
 
 <section>
   <div class="wrap">
@@ -406,8 +464,12 @@
       <figure><img style="object-position:50% 30%" src="/home/img/custom-pcb.jpg" alt="Custom PCB products in development" loading="lazy"><figcaption>Custom PCB products, in development</figcaption></figure>
       <figure class="wide"><img src="/home/img/spray-drone.jpg" alt="Agricultural spray drone built by Altrobyte" loading="lazy"><figcaption>Agricultural spray drone, built by Altrobyte</figcaption></figure>
     </div>
-    <p class="reveal" style="color:var(--soft);margin:26px 0 0;font-weight:600">On campus</p>
-    <div class="campus reveal">
+    <p class="reveal" style="color:var(--soft);margin:26px 0 0;font-weight:600">On campus and on stage</p>
+    <div class="campus stage reveal">
+      <figure><img src="/home/img/talk-hall.jpg" alt="A full lecture hall of students at an AI and IoT talk" loading="lazy"><figcaption>A full hall for an AI &amp; IoT talk</figcaption></figure>
+      <figure><img style="object-position:50% 40%" src="/home/img/itm-talk-banner.jpg" alt="Faculty and organisers at the expert talk on AI and IoT innovation for Industry 4.0, ITM University Gwalior" loading="lazy"><figcaption>Expert talk: AI &amp; IoT for Industry 4.0, ITM University Gwalior</figcaption></figure>
+      <figure><img style="object-position:30% 30%" src="/home/img/itm-podium.jpg" alt="Pawan Meena speaking at ITM University Gwalior" loading="lazy"><figcaption>On stage at ITM University Gwalior</figcaption></figure>
+      <figure><img style="object-position:50% 30%" src="/home/img/techfest-talk.jpg" alt="Walking students through the Techfest competitions" loading="lazy"><figcaption>Walking students through Techfest competitions</figcaption></figure>
       <figure><img src="/home/img/sistec-appreciation.jpg" alt="SISTec Bhopal presents an appreciation to Pawan Meena" loading="lazy"><figcaption>Appreciation from SISTec Bhopal after the Industrial IoT hands-on workshop</figcaption></figure>
       <figure><img src="/home/img/sistec-workshop-1.jpg" alt="Industrial IoT hands-on workshop at SISTec Bhopal" loading="lazy"><figcaption>Industrial IoT hands-on workshop, SISTec Bhopal</figcaption></figure>
       <figure><img src="/home/img/sistec-workshop-2.jpg" alt="Students building along at the workshop" loading="lazy"><figcaption>Every student builds along, not just listens</figcaption></figure>
@@ -424,7 +486,13 @@
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:22px">
         <a class="btn btn-main" href="/live-sessions">Book a free demo class</a>
         <a class="btn btn-ghost" href="/learn">▶ Try 4 free lessons</a>
+        <a class="btn btn-ghost" href="/blocks">🧩 Try block coding</a>
       </div>
+    </div>
+    <div class="labshots reveal">
+      <figure><img style="object-position:50% 55%" src="/home/img/lab-stm32-oled.jpg" alt="A learner wiring an OLED display to an STM32 Nucleo board" loading="lazy"><figcaption>Wiring an OLED display to an STM32 board</figcaption></figure>
+      <figure><img style="object-position:50% 35%" src="/home/img/lab-stm32-servo.jpg" alt="A learner connecting a servo and an ultrasonic sensor to an STM32 board" loading="lazy"><figcaption>A servo and an ultrasonic sensor on STM32</figcaption></figure>
+      <figure><img style="object-position:50% 45%" src="/home/img/lab-esp32-sensor.jpg" alt="A learner showing a working ESP32 sensor circuit on a breadboard" loading="lazy"><figcaption>An ESP32 sensor circuit, built and working</figcaption></figure>
     </div>
   </div>
 </section>
@@ -466,30 +534,45 @@
 <section id="plans">
   <div class="wrap">
     <div class="reveal" style="text-align:center;max-width:720px;margin:0 auto">
-      <div class="kicker">Plans</div>
-      <h2>Free to start. Serious when you are.</h2>
-      <p class="lead" style="margin:0 auto">Come to a free demo class first. Then choose how you want to learn.</p>
+      <div class="kicker">Professional training &amp; internship · fees</div>
+      <h2>Simple monthly fees. Join any week.</h2>
+      <p class="lead" style="margin:0 auto">Pay one month at a time. Prices are per month, + 18% GST. A lab kit is an optional add-on.</p>
     </div>
+    <!-- the same three plans as /pricing (15 Nov 2026, founder); the home page said "Contact for pricing" until 29 Nov 2026 -->
     <div class="plans">
       <div class="plan reveal">
-        <h3>Free start</h3><div class="price">₹0</div><div class="note">A free live demo class every weekend and 4 free lessons.</div>
-        <ul><li>Free weekend demo class, live</li><li>4 lessons from the roadmap</li><li>Talk to us about the right plan</li></ul>
-        <a class="btn btn-ghost" href="/live-sessions">Book a free demo</a>
+        <h3>Pro</h3><div class="price">₹1,999<small> /month</small></div><div class="note">Learn on your own time with Altron, the AI teacher.</div>
+        <ul><li>Every lesson of the roadmap: notes, recordings, experiments</li><li>Altron teaches every lesson by voice</li><li>Challenges and projects, with reviews</li><li>Certificate</li></ul>
+        <a class="btn btn-ghost" data-join="pro" href="https://wa.me/917222977927?text=Hi%2C%20I%20want%20to%20join%20the%20Pro%20plan%20now%20(%E2%82%B91%2C999%20a%20month%20%2B%20GST).%20Please%20send%20the%20payment%20link.">Join now · ₹1,999/month</a>
       </div>
       <div class="plan best reveal">
-        <span class="ribbon">MOST CHOSEN</span>
-        <h3>3 months together</h3><div class="price">Contact for pricing</div><div class="note">All 4 stages, kit and placement help. Book your seat for ₹999, adjusted in your fee.</div>
-        <ul><li>Build 3–4 real products, STM32 and edge AI</li><li>Mini lab set-up kit and live projects</li><li>Live classes, online or in Indore</li><li>Placement assistance and certificate</li></ul>
-        <a class="btn btn-main" href="/enroll/program-enrolment?plan=token">Book my seat · ₹999</a>
+        <span class="ribbon">MOST PICKED</span>
+        <h3>Premium · live training</h3><div class="price">₹7,800<small> /month</small></div><div class="note">Live classes with engineers who build for industry, online or in Indore.</div>
+        <ul><li>Everything in Pro</li><li>Live classes: Embedded → Advanced → IIoT → AIoT</li><li>Live projects, doubt support and mentor reviews</li><li>Placement assistance</li></ul>
+        <a class="btn btn-main" data-join="premium" href="https://wa.me/917222977927?text=Hi%2C%20I%20want%20to%20join%20the%20Premium%20plan%20now%20(%E2%82%B97%2C800%20a%20month%20%2B%20GST).%20Please%20send%20the%20payment%20link.">Join now · ₹7,800/month</a><span style="color:var(--soft);font-size:13px;margin-top:8px;text-align:center">or <a href="/enroll/program-enrolment?plan=token" style="color:var(--orange2)">book a seat for ₹999</a></span>
       </div>
       <div class="plan reveal">
-        <h3>Monthly</h3><div class="price">Contact for pricing</div><div class="note">Pay one month at a time, one stage a month. Seat ₹999.</div>
-        <ul><li>Live classes, online or in Indore</li><li>Mini lab kit and live projects</li><li>Doubt support and recordings</li><li>Certificate</li></ul>
-        <a class="btn btn-ghost" href="/pricing">See all options</a>
+        <h3>Elite · with internship</h3><div class="price">₹12,800<small> /month</small></div><div class="note">For a job or a career switch, with the most personal help.</div>
+        <ul><li>Everything in Premium</li><li>Edge AI: computer vision, object detection</li><li>6-month internship certificate</li></ul>
+        <a class="btn btn-ghost" data-join="elite" href="https://wa.me/917222977927?text=Hi%2C%20I%20want%20to%20join%20the%20Elite%20plan%20now%20(%E2%82%B912%2C800%20a%20month%20%2B%20GST).%20Please%20send%20the%20payment%20link.">Join now · ₹12,800/month</a><span style="color:var(--soft);font-size:13px;margin-top:8px;text-align:center">or <a href="/enroll/program-enrolment?plan=token" style="color:var(--orange2)">book a seat for ₹999</a></span>
       </div>
     </div>
-    <p class="reveal" style="text-align:center;color:var(--soft);margin-top:22px">Also: weekday or weekend batches · corporate and institute training.
-      <a href="/pricing" style="color:var(--orange2);font-weight:700">See full pricing →</a></p>
+    <!-- Indore lab batch (30 Nov 2026, founder): offline, Rs 5,000 + GST a month -->
+    <div class="reveal" style="margin:22px auto 0;max-width:900px;text-align:center;border:1px solid var(--line);border-radius:16px;padding:16px 18px">
+      <b>In Indore? Join the offline Lab Batch: ₹5,000/month + GST.</b>
+      <span style="color:var(--soft)"> Hands-on Embedded + IoT classes in our lab at Gravity Mall, weekday or weekend batch.</span>
+      <a href="/pricing#indore" style="color:var(--orange2);font-weight:700;white-space:nowrap">See the Indore batch →</a>
+    </div>
+    <div class="reveal" style="margin:34px auto 0;max-width:900px">
+      <h3 style="text-align:center;font-size:20px;margin-bottom:16px">How to join, in 3 steps</h3>
+      <div class="plans" style="margin-top:0">
+        <div class="plan" style="padding:20px"><b style="color:var(--orange2)">1 · Pick your plan</b><span style="color:var(--soft);font-size:14px;margin-top:6px">Want to see a class first? <a href="/live-sessions" style="color:var(--orange2)">Free demo class →</a> Ready now? Skip it.</span></div>
+        <div class="plan" style="padding:20px"><b style="color:var(--orange2)">2 · Join now and pay by UPI</b><span style="color:var(--soft);font-size:14px;margin-top:6px">Tap Join now, fill the short form and pay the first month. Or hold a seat for ₹999, adjusted in your fee.</span></div>
+        <div class="plan" style="padding:20px"><b style="color:var(--orange2)">3 · Start this week</b><span style="color:var(--soft);font-size:14px;margin-top:6px">You get the GST invoice and class details on WhatsApp, and join the live class running now.</span></div>
+      </div>
+    </div>
+    <p class="reveal" style="text-align:center;color:var(--soft);margin-top:22px">Free to start: a free weekend demo class and 4 free lessons · corporate and institute training too.
+      <a href="/pricing" style="color:var(--orange2);font-weight:700">See full pricing and batches →</a></p>
   </div>
 </section>
 
@@ -546,7 +629,7 @@
     <div class="reveal"><div class="kicker">Questions</div><h2>Before you start</h2></div>
     <details><summary>Do I need to know electronics already?</summary><p>No. The Beginner level starts from what a voltage is. Classes are in simple Hindi or English, and you can ask a doubt any time.</p></details>
     <details><summary>Is it really free to start?</summary><p>Yes. The weekend demo class is free and live, and 4 lessons are free when you sign in with your WhatsApp number.</p></details>
-    <details><summary>Do I need hardware?</summary><p>The plans include a mini lab set-up kit for the products you build. Many lessons also have simulators in the page.</p></details>
+    <details><summary>Do I need hardware?</summary><p>The plans include a mini lab set-up kit for the products you build. You can also get a <a href="/kits" style="color:var(--orange2);font-weight:600">ready lab kit</a> on its own. Many lessons also have simulators in the page.</p></details>
     <details><summary>Online or in person?</summary><p>Both. Join live classes online, or at our lab in Gravity Mall, Indore. Every class is recorded.</p></details>
   </div>
 </section>
@@ -568,6 +651,55 @@
   </div>
 </footer>
 <a class="wa" href="https://wa.me/917222977927" aria-label="WhatsApp us">💬</a>
+
+<script src="/kits/art.js"></script>
+<script>
+// The lab setups strip. Prices come from the same catalogue as /kits (edited in the admin's Lab kits shop), so the two
+// never disagree; the list below is only what shows if that catalogue cannot be reached (snapshot of 26 Nov 2026).
+(function () {
+  var FALLBACK = [
+    { id: 'starter', name: 'Starter Lab', price: 4999, worth: 5640, count: 20, 'for': 'Students starting embedded and IoT', art: 'starter', top: ['ESP32 DevKit', 'DHT22 temperature and humidity', 'RGB LED ring'] },
+    { id: 'robot', name: 'Robotics Lab', price: 5999, worth: 8469, count: 21, 'for': 'Robot cars and arms on ESP32 and STM32', art: 'robot', top: ['STM32 Nucleo-F446RE', 'ESP32 DevKit', 'Robot car chassis'] },
+    { id: 'iot', name: 'IoT & Smart Home Lab', price: 6999, worth: 8215, count: 25, 'for': 'The full IoT track of the roadmap', tag: 'MOST CHOSEN', art: 'iot', top: ['LoRa SX1278 module', 'SIM800L GSM module', 'ESP32 DevKit'] },
+    { id: 'ai', name: 'AI Voice & Vision Lab', price: 6999, worth: 9521, count: 19, 'for': 'Edge AI: voice assistant and smart devices', art: 'ai', top: ['STM32 Nucleo-F446RE', 'ESP32-S3 DevKit', '2.4" colour TFT touch display'] },
+    { id: 'ind', name: 'Industrial Automation Lab', price: 11499, worth: 12754, count: 26, 'for': 'Factory skills: Modbus, CAN, 24 V and STM32', art: 'ind', top: ['STM32 Nucleo-F446RE', 'Modbus energy meter', '24 V DIN-rail power supply'] },
+    { id: 'iron', name: 'Iron Man 1', price: 28000, worth: 29897, count: 53, 'for': 'Everything above, plus a Raspberry Pi 5 and GPS', art: 'iron', top: ['Raspberry Pi 5', 'STM32 Nucleo-F446RE', 'Modbus energy meter'] }
+  ];
+  var box = document.getElementById('labs');
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function inr(n) { return '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN'); }
+  function art(k) {
+    if (k.img) return '<img src="' + esc(k.img) + '" alt="' + esc(k.name) + '" loading="lazy">';
+    var A = window.KitArt; if (!A) return '';
+    return '<svg viewBox="0 0 320 160" role="img" aria-label="The parts in the ' + esc(k.name) + '">' + A.R(0, 0, 320, 160, '#0F1B2E', 0) + (A.ART[k.art] || A.ART.starter)() + '</svg>';
+  }
+  function card(k) {
+    var save = k.worth - k.price;
+    return '<a class="lab' + (k.tag ? ' best' : '') + '" href="/kits#k=' + encodeURIComponent(k.id) + '">' +
+      (k.tag ? '<span class="lab-tag">' + esc(k.tag) + '</span>' : '') +
+      '<div class="lab-art">' + art(k) + '</div>' +
+      '<div class="lab-body"><h3>' + esc(k.name) + '</h3><div class="lab-for">' + esc(k['for']) + ' · ' + k.count + ' parts</div>' +
+      '<div class="lab-chips">' + (k.top || []).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' +
+      '<div class="lab-foot"><div><div class="lab-price">' + inr(k.price) + '</div>' +
+      (save > 0 ? '<div class="lab-worth"><b>Save ' + inr(save) + '</b> · <s>' + inr(k.worth) + '</s></div>' : '') + '</div>' +
+      '<span class="lab-go">See what\'s inside →</span></div></div></a>';
+  }
+  function draw(list) { box.innerHTML = list.map(card).join(''); }
+  draw(FALLBACK);
+  fetch('https://edu.altrobytelab.com/kits/catalog').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
+    if (!c || !c.kits || !c.kits.length) return;
+    var by = {}; (c.parts || []).forEach(function (p) { by[p.id] = p; });
+    draw(c.kits.map(function (k) {
+      var w = 0, n = 0, top = [];
+      for (var id in (k.parts || {})) { var p = by[id], q = Number(k.parts[id]) || 0; if (!p) continue;
+        w += q * (Number(p.price) || 0); n += q; if (p.cat !== 'Basics & tools') top.push(p); }
+      top.sort(function (a, b) { return (b.price || 0) - (a.price || 0); });
+      return { id: k.id, name: k.name, price: Number(k.price) || 0, worth: w, count: n, 'for': k['for'] || '', tag: k.tag || '', art: k.art || '', img: k.img || '',
+               top: top.slice(0, 3).map(function (p) { return String(p.name).replace(/\s*\(.*$/, ''); }) };
+    }));
+  }).catch(function () {});
+})();
+</script>
 
 <script>
 (function () {
@@ -611,5 +743,15 @@
   show('Beginner');
 })();
 </script>
+<script>
+// Join now (29 Nov 2026, founder): the plan's enrolment form once the server can bill it, else WhatsApp.
+fetch('https://edu.altrobytelab.com/program/checkout/premium').then(function (r) { if (!r.ok) return;
+  return fetch('https://edu.altrobytelab.com/program/plans').then(function (x) { return x.json(); }).catch(function () { return {}; }).then(function (p) {
+    var slug = (p && p.enrol_slug) || 'program-enrolment';
+    document.querySelectorAll('[data-join]').forEach(function (a) { a.href = '/enroll/' + encodeURIComponent(slug) + '?plan=' + a.getAttribute('data-join'); });
+  });
+}).catch(function () {});
+</script>
+<script src="/home/mnav.js?v=1" defer></script>
 </body>
 </html>

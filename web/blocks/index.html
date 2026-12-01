@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Altrobyte Blocks · block coding for the lab</title>
+<meta name="description" content="Snap blocks together, press Run, and your Altrobyte brain block runs it: sensors, lights, servos, a robot car and Altron the humanoid. Works on a computer, a tablet and a phone.">
+<meta property="og:title" content="Altrobyte Blocks · block coding for the lab">
+<meta property="og:description" content="Plug in the blocks, snap the code, press Run. For classes 9 to 12.">
+<meta property="og:image" content="https://altrobytelab.com/og-program.jpg">
+<meta name="theme-color" content="#0A1220">
+<link rel="icon" href="/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<!-- Altrobyte Blocks (28 Nov 2026, founder: "block base coding platform", desktop, mobile and tab friendly, end to end).
+     One page for every screen: the desktop app and the phone app open it. Blocks become MicroPython (ab_blocks.js);
+     Run sends it to the brain block over USB or Bluetooth (board.js), and the board runs it with runtime/altrobyte.py.
+     The project is kept in this browser (and as a file you can save); nothing is sent to our server. -->
+<style>
+  :root { --ink:#0A1220; --ink2:#0F1B2E; --panel:#13223A; --panel2:#182A45; --line:#22344F; --text:#E8EEF6; --soft:#9DB0C6;
+          --orange:#FF6A1A; --orange2:#FF9A3D; --cyan:#38E1D3; --green:#2BD47D; --red:#FF5C6C; --top:58px; --bar:0px; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body { background: var(--ink); color: var(--text); font: 15px/1.5 Inter, system-ui, sans-serif; overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  a { color: var(--cyan); }
+  .btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.16);
+         background: rgba(255,255,255,.04); font-weight: 600; font-size: 14px; white-space: nowrap; flex-shrink: 0; }
+  .btn:hover { background: rgba(255,255,255,.09); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .run { background: linear-gradient(135deg, var(--orange), var(--orange2)); border: 0; color: #fff; padding: 0 20px; box-shadow: 0 8px 24px -10px rgba(255,106,26,.8); }
+  .run:hover { background: linear-gradient(135deg, #ff7b33, #ffab5c); }
+  .stop { border-color: rgba(255,92,108,.5); color: #ffb3bb; }
+  .icon { width: 38px; padding: 0; justify-content: center; }
+
+  /* top bar */
+  .top { position: fixed; inset: 0 0 auto 0; height: var(--top); display: flex; align-items: center; gap: 10px; padding: 0 14px;
+         background: rgba(10,18,32,.96); border-bottom: 1px solid var(--line); z-index: 20; }
+  .brand { display: flex; align-items: center; gap: 9px; font: 700 17px "Space Grotesk"; text-decoration: none; color: var(--text); white-space: nowrap; flex-shrink: 0; }
+  .brand img { width: 28px; height: 28px; border-radius: 8px; }
+  .brand small { color: var(--orange2); font-weight: 700; }
+  #name { min-width: 0; width: 220px; background: transparent; border: 1px solid transparent; border-radius: 10px; padding: 7px 10px; color: var(--text); font: 600 14px Inter; }
+  #name:hover, #name:focus { border-color: var(--line); background: var(--ink2); outline: none; }
+  .grow { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font-size: 13px; color: var(--soft); white-space: nowrap; }
+  .pill i { width: 8px; height: 8px; border-radius: 50%; background: #5b6b80; }
+  .pill.on { color: var(--text); } .pill.on i { background: var(--green); box-shadow: 0 0 10px var(--green); }
+
+  /* work area */
+  .main { position: fixed; top: var(--top); bottom: var(--bar); left: 0; right: 0; display: flex; }
+  #ws { flex: 1; min-width: 0; position: relative; }
+  .side { width: 400px; display: flex; flex-direction: column; background: var(--ink2); border-left: 1px solid var(--line); }
+  .tabs { display: flex; gap: 4px; padding: 8px; border-bottom: 1px solid var(--line); align-items: center; }
+  .tab { height: 32px; padding: 0 14px; border-radius: 9px; border: 0; background: transparent; color: var(--soft); font-weight: 600; font-size: 13.5px; }
+  .tab.on { background: var(--panel2); color: var(--text); }
+  .tabs .grow + .btn { height: 30px; font-size: 12.5px; padding: 0 11px; }
+  .pane { flex: 1; overflow: auto; padding: 14px 16px 24px; font: 13px/1.6 "JetBrains Mono", ui-monospace, monospace; white-space: pre; color: #cfe0f5; display: none; }
+  .pane.on { display: block; }
+  #out { white-space: pre-wrap; word-break: break-word; }
+  #out .err { color: var(--red); } #out .note { color: var(--cyan); }
+  .k { color: #ff9a3d; } .s { color: #9fe28a; } .n { color: #79c0ff; } .c { color: #6b7f99; }
+  .empty { color: var(--soft); font-family: Inter; white-space: normal; }
+
+  /* status */
+  #status { position: fixed; left: 16px; bottom: calc(var(--bar) + 16px); z-index: 30; max-width: min(520px, calc(100vw - 32px)); padding: 11px 16px; border-radius: 14px;
+            background: var(--panel2); border: 1px solid var(--line); box-shadow: 0 14px 40px rgba(0,0,0,.45); font-size: 14px; font-weight: 600; display: none; }
+  #status.on { display: block; } #status.err { border-color: rgba(255,92,108,.6); color: #ffd0d5; } #status.ok { border-color: rgba(43,212,125,.55); }
+
+  /* menu */
+  .menu { position: fixed; top: calc(var(--top) - 4px); right: 12px; z-index: 40; width: 270px; padding: 6px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line);
+          box-shadow: 0 18px 50px rgba(0,0,0,.5); display: none; }
+  .menu.on { display: block; }
+  .menu button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-radius: 9px; background: transparent; text-align: left; font-size: 14px; }
+  .menu button:hover { background: var(--panel2); }
+  .menu hr { border: 0; border-top: 1px solid var(--line); margin: 5px 4px; }
+
+  /* dialogs */
+  dialog { border: 1px solid var(--line); border-radius: 20px; background: var(--ink2); color: var(--text); padding: 0; width: min(680px, calc(100vw - 24px)); max-height: calc(100dvh - 40px); }
+  dialog::backdrop { background: rgba(2,6,14,.7); backdrop-filter: blur(3px); }
+  .dlg { padding: 22px 22px 20px; }
+  .dlg h2 { font: 700 22px "Space Grotesk"; margin-bottom: 6px; }
+  .dlg p { color: var(--soft); }
+  .x { position: absolute; top: 12px; right: 12px; }
+  .choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+  .choice { text-align: left; padding: 18px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); }
+  .choice:hover:not(:disabled) { border-color: var(--orange); }
+  .choice:disabled { opacity: .5; cursor: default; }
+  .choice b { display: block; font: 700 17px "Space Grotesk"; margin: 6px 0 3px; } .choice span { color: var(--soft); font-size: 13.5px; }
+  .choice .ico { font-size: 26px; }
+  .warn { margin-top: 16px; padding: 12px 14px; border-radius: 12px; background: rgba(255,154,61,.08); border: 1px solid rgba(255,154,61,.3); color: #ffd7b0; font-size: 14px; }
+  .exgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 16px; }
+  .ex { text-align: left; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel); }
+  .ex:hover { border-color: var(--orange); }
+  .ex small { color: var(--orange2); font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; }
+  .ex b { display: block; margin: 3px 0 4px; font-size: 15px; } .ex span { color: var(--soft); font-size: 12.5px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 14px; }
+  td, th { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--soft); font-weight: 600; font-size: 12.5px; }
+  td b { font-family: "Space Grotesk"; }
+  ol { margin: 10px 0 0 20px; color: var(--soft); } ol li { margin: 6px 0; } ol b { color: var(--text); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+  /* phone bar */
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; height: var(--bar); display: none; align-items: center; gap: 6px; padding: 0 10px env(safe-area-inset-bottom);
+         background: rgba(10,18,32,.97); border-top: 1px solid var(--line); z-index: 20; }
+  .bar .seg { flex: 1; display: flex; gap: 4px; }
+  .bar .tab { flex: 1; height: 40px; }
+  .wide { display: inline-flex; }
+  .narrow { display: none; }
+  @media (min-width: 1101px) { #codeBtn { display: none; } }
+  @media (max-width: 900px) { #pill, #connBtn { display: none; } #connBtn2 { display: inline-flex; } .brand small { display: none; } }
+  /* phone: the categories run along the top as a row you can swipe */
+  @media (max-width: 700px) { .blocklyToolboxCategory { padding: 0 2px; } .blocklyTreeLabel, .blocklyToolboxCategoryLabel { font-size: 13px; } }
+
+  /* tablet: the side panel slides over the blocks */
+  @media (max-width: 1100px) {
+    .side { position: absolute; right: 0; top: 0; bottom: 0; width: min(420px, 88vw); box-shadow: -20px 0 50px rgba(0,0,0,.45); transform: translateX(105%); transition: transform .22s ease; z-index: 10; }
+    .side.open { transform: none; }
+    #name { width: 160px; }
+  }
+  /* phone: a bar at the bottom, the side panel fills the screen */
+  @media (max-width: 700px) {
+    :root { --top: 54px; --bar: calc(60px + env(safe-area-inset-bottom)); }
+    .top { padding: 0 10px; gap: 8px; }
+    .brand span { display: none; }
+    #name { flex: 1; width: auto; }
+    .wide { display: none; }
+    .narrow { display: inline-flex; }
+    .bar { display: flex; }
+    .side { width: 100%; box-shadow: none; }
+    .side .tabs { padding: 6px 8px; }
+    .choices { grid-template-columns: 1fr; }
+    .dlg { padding: 18px 16px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" title="Altrobyte Lab"><img src="/favicon.png" alt=""><span>Blocks <small>beta</small></span></a>
+  <input id="name" aria-label="Project name" value="My project" maxlength="40">
+  <div class="grow"></div>
+  <button class="btn wide" id="exBtn">Examples</button>
+  <span class="pill wide" id="pill"><i></i><span>Not connected</span></span>
+  <button class="btn wide" id="connBtn">Connect</button>
+  <button class="btn wide" id="codeBtn" title="Show the Arduino code and the board's output">Code</button>
+  <button class="btn run wide" id="runBtn">▶ Run</button>
+  <button class="btn stop icon wide" id="stopBtn" title="Stop" aria-label="Stop">■</button>
+  <button class="btn icon narrow" id="connBtn2" aria-label="Connect"><span id="connIco">🔌</span></button>
+  <button class="btn icon" id="menuBtn" aria-label="Menu">⋯</button>
+</header>
+
+<div class="menu" id="menu">
+  <button data-act="examples">📚 Examples</button>
+  <button data-act="new">✚ New project</button>
+  <button data-act="open">📂 Open a saved file</button>
+  <button data-act="save">💾 Save to a file</button>
+  <hr>
+  <button data-act="ino">⬇ Download Arduino sketch (.ino)</button>
+  <button data-act="lib">📦 Download the Arduino library</button>
+  <button data-act="download">⬇ Download main.py (MicroPython)</button>
+  <button data-act="copy">⧉ Copy the code</button>
+  <hr>
+  <button data-act="ports">🔌 Which block goes in which port</button>
+  <button data-act="setup">🛠 Set up a new brain block</button>
+  <button data-act="disconnect" id="discBtn" hidden>⏏ Disconnect the board</button>
+</div>
+
+<div class="main">
+  <div id="ws"></div>
+  <aside class="side" id="side">
+    <div class="tabs">
+      <button class="tab on" data-tab="ino">Arduino</button>
+      <button class="tab" data-tab="py">Python</button>
+      <button class="tab" data-tab="out">Output</button>
+      <div class="grow"></div>
+      <button class="btn" id="paneAct">Copy</button>
+      <button class="btn icon narrow-tab" id="closeSide" aria-label="Close" style="height:30px;width:30px">✕</button>
+    </div>
+    <pre class="pane on" id="code"></pre>
+    <pre class="pane" id="out"><span class="empty">What your board prints shows here. Connect the board and press Run.</span></pre>
+  </aside>
+</div>
+
+<nav class="bar" id="bar">
+  <div class="seg">
+    <button class="tab on" data-view="blocks">Blocks</button>
+    <button class="tab" data-view="code">Code</button>
+    <button class="tab" data-view="out">Output</button>
+  </div>
+  <button class="btn stop icon" id="stopBtn2" aria-label="Stop">■</button>
+  <button class="btn run" id="runBtn2">▶ Run</button>
+</nav>
+
+<div id="status" role="status" aria-live="polite"></div>
+<input type="file" id="file" accept=".json,application/json" hidden>
+
+<dialog id="dConnect"><div class="dlg">
+  <button class="btn icon x" data-close aria-label="Close">✕</button>
+  <h2>Connect your brain block</h2>
+  <p>Switch the brain block on, then choose how this device talks to it.</p>
+  <div class="choices">
+    <button class="choice" id="useUsb"><div class="ico">🔌</div><b>USB cable</b><span>On a computer, in Chrome or Edge. Plug the brain block in with its USB cable.</span></button>
+    <button class="choice" id="useBle"><div class="ico">📶</div><b>Bluetooth</b><span>On an Android phone or tablet in Chrome, or a computer. Pick the board that starts with "Altrobyte".</span></button>
+  </div>
+  <div class="warn" id="noConn" hidden></div>
+</div></dialog>
+
+<dialog id="dExamples"><div class="dlg">
+  <button class="btn icon x" data-close aria-label="Close">✕</button>
+  <h2>Start from a ready-made project</h2>
+  <p>Each one says which blocks to plug into which port. It replaces what is on the screen now.</p>
+  <div class="exgrid" id="exgrid"></div>
+</div></dialog>
+
+<dialog id="dPorts"><div class="dlg">
+  <button class="btn icon x" data-close aria-label="Close">✕</button>
+  <h2>Which block goes in which port</h2>
+  <p>The brain block has six ports. Any block fits any port, but some ports can do more.</p>
+  <table>
+    <tr><th>Port</th><th>Good for</th><th>Not for</th></tr>
+    <tr><td><b>P1</b></td><td>Everything, and levels: light, knob, soil</td><td></td></tr>
+    <tr><td><b>P2</b></td><td>Sensors only: light, knob, soil, button, motion</td><td>LEDs, buzzer, servo, distance</td></tr>
+    <tr><td><b>P3 · P4</b></td><td>LEDs, colour light, buzzer, servo, motor, distance; car wheels</td><td></td></tr>
+    <tr><td><b>P5</b></td><td>Button, motion, temperature, distance, line sensor, buzzer</td><td>Levels (light, knob, soil)</td></tr>
+    <tr><td><b>P6</b></td><td>The screen and Altron</td><td>Other blocks</td></tr>
+  </table>
+  <p style="margin-top:14px">If something is in the wrong port, the board stops safely and the Output says which port to use.</p>
+</div></dialog>
+
+<dialog id="dSetup"><div class="dlg">
+  <button class="btn icon x" data-close aria-label="Close">✕</button>
+  <h2>Set up a new brain block</h2>
+  <p>Brain blocks from Altrobyte come ready. Do this for a new ESP32, or after an Arduino sketch was uploaded to it from the Arduino IDE (that replaces MicroPython).</p>
+  <ol>
+    <li><b>Put MicroPython on it</b> (one time, on a computer): download the ESP32 firmware from <a href="https://micropython.org/download/ESP32_GENERIC/" target="_blank" rel="noopener">micropython.org</a> and flash it with Thonny or esptool.</li>
+    <li><b>Copy the Altrobyte files:</b> plug it in by USB here and press the button below. It takes about 20 seconds.</li>
+    <li><b>Check Bluetooth:</b> the Output shows the board's Bluetooth name, like <code>Altrobyte-1A2B</code>. Write it on the block.</li>
+  </ol>
+  <div class="row"><button class="btn run" id="doSetup">Copy the files over USB</button></div>
+</div></dialog>
+
+<script src="/blocks/vendor/blockly_compressed.js"></script>
+<script src="/blocks/vendor/blocks_compressed.js"></script>
+<script src="/blocks/vendor/python_compressed.js"></script>
+<script src="/blocks/vendor/msg/en.js"></script>
+<script src="/blocks/ab_blocks.js"></script>
+<script src="/blocks/ab_arduino.js"></script>
+<script src="/blocks/board.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const AB = window.AltroBlocks;
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+  const KEY = 'altro_blocks_project_v1';
+  const phone = () => matchMedia('(max-width: 700px)').matches;
+  const tablet = () => matchMedia('(max-width: 1100px)').matches;
+
+  // ---- workspace ----
+  const theme = Blockly.Theme.defineTheme('altro', {
+    base: Blockly.Themes.Classic,
+    startHats: true,
+    componentStyles: { workspaceBackgroundColour: '#0F1B2E', toolboxBackgroundColour: '#0A1220', toolboxForegroundColour: '#E8EEF6',
+      flyoutBackgroundColour: '#13223A', flyoutForegroundColour: '#E8EEF6', flyoutOpacity: 0.97, scrollbarColour: '#3A4F6E', scrollbarOpacity: 0.7,
+      insertionMarkerColour: '#FFFFFF', insertionMarkerOpacity: 0.3, cursorColour: '#38E1D3' },
+    fontStyle: { family: 'Inter, system-ui, sans-serif', weight: '600', size: 12 },
+  });
+  const ws = Blockly.inject('ws', {
+    toolbox: AB.toolbox, renderer: 'zelos', theme, media: '/blocks/vendor/media/', sounds: false, trashcan: true,
+    maxInstances: { ab_start: 1 },
+    move: { scrollbars: true, drag: true, wheel: true },
+    zoom: { controls: true, wheel: false, pinch: true, startScale: phone() ? 0.6 : 0.9, maxScale: 2, minScale: 0.35, scaleSpeed: 1.15 },
+    grid: { spacing: 26, length: 2, colour: '#22344F', snap: true },
+    ...(phone() ? { horizontalLayout: true, toolboxPosition: 'start' } : {}),
+  });
+  ws.addChangeListener(Blockly.Events.disableOrphans);
+  new ResizeObserver(() => Blockly.svgResize(ws)).observe($('ws'));
+
+  // ---- the code panel ----
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const KW = {
+    py: 'import|as|from|while|True|False|None|if|elif|else|for|in|range|def|return|global|try|except|pass|and|or|not|break|continue',
+    ino: 'void|int|long|float|double|bool|String|const|if|else|for|while|do|return|break|continue|true|false|HIGH|LOW|#include',
+  };
+  // the code panel shows Arduino (C++) or Python; Run always sends the Python version, which starts on the board at once
+  let lang = store.get('altro_blocks_lang') === 'py' ? 'py' : 'ino';
+  const sourceOf = (l) => (l === 'py' ? AB.code(ws, false) : AB.arduino(ws));
+  function highlight(src, l) {
+    const com = l === 'py' ? '#.*$' : '//.*$';
+    return esc(src).replace(new RegExp(`(${com})|('(?:[^'\\\\\\n]|\\\\.)*'|"(?:[^"\\\\\\n]|\\\\.)*")|(?:^|\\b)(${KW[l]})\\b|\\b(\\d+(?:\\.\\d+)?)\\b`, 'gm'),
+      (m, c, s, k, n) => c ? `<span class="c">${c}</span>` : s ? `<span class="s">${s}</span>` : k ? `<span class="k">${k}</span>` : `<span class="n">${n}</span>`);
+  }
+  function hasStart() { return ws.getBlocksByType('ab_start', false).length > 0; }
+  let codeTimer;
+  function refresh() {
+    clearTimeout(codeTimer);
+    codeTimer = setTimeout(() => {
+      $('code').innerHTML = hasStart() ? highlight(sourceOf(lang), lang) : '<span class="empty">Drag the “▶ when Run is pressed” block in from Start, then put blocks inside it.</span>';
+      store.set(KEY, JSON.stringify({ name: $('name').value, state: Blockly.serialization.workspaces.save(ws) }));
+    }, 250);
+  }
+  ws.addChangeListener((e) => { if (!e.isUiEvent) refresh(); });
+  $('name').addEventListener('input', refresh);
+
+  // ---- loading ----
+  function load(state, name) {
+    Blockly.Events.disable();
+    try { ws.clear(); Blockly.serialization.workspaces.load(state, ws); } finally { Blockly.Events.enable(); }
+    if (name) $('name').value = name;
+    showTopLeft();
+    refresh();
+  }
+  // Start where the program starts (top left), not in its middle: on a phone the middle is off the edge.
+  function showTopLeft() {
+    requestAnimationFrame(() => {
+      const box = ws.getBlocksBoundingBox(), s = ws.getScale();
+      if (box && isFinite(box.left)) ws.scroll(16 - box.left * s, 16 - box.top * s);
+    });
+  }
+  function loadExample(id) { const ex = AB.examples.find((x) => x.id === id); if (ex) { load(ex.state, ex.title); toast(`Plug in: ${ex.parts}`, 'ok', 6000); } }
+  const startState = { blocks: { languageVersion: 0, blocks: [{ type: 'ab_start', x: 30, y: 30 }] } };
+  (function first() {
+    const ex = new URLSearchParams(location.search).get('example');
+    if (ex && AB.examples.some((x) => x.id === ex)) return loadExample(ex);
+    try { const saved = JSON.parse(store.get(KEY) || 'null'); if (saved && saved.state) return load(saved.state, saved.name); } catch (e) {}
+    loadExample('blink');
+  })();
+
+  // ---- status ----
+  var toastTimer; // var: the first example loads (and toasts) before this line runs
+  function toast(msg, kind, ms) {
+    const s = $('status');
+    s.textContent = msg; s.className = 'on ' + (kind || '');
+    clearTimeout(toastTimer);
+    if (ms !== 0) toastTimer = setTimeout(() => (s.className = ''), ms || 3500);
+  }
+
+  // ---- output ----
+  function print(text, cls) {
+    const out = $('out');
+    if (out.querySelector('.empty')) out.textContent = '';
+    text = text.replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/\r\n?/g, '\n');
+    if (!text) return;
+    if (cls || /^Error: /m.test(text)) { const sp = document.createElement('span'); sp.className = cls || 'err'; sp.textContent = text; out.appendChild(sp); }
+    else out.appendChild(document.createTextNode(text));
+    if (out.textContent.length > 30000) out.textContent = out.textContent.slice(-20000);
+    out.scrollTop = out.scrollHeight;
+    if (/^Error: /m.test(text)) toast(text.match(/Error: (.*)/)[1], 'err', 8000);
+  }
+
+  // ---- panels and views ----
+  function showTab(tab) {
+    if (tab === 'code') tab = lang;
+    if (tab !== 'out' && tab !== lang) { lang = tab; store.set('altro_blocks_lang', lang); refresh(); }
+    document.querySelectorAll('.side .tab').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+    $('code').classList.toggle('on', tab !== 'out'); $('out').classList.toggle('on', tab === 'out');
+    $('paneAct').textContent = tab !== 'out' ? 'Copy' : 'Clear';
+  }
+  function view(v) {
+    document.querySelectorAll('.bar .tab').forEach((b) => b.classList.toggle('on', b.dataset.view === v));
+    if (v === 'blocks') $('side').classList.remove('open'); else { showTab(v); $('side').classList.add('open'); }
+  }
+  document.querySelectorAll('.side .tab').forEach((b) => (b.onclick = () => showTab(b.dataset.tab)));
+  showTab(lang);
+  document.querySelectorAll('.bar .tab').forEach((b) => (b.onclick = () => view(b.dataset.view)));
+  $('codeBtn').onclick = () => { if (tablet()) $('side').classList.toggle('open'); };
+  $('closeSide').onclick = () => (phone() ? view('blocks') : $('side').classList.remove('open'));
+  $('closeSide').style.display = tablet() ? '' : 'none';
+  addEventListener('resize', () => { $('closeSide').style.display = tablet() ? '' : 'none'; });
+  $('paneAct').onclick = () => { if ($('code').classList.contains('on')) copyCode(); else $('out').innerHTML = ''; };
+
+  // ---- the board ----
+  let board = null, busy = false, pendingRun = false;
+  function setBoard(b) {
+    board = b;
+    const p = $('pill');
+    p.classList.toggle('on', !!b);
+    p.querySelector('span').textContent = b ? `Connected · ${b.name}` : 'Not connected';
+    $('connBtn').textContent = b ? 'Change' : 'Connect';
+    $('connIco').textContent = b ? '🟢' : '🔌';
+    $('discBtn').hidden = !b;
+  }
+  function gone() { if (board) { print('\n[The board was disconnected]\n', 'note'); toast('The board was disconnected.', 'err'); } setBoard(null); }
+  function openConnect(thenRun) {
+    pendingRun = !!thenRun;
+    const usb = AltroBoard.UsbBoard.supported(), ble = AltroBoard.BleBoard.supported();
+    $('useUsb').disabled = !usb; $('useBle').disabled = !ble;
+    const w = $('noConn');
+    w.hidden = usb && ble;
+    if (!usb && !ble) w.innerHTML = 'This browser cannot talk to the board (iPhone and iPad browsers cannot, nor can Firefox). Use Chrome on an Android tablet or phone, or Chrome or Edge on a computer. You can still build here and use <b>Download Arduino sketch</b> from the menu.';
+    else if (!usb) w.textContent = 'USB works only in Chrome or Edge on a computer. Use Bluetooth here.';
+    else if (!ble) w.textContent = 'Bluetooth is not available in this browser. Use the USB cable.';
+    $('dConnect').showModal();
+  }
+  async function connect(Kind) {
+    $('dConnect').close();
+    const b = new Kind((t) => print(t), gone);
+    try {
+      await b.connect();
+      if (board) await board.disconnect();
+      setBoard(b);
+      toast(`Connected to ${b.name}`, 'ok');
+      print(`\n[Connected over ${b.kind === 'usb' ? 'USB' : 'Bluetooth'}]\n`, 'note');
+      if (pendingRun) run();
+    } catch (e) {
+      if (e && e.name === 'NotFoundError') toast('No board chosen.');
+      else toast(plain(e), 'err', 7000);
+    }
+  }
+  function plain(e) {
+    const m = (e && e.message) || String(e);
+    if (/Failed to open serial port/i.test(m)) return 'That USB port is busy. Close Thonny, Arduino or another tab using the board, then try again.';
+    if (/GATT|Bluetooth/i.test(m)) return 'Bluetooth could not reach the board. Keep it close and switched on, then try again.';
+    return m;
+  }
+  $('useUsb').onclick = () => connect(AltroBoard.UsbBoard);
+  $('useBle').onclick = () => connect(AltroBoard.BleBoard);
+  $('connBtn').onclick = () => openConnect(false);
+  $('connBtn2').onclick = () => openConnect(false);
+
+  async function run() {
+    if (busy) return;
+    if (!hasStart()) { toast('Add the “▶ when Run is pressed” block from Start, and put your blocks inside it.', 'err', 6000); return; }
+    if (!board) { openConnect(true); return; }
+    busy = true; pendingRun = false;
+    const code = AB.code(ws, true);
+    try {
+      await board.run(code, (m) => toast(m, '', 0));
+      toast('Running on the board ✓', 'ok');
+      if (phone()) view('out'); else { showTab('out'); if (tablet()) $('side').classList.add('open'); }
+    } catch (e) { toast(plain(e), 'err', 8000); }
+    finally { busy = false; }
+  }
+  async function stop() {
+    if (!board) return toast('No board is connected.');
+    try { await board.stop(); toast('Stopped.', 'ok'); print('\n[Stopped]\n', 'note'); } catch (e) { toast(plain(e), 'err'); }
+  }
+  $('runBtn').onclick = run; $('runBtn2').onclick = run;
+  $('stopBtn').onclick = stop; $('stopBtn2').onclick = stop;
+
+  async function setupBoard() {
+    if (!board || board.kind !== 'usb') { $('dSetup').close(); toast('Connect the new board with a USB cable first.', 'err'); openConnect(false); return; }
+    $('dSetup').close();
+    busy = true;
+    try {
+      await board.enterRaw();
+      await board.install((m) => toast(m, '', 0));
+      await board.write('\x02'); board.quiet = false; await board.write('\x04');
+      toast('The board is ready ✓', 'ok', 6000);
+      showTab('out'); if (tablet()) $('side').classList.add('open');
+    } catch (e) { board.quiet = false; toast(plain(e), 'err', 8000); }
+    finally { busy = false; }
+  }
+  $('doSetup').onclick = setupBoard;
+
+  // ---- files ----
+  function download(name, text, type) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([text], { type }));
+    a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  const safeName = () => ($('name').value.trim() || 'project').replace(/[^\w\- ]+/g, '').replace(/\s+/g, '-').toLowerCase();
+  async function copyCode() {
+    try { await navigator.clipboard.writeText(sourceOf(lang)); toast((lang === 'py' ? 'Python' : 'Arduino') + ' code copied ✓', 'ok'); } catch (e) { toast('Could not copy here: use the Download items in the menu.', 'err'); }
+  }
+  $('file').onchange = async () => {
+    const f = $('file').files[0]; $('file').value = '';
+    if (!f) return;
+    try { const d = JSON.parse(await f.text()); if (!d.state) throw 0; load(d.state, d.name); toast('Opened ✓', 'ok'); }
+    catch (e) { toast('That file is not an Altrobyte Blocks project.', 'err'); }
+  };
+  const acts = {
+    examples: () => $('dExamples').showModal(),
+    new: () => { if (confirm('Start a new project? What is on the screen now will be cleared (save it to a file first if you need it).')) load(startState, 'My project'); },
+    open: () => $('file').click(),
+    save: () => download(safeName() + '.altro.json', JSON.stringify({ app: 'altrobyte-blocks', v: 1, name: $('name').value, state: Blockly.serialization.workspaces.save(ws) }, null, 1), 'application/json'),
+    download: () => download('main.py', AB.code(ws, true), 'text/x-python'),
+    ino: () => { download(safeName().replace(/-/g, '_') + '.ino', AB.arduino(ws), 'text/plain'); toast('Open it in the Arduino IDE (board: ESP32 Dev Module). It needs the Altrobyte library once: menu > Download the Arduino library.', 'ok', 9000); },
+    lib: () => { const a = document.createElement('a'); a.href = '/blocks/arduino/Altrobyte.zip'; a.download = 'Altrobyte.zip'; a.click(); toast('Arduino IDE: Sketch > Include Library > Add .ZIP Library. Uploading from the IDE replaces MicroPython: Set up a new brain block brings Run back.', 'ok', 10000); },
+    copy: copyCode,
+    ports: () => $('dPorts').showModal(),
+    setup: () => $('dSetup').showModal(),
+    disconnect: async () => { const b = board; setBoard(null); if (b) await b.disconnect(); toast('Disconnected.'); },
+  };
+  $('menuBtn').onclick = (e) => { e.stopPropagation(); $('menu').classList.toggle('on'); };
+  document.addEventListener('click', (e) => { if (!$('menu').contains(e.target)) $('menu').classList.remove('on'); });
+  $('menu').querySelectorAll('button').forEach((b) => (b.onclick = () => { $('menu').classList.remove('on'); acts[b.dataset.act](); }));
+  $('exBtn').onclick = acts.examples;
+  document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => b.closest('dialog').close()));
+  document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => { if (e.target === d) d.close(); }));
+
+  $('exgrid').innerHTML = AB.examples.map((x) => `<button class="ex" data-ex="${x.id}"><small>${esc(x.grade)}</small><b>${esc(x.title)}</b><span>${esc(x.parts)}</span></button>`).join('');
+  $('exgrid').querySelectorAll('.ex').forEach((b) => (b.onclick = () => { $('dExamples').close(); loadExample(b.dataset.ex); }));
+
+  // keyboard: Ctrl+Enter runs, Ctrl+S saves a file
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); run(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); acts.save(); }
+  });
+})();
+</script>
+</body>
+</html>

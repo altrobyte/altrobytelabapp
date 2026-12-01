@@ -682,8 +682,8 @@
         <div class="cov">${[1, 2, 3, 4].map((st) => `<div class="${p.stages.includes(st) ? 'on' : ''}" style="--sc:${STAGE_COLOURS[st - 1]}">Stage ${st}</div>`).join('')}</div>
         ${p.inc ? `<div class="inc">${esc(p.inc)}</div>` : ''}
         <ul>${p.features.map((f) => `<li>${esc(f)}</li>`).join('')}</ul>
-        <div class="foot"><b>Contact for pricing</b>
-          <a class="btn ${p.top ? 'primary' : 'ghost'}" target="_blank" rel="noopener" data-track="admissions_plan_whatsapp" href="https://wa.me/${waNumber}?text=${encodeURIComponent('Hi, I want the fees for Plan ' + p.n + ': ' + p.name + '.')}">Ask fees on WhatsApp</a></div>
+        <div class="foot"><b>From ₹1,999 a month + GST</b>
+          <a class="btn ${p.top ? 'primary' : 'ghost'}" data-track="admissions_plan_fees" href="/pricing#live">See the fees</a></div>
       </div>`).join('');
   }
   renderPlans();
@@ -978,5 +978,6 @@
   if (new URLSearchParams(location.search).get('demo') === '1' || location.hash === '#demo') open();
 })();
 </script>
+<script src="/home/mnav.js?v=1" defer></script>
 </body>
 </html>
