@@ -56,7 +56,11 @@ class _TestAttemptScreenState extends State<TestAttemptScreen> {
   Map<String, dynamic>? _subscription;
   final _scaffoldKey = GlobalKey<ScaffoldState>();
 
+  /// A section test of the course: the daily quiz limit is not for it (the server says so and does not count it).
+  bool _moduleTest = false;
+
   bool get _quizBlocked =>
+      !_moduleTest &&
       _subscription != null &&
       _subscription!['is_premium'] != true &&
       (_subscription!['remaining_today'] ?? 1) <= 0;
@@ -92,6 +96,7 @@ class _TestAttemptScreenState extends State<TestAttemptScreen> {
       }
       setState(() {
         _test = test;
+        _moduleTest = data['module_test'] == true;
         _subscription = sub;
         _secondsLeft = _allowedSeconds(test);
         _qStates.addAll({for (int i = 0; i < test.questions.length; i++) i: QState.notVisited});
@@ -1291,7 +1296,10 @@ class _ResultScreenState extends State<_ResultScreen> with SingleTickerProviderS
         onTap: done
             ? null
             : () {
-                if (c['test_id'] != null && kind == 'retake') {
+                if (c['url'] != null) {
+                  // the section's challenge: a page of the website, in the same tab
+                  launchUrl(Uri.parse('https://altrobytelab.com${c['url']}'), webOnlyWindowName: '_self');
+                } else if (c['test_id'] != null && kind == 'retake') {
                   widget.onRetake();
                 } else if (c['test_id'] != null) {
                   context.pushReplacement('/test/${c['test_id']}');

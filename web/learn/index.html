@@ -319,7 +319,16 @@
   function token() { try { var v = store('flutter.student_token'); return v ? JSON.parse(v) || '' : ''; } catch (e) { return ''; } }
   function hdr() { var t = token(); return t ? { Authorization: 'Bearer ' + t } : {}; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function done(id) { return store('altro_done_' + id) === '1'; }
+  // A test is done when it is passed and a challenge when it is handed in, as the server kept them; a lesson is done when
+  // the learner says so. CHECK holds the ids of the tests and challenges.
+  var checks = null, CHECK = {};
+  function myChecks() { if (!checks && token()) { try { checks = JSON.parse(store('altro_checks_' + token().slice(-10)) || 'null'); } catch (e) {} } return checks; }
+  function done(id) {
+    var k = CHECK[id], c = k && myChecks();
+    if (k === 'test') return !!(c && c.tests && c.tests[id] >= c.pass);
+    if (k === 'assignment') return !!(c && (c.challenges || []).some(function (x) { return String(x) === String(id); })) || store('altro_handed_' + id) === '1';
+    return store('altro_done_' + id) === '1';
+  }
   function funnel(ev, detail) {
     try {
       var v = store('altro_visitor'); if (!v) { v = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); store('altro_visitor', v); }
@@ -436,13 +445,14 @@
 
   // ── data ──
   var mods = {}, trial = null;
-  function cacheKey() { return 'altro_course2_' + (token() ? token().slice(-10) : 'out'); }
+  function cacheKey() { return 'altro_course3_' + (token() ? token().slice(-10) : 'out'); }
   function cached() { try { var c = JSON.parse(store(cacheKey()) || 'null'); if (c && c.mods) { mods = c.mods; trial = c.trial; buildLevels(c.order || []); return true; } } catch (e) {} return false; }
   // The course as the team built it in the admin (2 Nov 2026, founder): each published module, in the admin's order, its
   // topics as steps and its subtopics inside them. The list above stays only for a server that does not send topics yet.
   var ORDER = [];
   function buildLevels(order) {
     ORDER = order;
+    order.forEach(function (id) { ((mods[id] || {}).items || []).forEach(function (it) { if (it.type === 'test' || it.type === 'assignment') CHECK[it.id] = it.type; }); });
     var ms = order.map(function (id) { return mods[id]; }).filter(function (m) { return m && m.topics && m.topics.length; });
     if (!ms.length) return;
     LEVELS = ms.map(function (m) {
@@ -455,8 +465,9 @@
   }
   function load() {
     return Promise.all([
-      getJSON('/learn/roadmap').then(function (d) { warmWorks(d); mods = {}; var order = []; (d.modules || []).forEach(function (m) { noAsg(m); mods[m.id] = m; order.push(m.id); }); buildLevels(order); }),
-      token() ? getJSON('/trial/me').then(function (t) { trial = t; }).catch(function () { trial = null; }) : Promise.resolve()
+      getJSON('/learn/roadmap').then(function (d) { warmWorks(d); mods = {}; var order = []; (d.modules || []).forEach(function (m) { named(m); mods[m.id] = m; order.push(m.id); }); buildLevels(order); }),
+      token() ? getJSON('/trial/me').then(function (t) { trial = t; }).catch(function () { trial = null; }) : Promise.resolve(),
+      token() ? getJSON('/learn/checks/mine').then(function (c) { checks = c; store('altro_checks_' + token().slice(-10), JSON.stringify(c)); }).catch(function () {}) : Promise.resolve()
     ]).then(function () { store(cacheKey(), JSON.stringify({ mods: mods, trial: trial, order: ORDER })); });
   }
   // The Assignments and Projects tabs open at once the first time too: the course page leaves them its roadmap.
@@ -466,11 +477,12 @@
       ['assignments', 'projects'].forEach(function (k) { var key = 'altro_works_' + k + '_' + String(token()).slice(-12); if (!store(key)) store(key, raw); });
     } catch (x) {}
   }
-  // Assignments are on the Assignments tab only (15 Nov 2026, founder), never in the course list or its counts.
-  function noAsg(m) {
-    var keep = function (it) { return it.type !== 'assignment'; };
-    m.items = (m.items || []).filter(keep); m.item_count = m.items.length;
-    (m.topics || []).forEach(function (t) { t.subtopics.forEach(function (s) { s.items = s.items.filter(keep); }); t.subtopics = t.subtopics.filter(function (s) { return s.items.length; }); });
+  // Every section ends with its test and its industrial challenge (1 Dec 2026, founder), in the course list too. The
+  // server sends them last; here a challenge is only called one.
+  function named(m) {
+    var t = function (it) { if (it.type === 'assignment') it.title = 'Challenge: ' + String(it.title).replace(/^(Assignment|Challenge):\s*/, ''); };
+    (m.items || []).forEach(t);
+    (m.topics || []).forEach(function (x) { x.subtopics.forEach(function (s) { s.items.forEach(t); }); });
   }
   // A lesson and what follows it in its module, up to the next lesson.
   function withExtras(r) {
@@ -565,6 +577,7 @@
     if (nn) out.push(nn + ' note' + (nn > 1 ? 's' : ''));
     if (pr) out.push(pr + ' project' + (pr > 1 ? 's' : '') + ' & code');
     if (tt) out.push(tt + ' test' + (tt > 1 ? 's' : ''));
+    var ch = count(its, 'assignment'); if (ch) out.push(ch + ' challenge' + (ch > 1 ? 's' : ''));
     return out.join(' · ');
   }
   function itemLinks(its) {
@@ -756,7 +769,7 @@
     var side = function () { var s = root.querySelector('.side'); if (s) { s.innerHTML = outline(cid); bindOutline(); } };
     getJSON('/learn/lesson/' + mid + '/' + cid).then(function (it) {
       drawItem(it);
-      load().then(function () { side(); navButtons(it); }).catch(function () {});
+      load().then(function () { side(); navButtons(it); myScore(it); }).catch(function () {});
     }).catch(function (e) {
       if (e && e.status === 401) { signIn(); return; }
       var hit = allItems().filter(function (n) { return String(n.id) === String(cid); })[0], lt = hit && hit.title ? String(hit.title) : '';
@@ -815,6 +828,10 @@
     for (var i = 0; i < its.length; i++) if (String(its[i].id) === String(cid)) return [its[i - 1] || null, its[i + 1] || null];
     return [null, null];
   }
+  function myScore(it) {
+    var el = document.getElementById('mypct'), c = myChecks(); if (!el || !c || !c.tests || c.tests[it.id] == null) return;
+    el.textContent = 'Your best score: ' + c.tests[it.id] + '%' + (c.tests[it.id] >= c.pass ? ' · passed ✓' : ' · try again');
+  }
   function navButtons(it) {
     var nb = neighbours(it.id), box = root.querySelector('.navs'); if (!box) return;
     box.innerHTML = (nb[0] ? '<a class="iconbtn" href="/learn/' + nb[0].m + '/' + nb[0].id + '" title="Previous">‹</a>' : '') +
@@ -838,6 +855,8 @@
     return m ? 'https://www.youtube-nocookie.com/embed/' + m[1] : '';
   }
   function drawItem(it) {
+    if (it.type === 'assignment') it.title = 'Challenge: ' + String(it.title).replace(/^(Assignment|Challenge):\s*/, '');
+    if (it.type === 'test' || it.type === 'assignment') CHECK[it.id] = it.type;
     document.title = it.title + ' · Altrobyte Lab';
     funnel('lesson_open', String(it.id));
     if (!allItems().some(function (n) { return String(n.id) === String(it.id); })) {
@@ -849,7 +868,7 @@
       // Altron is optional, one tap away on every note (3 Nov 2026, founder: "Learn with AI").
       (it.type === 'notes' ? '<button class="btn btn-main btn-sm" id="learnai" title="Altron, the AI teacher, teaches this lesson by voice">✨ Learn with AI</button>' : '') +
       // Done sits in the bar, not in a strip of its own under the note (31 Oct 2026, founder).
-      (done(it.id) ? '<span class="muted hide-s" style="font-size:13px">Done ✓</span>' : '<button class="btn btn-ghost btn-sm" id="markdone" title="Mark as done">✓ Done</button>') +
+      (done(it.id) ? '<span class="muted hide-s" style="font-size:13px">' + (it.type === 'test' ? 'Passed' : it.type === 'assignment' ? 'Handed in' : 'Done') + ' ✓</span>' : CHECK[it.id] ? '' : '<button class="btn btn-ghost btn-sm" id="markdone" title="Mark as done">✓ Done</button>') +
       '<button class="iconbtn" id="share" title="Share this lesson" aria-label="Share this lesson">⤴</button>' +
       '<span class="navs row" style="gap:6px"></span>' +
       (document.fullscreenEnabled ? '<button class="iconbtn hide-s" id="fs" title="Full screen">⛶</button>' : '') + '</div>';
@@ -866,7 +885,7 @@
       if (/<(pre|code|div|p|span)\b/i.test(txt)) { var d = document.createElement('div'); d.innerHTML = txt; txt = d.textContent; }
       body = '<div class="body"><div class="pad"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="btn btn-ghost btn-sm" id="copy">Copy code</button></div><pre class="code">' + esc(txt) + '</pre></div></div>';
     } else if (it.type === 'test') {
-      body = '<div class="body"><div class="pad"><h1>📝 ' + esc(it.title) + '</h1><p class="muted" style="margin:8px 0 16px">Check what you learnt in this step. Your score is saved.</p>' +
+      body = '<div class="body"><div class="pad"><h1>📝 ' + esc(it.title) + '</h1><p class="muted" style="margin:8px 0 16px">Check what you learnt in this section. Your score is saved: 60% passes, and you can try again. After the test, solve the section\'s industrial challenge.</p><p id="mypct" style="margin:0 0 14px;font-weight:600"></p>' +
         (it.test_id ? '<a class="btn btn-main" href="/test/' + it.test_id + '">Start the test</a>' : '<p class="muted">This test is being prepared.</p>') + '</div></div>';
     } else {
       var link = it.resource_url || '';
@@ -1000,7 +1019,7 @@
     if (cp) cp.onclick = function () { try { navigator.clipboard.writeText(root.querySelector('pre.code').textContent); cp.textContent = 'Copied ✓'; } catch (e) {} };
     var fs = document.getElementById('fs');
     if (fs) fs.onclick = function () { if (document.fullscreenElement) document.exitFullscreen(); else root.querySelector('.lv').requestFullscreen().catch(function () {}); };   // only the lesson, not the site bars
-    navButtons(it);
+    navButtons(it); myScore(it);
     // The note asks the page to open its links (it is sandboxed).
     window.onmessage = function (e) {
       if (typeof e.data !== 'string') return;
@@ -1014,6 +1033,12 @@
     var box = root.querySelector('.handin'); if (!box) return;
     document.body.classList.add('has-handin');      // the floating Learn Live button covered the form (18 Nov 2026)
     var paint = function (got, msg) {
+      // On a phone the form took half the screen before the brief was read: one button opens it.
+      if (window.innerWidth < 861 && !box.dataset.open) {
+        box.innerHTML = '<button class="btn btn-main btn-sm" id="hopen" style="flex:1 1 100%;min-height:44px">' + (got ? '✓ Handed in · view or change' : '📋 Hand in your work') + '</button>';
+        document.getElementById('hopen').onclick = function () { box.dataset.open = '1'; paint(got, msg); };
+        return;
+      }
       box.innerHTML = '<b style="flex:1 1 100%;font-size:14px">' + (got ? '✓ Handed in: <a href="' + esc(got.link) + '" target="_blank" rel="noopener">' + esc(got.link) + '</a>' : '📋 Hand in your work') + '</b>' +
         '<input id="hlink" type="url" inputmode="url" placeholder="Link to your work: https://github.com/you/project" value="' + esc(got ? got.link : '') + '">' +
         '<input id="hnote" maxlength="1000" placeholder="What did you learn? (2-3 lines)" value="' + esc(got ? got.note : '') + '">' +
@@ -1030,7 +1055,7 @@
       if (!/^https?:\/\/\S{4,}$/.test(link)) { msg.textContent = 'Paste the full link, starting with https://'; return; }
       var b = document.getElementById('hgo'); b.disabled = true; b.textContent = 'Sending…';
       getJSON('/learn/assignment/' + it.module.id + '/' + it.id + '/submit', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, hdr()), body: JSON.stringify({ link: link, note: note, mentor: document.getElementById('hmentor').value.trim(), consent: document.getElementById('hconsent').checked }) })
-        .then(function () { funnel('assignment_handin', String(it.id)); paint({ link: link, note: note, mentor: document.getElementById('hmentor').value.trim(), consent: document.getElementById('hconsent').checked }, 'Handed in ✓ Your mentor reviews it, then it can appear on altrobytelab.com/work.'); })
+        .then(function () { funnel('assignment_handin', String(it.id)); store('altro_handed_' + it.id, '1'); paint({ link: link, note: note, mentor: document.getElementById('hmentor').value.trim(), consent: document.getElementById('hconsent').checked }, 'Handed in ✓ Your mentor reviews it, then it can appear on altrobytelab.com/work.'); })
         .catch(function (e) {
           if (e && e.status === 401) { signIn(); return; }
           b.disabled = false; b.textContent = 'Hand in';
@@ -1064,7 +1089,7 @@
         }); }); });
         if (rows) out += '<h2>' + esc(m.title) + '</h2><div class="wklist">' + rows + '</div>';
       });
-      var intro = A ? 'One challenge for every section of the course. Do it after the section\'s notes, then hand in the link to your work: your trainer reviews it.'
+      var intro = A ? 'One industrial challenge for every section of the course. Do it after the section\'s notes and test, then hand in the link to your work: your trainer reviews it.'
                     : 'The projects of the course, section by section: build them on your board and compare with the reference code.';
       var stat = n + ' ' + name.toLowerCase() + (nl ? ' · ' + nl + ' locked' : '');
       var pct = n ? Math.round(100 * nd / n) : 0;
