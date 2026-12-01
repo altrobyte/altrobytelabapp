@@ -25,6 +25,7 @@
     '@media (max-width:860px){#mnavb{display:flex}#authbtns{margin-left:auto}}' +
     // the smallest phones: Log in is in the menu, so the header keeps one button
     '@media (max-width:430px){#authbtns .btn-ghost,nav > .wrap > .btn-ghost{display:none}}' +
+    '@media (max-width:400px){nav > .wrap,header.top > .wrap{gap:8px;padding-left:14px;padding-right:14px}nav > .wrap > .btn-main,header.top > .wrap > .btn-main{padding:8px 10px;font-size:12.5px;line-height:1.15;min-width:0;white-space:normal;text-align:center}}' +
     '@media (min-width:861px){#mnavp{display:none}}';
   document.head.appendChild(st);
 

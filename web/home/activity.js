@@ -2,18 +2,30 @@
 // home did not. Real rows only, from /activity-feed (names already masked there), each with its real date; nothing if it fails.
 (function () {
   try { if (sessionStorage.getItem('act_closed')) return; } catch (e) {}
+  var begun = false;
+  function rows(d) {
+    var now = Date.now(), seen = {}, list = [];
+    var all = (d && d.activity || []).filter(function (x) {
+      return x.student_name && x.target && x.timestamp && !/^(someone|unknown|test|demo|pawan|maran|altro)/i.test(x.student_name) &&
+        now - new Date(x.timestamp) < 60 * 864e5;
+    });
+    // A live registration also gives the course, so one person can have two rows on one day: the one they chose is shown.
+    all.sort(function (a, b) { return (a.action === 'registered for' ? 0 : 1) - (b.action === 'registered for' ? 0 : 1); });
+    all.forEach(function (x) { var k = x.student_name + x.timestamp.slice(0, 10); if (!seen[k]) { seen[k] = 1; list.push(x); } });
+    list.sort(function (a, b) { return a.timestamp < b.timestamp ? 1 : -1; });
+    return list.slice(0, 6);
+  }
+  function show(list) { if (!begun && list.length) { begun = true; start(list); } }
+  // Asked for at once (it waited five seconds before, and the founder found it slow); on a later visit of the day the last
+  // answer shows without waiting for the server.
   function load() {
+    var old = null;
+    try { old = JSON.parse(localStorage.getItem('act_feed') || 'null'); } catch (e) {}
+    if (old && Date.now() - old.at < 864e5) setTimeout(function () { show(rows(old.d)); }, 600);
     fetch('https://edu.altrobytelab.com/activity-feed?limit=30').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
-      var now = Date.now(), seen = {}, list = [];
-      var rows = (d && d.activity || []).filter(function (x) {
-        return x.student_name && x.target && x.timestamp && !/^(someone|unknown|test|demo|pawan|maran|altro)/i.test(x.student_name) &&
-          now - new Date(x.timestamp) < 60 * 864e5;
-      });
-      // A live registration also gives the course, so one person can have two rows on one day: the one they chose is shown.
-      rows.sort(function (a, b) { return (a.action === 'registered for' ? 0 : 1) - (b.action === 'registered for' ? 0 : 1); });
-      rows.forEach(function (x) { var k = x.student_name + x.timestamp.slice(0, 10); if (!seen[k]) { seen[k] = 1; list.push(x); } });
-      list.sort(function (a, b) { return a.timestamp < b.timestamp ? 1 : -1; });
-      if (list.length) start(list.slice(0, 6));
+      if (!d) return;
+      try { localStorage.setItem('act_feed', JSON.stringify({ at: Date.now(), d: d })); } catch (e) {}
+      show(rows(d));
     }).catch(function () {});
   }
   function start(list) {
@@ -47,5 +59,5 @@
       timer = setTimeout(function () { el.classList.remove('on'); timer = setTimeout(next, 4000); }, 8000);
     })();
   }
-  setTimeout(load, 5000);
+  load();
 })();

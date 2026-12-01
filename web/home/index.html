@@ -203,36 +203,9 @@
   footer a:hover { color: #fff; }
   .wa { position: fixed; right: 18px; bottom: 18px; z-index: 60; width: 56px; height: 56px; border-radius: 50%; background: #25D366; display:grid; place-items:center;
         box-shadow: 0 10px 26px -8px rgba(37,211,102,.8); font-size: 26px; transition: transform .2s; } .wa:hover { transform: scale(1.08); }
-  /* lab setups: the kits shop on the homepage, priced from the same catalogue as /kits (26 Nov 2026, founder) */
-  .kits-sec { padding: 64px 0 70px; }
-  section[id] { scroll-margin-top: 66px; } /* the nav "Lab kits" link lands on the heading, not under the sticky nav */
-  .kits-head { display:flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
-  .ktrust { display:flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
-  .ktrust span { font-size: 13px; padding: 6px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); color: #cfd9e6; }
-  .labs { display:grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 26px; }
-  .lab { position: relative; display:flex; flex-direction: column; border-radius: 20px; background: var(--panel); border: 1px solid var(--line); overflow: hidden;
-         transition: transform .25s, border-color .25s, box-shadow .25s; }
-  .lab:hover { transform: translateY(-4px); border-color: rgba(255,106,26,.55); box-shadow: 0 24px 50px -28px rgba(255,106,26,.55); }
-  .lab.best { border-color: rgba(255,106,26,.6); background: linear-gradient(170deg, #2A1708, var(--panel) 45%); }
-  .lab-art { background: #0F1B2E; border-bottom: 1px solid var(--line); }
-  .lab-art svg, .lab-art img { display:block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; }
-  .lab-tag { position:absolute; top: 12px; left: 12px; z-index: 1; font-size: 11px; font-weight: 800; letter-spacing: .1em; color: var(--ink); background: var(--orange2); padding: 4px 10px; border-radius: 999px; }
-  .lab-body { padding: 16px 18px 18px; display:flex; flex-direction: column; gap: 8px; flex: 1; }
-  .lab h3 { font-size: 19px; line-height: 1.2; } .lab-for { color: var(--soft); font-size: 14px; }
-  .lab-chips { display:flex; flex-wrap: wrap; gap: 6px; }
-  .lab-chips span { font-size: 12px; padding: 4px 9px; border-radius: 8px; background: rgba(56,225,211,.08); border: 1px solid rgba(56,225,211,.22); color: #bdf3ee; }
-  .lab-foot { display:flex; justify-content: space-between; align-items: flex-end; gap: 10px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); }
-  .lab-price { font: 700 26px "Space Grotesk"; color: #fff; line-height: 1.1; }
-  .lab-worth { font-size: 12.5px; color: var(--soft); white-space: nowrap; } .lab-worth b { color: #2BD47D; font-weight: 600; }
-  .lab-go { font-weight: 700; font-size: 14px; color: var(--orange2); white-space: nowrap; }
-  .lab-inst { display:flex; justify-content: space-between; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 18px; padding: 20px 22px; border-radius: 18px;
-              border: 1px solid rgba(217,164,65,.45); background: linear-gradient(140deg, #0B1424, #1B2D4F); }
-  .lab-inst b { display:block; font-family: "Space Grotesk"; font-size: 18px; } .lab-inst span { color: var(--soft); font-size: 14.5px; }
-  @media (max-width: 900px) { .labs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  /* phone: one swipeable row, so six kits do not make the page six screens longer */
-  @media (max-width: 640px) { .labs { display:flex; overflow-x: auto; scroll-snap-type: x mandatory; margin: 22px -20px 0; padding: 4px 20px 12px; scroll-padding-inline: 20px; gap: 12px; scrollbar-width: none; }
-    .ktrust { gap: 6px; } .ktrust span { font-size: 12px; padding: 5px 10px; }
-    .labs::-webkit-scrollbar { display:none; } .lab { flex: 0 0 84%; scroll-snap-align: start; } .lab:hover { transform: none; } }
+  section[id] { scroll-margin-top: 66px; }
+  .feature > div { min-width: 0; overflow-wrap: anywhere; }
+  html, body { overflow-x: clip; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
 </style>
 </head>
@@ -242,7 +215,7 @@
   <div class="wrap">
     <a class="logo" href="/"><img src="/icons/Icon-192.png" alt="">Altrobyte</a>
     <div class="links">
-      <a href="#build">What we build</a><a href="/corporate-training">Corporate training</a><a href="#lab">Altrobyte Lab</a><a href="#kits">Lab kits</a><a href="#roadmap">Roadmap</a><a href="/pricing">Pricing</a><a href="/live-sessions">Live classes</a>
+      <a href="#build">What we build</a><a href="/corporate-training">Corporate training</a><a href="#lab">Altrobyte Lab</a><a href="/kits">Lab kits</a><a href="#roadmap">Roadmap</a><a href="/pricing">Pricing</a><a href="/live-sessions">Live classes</a>
     </div>
     <span id="authbtns"><a class="btn btn-ghost" href="/signin" style="padding:10px 16px">Log in</a>
     <a class="btn btn-main" href="/learn">Start free</a></span>
@@ -348,25 +321,6 @@
     </div>
   </div>
 </header>
-
-<section id="kits" class="kits-sec">
-  <div class="wrap">
-    <div class="kits-head reveal">
-      <div>
-        <div class="kicker">Lab setups · ready to ship</div>
-        <h2>Your own electronics lab, in one box.</h2>
-        <p class="lead">Ready lab setups for embedded, IoT, robotics, edge AI and industrial work. Each costs less than buying its parts one by one, and every part has a free lesson on the roadmap.</p>
-      </div>
-      <a class="btn btn-ghost" href="/kits#build">Customise your own kit →</a>
-    </div>
-    <div class="ktrust reveal"><span>✅ Every part tested before it ships</span><span>📦 Delivery across India</span><span>📘 Free lessons for every part</span><span>💬 Help on WhatsApp</span></div>
-    <div class="labs" id="labs"></div>
-    <div class="lab-inst reveal">
-      <div><b>Setting up a lab for a class or a college?</b><span>Tell us how many benches and what you teach, and we will quote a complete lab setup.</span></div>
-      <a class="btn btn-gold" href="https://wa.me/917222977927?text=Hi%20Altrobyte%2C%20I%20want%20a%20quote%20for%20an%20embedded%20%26%20IoT%20lab%20setup%20for%20our%20college." target="_blank" rel="noopener">Get a lab quote</a>
-    </div>
-  </div>
-</section>
 
 <section>
   <div class="wrap">
@@ -652,55 +606,6 @@
 </footer>
 <a class="wa" href="https://wa.me/917222977927" aria-label="WhatsApp us">💬</a>
 
-<script src="/kits/art.js"></script>
-<script>
-// The lab setups strip. Prices come from the same catalogue as /kits (edited in the admin's Lab kits shop), so the two
-// never disagree; the list below is only what shows if that catalogue cannot be reached (snapshot of 26 Nov 2026).
-(function () {
-  var FALLBACK = [
-    { id: 'starter', name: 'Starter Lab', price: 4999, worth: 5640, count: 20, 'for': 'Students starting embedded and IoT', art: 'starter', top: ['ESP32 DevKit', 'DHT22 temperature and humidity', 'RGB LED ring'] },
-    { id: 'robot', name: 'Robotics Lab', price: 5999, worth: 8469, count: 21, 'for': 'Robot cars and arms on ESP32 and STM32', art: 'robot', top: ['STM32 Nucleo-F446RE', 'ESP32 DevKit', 'Robot car chassis'] },
-    { id: 'iot', name: 'IoT & Smart Home Lab', price: 6999, worth: 8215, count: 25, 'for': 'The full IoT track of the roadmap', tag: 'MOST CHOSEN', art: 'iot', top: ['LoRa SX1278 module', 'SIM800L GSM module', 'ESP32 DevKit'] },
-    { id: 'ai', name: 'AI Voice & Vision Lab', price: 6999, worth: 9521, count: 19, 'for': 'Edge AI: voice assistant and smart devices', art: 'ai', top: ['STM32 Nucleo-F446RE', 'ESP32-S3 DevKit', '2.4" colour TFT touch display'] },
-    { id: 'ind', name: 'Industrial Automation Lab', price: 11499, worth: 12754, count: 26, 'for': 'Factory skills: Modbus, CAN, 24 V and STM32', art: 'ind', top: ['STM32 Nucleo-F446RE', 'Modbus energy meter', '24 V DIN-rail power supply'] },
-    { id: 'iron', name: 'Iron Man 1', price: 28000, worth: 29897, count: 53, 'for': 'Everything above, plus a Raspberry Pi 5 and GPS', art: 'iron', top: ['Raspberry Pi 5', 'STM32 Nucleo-F446RE', 'Modbus energy meter'] }
-  ];
-  var box = document.getElementById('labs');
-  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
-  function inr(n) { return '₹' + Math.round(Number(n) || 0).toLocaleString('en-IN'); }
-  function art(k) {
-    if (k.img) return '<img src="' + esc(k.img) + '" alt="' + esc(k.name) + '" loading="lazy">';
-    var A = window.KitArt; if (!A) return '';
-    return '<svg viewBox="0 0 320 160" role="img" aria-label="The parts in the ' + esc(k.name) + '">' + A.R(0, 0, 320, 160, '#0F1B2E', 0) + (A.ART[k.art] || A.ART.starter)() + '</svg>';
-  }
-  function card(k) {
-    var save = k.worth - k.price;
-    return '<a class="lab' + (k.tag ? ' best' : '') + '" href="/kits#k=' + encodeURIComponent(k.id) + '">' +
-      (k.tag ? '<span class="lab-tag">' + esc(k.tag) + '</span>' : '') +
-      '<div class="lab-art">' + art(k) + '</div>' +
-      '<div class="lab-body"><h3>' + esc(k.name) + '</h3><div class="lab-for">' + esc(k['for']) + ' · ' + k.count + ' parts</div>' +
-      '<div class="lab-chips">' + (k.top || []).map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' +
-      '<div class="lab-foot"><div><div class="lab-price">' + inr(k.price) + '</div>' +
-      (save > 0 ? '<div class="lab-worth"><b>Save ' + inr(save) + '</b> · <s>' + inr(k.worth) + '</s></div>' : '') + '</div>' +
-      '<span class="lab-go">See what\'s inside →</span></div></div></a>';
-  }
-  function draw(list) { box.innerHTML = list.map(card).join(''); }
-  draw(FALLBACK);
-  fetch('https://edu.altrobytelab.com/kits/catalog').then(function (r) { return r.ok ? r.json() : null; }).then(function (c) {
-    if (!c || !c.kits || !c.kits.length) return;
-    var by = {}; (c.parts || []).forEach(function (p) { by[p.id] = p; });
-    draw(c.kits.map(function (k) {
-      var w = 0, n = 0, top = [];
-      for (var id in (k.parts || {})) { var p = by[id], q = Number(k.parts[id]) || 0; if (!p) continue;
-        w += q * (Number(p.price) || 0); n += q; if (p.cat !== 'Basics & tools') top.push(p); }
-      top.sort(function (a, b) { return (b.price || 0) - (a.price || 0); });
-      return { id: k.id, name: k.name, price: Number(k.price) || 0, worth: w, count: n, 'for': k['for'] || '', tag: k.tag || '', art: k.art || '', img: k.img || '',
-               top: top.slice(0, 3).map(function (p) { return String(p.name).replace(/\s*\(.*$/, ''); }) };
-    }));
-  }).catch(function () {});
-})();
-</script>
-
 <script>
 (function () {
   // sections reveal as they come into view; the journey bar fills
@@ -752,6 +657,6 @@ fetch('https://edu.altrobytelab.com/program/checkout/premium').then(function (r)
   });
 }).catch(function () {});
 </script>
-<script src="/home/mnav.js?v=1" defer></script><script src="/home/activity.js?v=1" defer></script>
+<script src="/home/mnav.js?v=2" defer></script><script src="/home/activity.js?v=2" defer></script>
 </body>
 </html>
