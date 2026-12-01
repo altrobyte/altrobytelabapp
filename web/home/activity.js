@@ -10,7 +10,8 @@
         now - new Date(x.timestamp) < 60 * 864e5;
     });
     // A live registration also gives the course, so one person can have two rows on one day: the one they chose is shown.
-    all.sort(function (a, b) { return (a.action === 'registered for' ? 0 : 1) - (b.action === 'registered for' ? 0 : 1); });
+    var rank = function (x) { return /^(joined|booked)/.test(x.action) ? 0 : x.action === 'registered for' ? 1 : 2; };   // a plan bought says more than the course it opened
+    all.sort(function (a, b) { return rank(a) - rank(b); });
     all.forEach(function (x) { var k = x.student_name + x.timestamp.slice(0, 10); if (!seen[k]) { seen[k] = 1; list.push(x); } });
     list.sort(function (a, b) { return a.timestamp < b.timestamp ? 1 : -1; });
     return list.slice(0, 12);
