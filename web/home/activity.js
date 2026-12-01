@@ -40,6 +40,8 @@
       '#act small{display:block;color:#5b6880;font-size:11.5px;margin-top:1px}' +
       '#act button{flex:none;width:36px;height:36px;border:0;background:none;color:#5b6880;font-size:18px;line-height:1;cursor:pointer;border-radius:50%;padding:0}' +
       '#act button:focus-visible{outline:2px solid #FF6A1A}' +
+      // a phone: slim, so it covers little of the page
+      '@media (max-width:560px){#act{left:12px;bottom:14px;padding:5px 2px 5px 10px;gap:8px;font-size:12px;line-height:1.3;border-radius:14px;max-width:calc(100vw - 96px)}#act i{width:22px;height:22px}#act small{font-size:10.5px;margin:0}#act button{width:34px;height:34px}}' +
       '@media (prefers-reduced-motion:reduce){#act{transition:none;transform:none}}';
     document.head.appendChild(st);
     var el = document.createElement('div');
@@ -53,7 +55,7 @@
     (function next() {
       if (i >= list.length) { el.remove(); return; }
       var x = list[i++];
-      b[0].textContent = x.student_name; mid.textContent = ' ' + x.action + ' '; b[1].textContent = x.target;
+      b[0].textContent = x.student_name; mid.textContent = ' ' + x.action + ' '; b[1].textContent = /live demo/i.test(x.target) ? 'a free live demo' : x.target;
       small.textContent = new Date(x.timestamp).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
       el.classList.add('on');
       timer = setTimeout(next, 3000);

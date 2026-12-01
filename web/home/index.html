@@ -70,7 +70,18 @@
             font-size: 13px; box-shadow: 0 12px 30px -10px rgba(0,0,0,.7); animation: bob 5s ease-in-out infinite; }
   .floaty b { color: #fff; } .floaty span { color: var(--soft); display:block; font-size: 12px; }
   @keyframes bob { 50% { transform: translateY(-10px); } }
-  @media (max-width: 900px) { .hero .wrap { grid-template-columns: 1fr; } .board { transform: none; } }
+  /* phone and tablet (1 Dec 2026, founder): the animation on top, kept short, so the headline and Book free demo still show
+     on the first screen. The board shows the middle band of the drawing; its labels are small. */
+  @media (max-width: 900px) { .hero { padding: 16px 0 34px; } .hero .wrap { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .board { order: -1; transform: none !important; aspect-ratio: auto; height: min(50vw, 290px); border-radius: 20px; overflow: hidden; }
+    .board svg { position: absolute; left: 0; top: 50%; height: auto; aspect-ratio: 520 / 450; transform: translateY(-50%); }
+    .floaty { padding: 6px 10px; font-size: 12px; border-radius: 10px; } .floaty span { display: none; }
+    .board .floaty:nth-of-type(1) { left: 10px !important; top: 10px !important; } .board .floaty:nth-of-type(2) { right: 10px !important; bottom: 10px !important; }
+    .hero .wrap > div:first-child { display: flex; flex-direction: column; align-items: flex-start; }
+    .hero p.sub { order: 2; margin: 18px 0 0; font-size: 16.5px; } .hero .proof { order: 3; margin-top: 24px; } .hero .ctas { margin-top: 4px; } }
+  @media (max-width: 560px) { .hero .tag { display: none; } .hero h1 { font-size: clamp(29px, 8.4vw, 38px); margin: 2px 0 16px; line-height: 1.1; }
+    .hero .ctas { width: 100%; gap: 10px; } .hero .ctas .btn-main { flex: 1 1 100%; text-align: center; justify-content: center; }
+    .hero .ctas .btn-ghost { flex: 1 1 0; padding-left: 10px; padding-right: 10px; font-size: 13.5px; text-align: center; justify-content: center; white-space: nowrap; } }
 
   section { padding: 90px 0; position: relative; }
   .kicker { color: var(--orange2); font-weight: 700; font-size: 13px; letter-spacing: .14em; text-transform: uppercase; }
@@ -285,7 +296,7 @@
       <div class="ctas">
         <a class="btn btn-main" id="bookdemo" href="/live-sessions">Book free demo</a>
         <a class="btn btn-ghost" href="#build">See what we build</a>
-        <a class="btn btn-ghost" href="#lab">Learn at Altrobyte Lab</a>
+        <a class="btn btn-ghost" href="#lab">Altrobyte Lab</a>
       </div>
       <p id="demowhen" style="min-height:22px;margin:12px 0 0;font-size:14px;color:var(--soft)"></p>
       <div class="proof">
@@ -670,6 +681,6 @@ fetch('https://edu.altrobytelab.com/live-sessions').then(function (r) { return r
   document.getElementById('demowhen').textContent = 'Next free live demo: ' + at(n).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST';
 }).catch(function () {});
 </script>
-<script src="/home/activity.js?v=3" defer></script>
+<script src="/home/activity.js?v=4" defer></script>
 </body>
 </html>
