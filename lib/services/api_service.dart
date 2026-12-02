@@ -1029,11 +1029,11 @@ class ApiService {
     return _parse(res);
   }
 
-  static Future<Map<String, dynamic>> crmBulk(List<String> phones, String text, {DateTime? sendAt}) async {
+  static Future<Map<String, dynamic>> crmBulk(List<String> phones, String text, {DateTime? sendAt, bool useName = true}) async {
     final prefs = await SharedPreferences.getInstance();
     final res = await http.post(Uri.parse('${ApiConstants.baseUrl}/crm/bulk'),
         headers: _headers(prefs.getString('token')),
-        body: jsonEncode({'phones': phones, 'text': text, if (sendAt != null) 'send_at': sendAt.toUtc().toIso8601String()}));
+        body: jsonEncode({'phones': phones, 'text': text, 'use_name': useName, if (sendAt != null) 'send_at': sendAt.toUtc().toIso8601String()}));
     return _parse(res);
   }
 

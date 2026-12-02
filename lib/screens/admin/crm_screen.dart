@@ -354,7 +354,8 @@ class _CrmScreenState extends State<CrmScreen> {
     }
     final box = TextEditingController();
     DateTime? later;                                   // null = send now
-    final first = '${people.first['name'] ?? ''}'.trim().split(' ').first;
+    var useName = true;                                // off: "Hi there," for everyone (2 Dec 2026, founder: a wrong name goes out wrong)
+    String firstOf(Map l) { final n = '${l['name'] ?? ''}'.trim().split(' ').first; return n.isEmpty ? 'there' : '${n[0].toUpperCase()}${n.substring(1).toLowerCase()}'; }
     final go = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -363,8 +364,18 @@ class _CrmScreenState extends State<CrmScreen> {
           content: SizedBox(
             width: 460,
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text('Everyone in the list you are looking at now. Each gets their own name.',
-                  style: GoogleFonts.inter(fontSize: 12.5, color: Colors.black54)),
+              Text('Everyone in the list you are looking at now.', style: GoogleFonts.inter(fontSize: 12.5, color: Colors.black54)),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                value: useName,
+                onChanged: (v) => redraw(() => useName = v),
+                title: Text("Start with each person's name", style: GoogleFonts.inter(fontSize: 13.5, fontWeight: FontWeight.w600)),
+                subtitle: Text(useName
+                    ? 'Each gets their own name from the CRM: ${people.take(3).map(firstOf).join(', ')}${people.length > 3 ? '…' : ''}. Turn off if names may be wrong.'
+                    : 'Everyone reads "Hi there,". No names used.',
+                    style: GoogleFonts.inter(fontSize: 12)),
+              ),
               const SizedBox(height: 10),
               TextField(
                 controller: box,
@@ -380,7 +391,7 @@ class _CrmScreenState extends State<CrmScreen> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(color: const Color(0xFFDCF8C6), borderRadius: BorderRadius.circular(8)),
-                child: Text('Hi ${first.isEmpty ? 'there' : first}, ${box.text.trim()}', style: GoogleFonts.inter(fontSize: 13)),
+                child: Text('Hi ${useName ? firstOf(people.first) : 'there'}, ${box.text.trim()}', style: GoogleFonts.inter(fontSize: 13)),
               ),
               const SizedBox(height: 10),
               Row(children: [
@@ -418,7 +429,7 @@ class _CrmScreenState extends State<CrmScreen> {
     if (go != true || !mounted) return;
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final r = await ApiService.crmBulk([for (final l in people) '${l['phone']}'], box.text.trim(), sendAt: later);
+      final r = await ApiService.crmBulk([for (final l in people) '${l['phone']}'], box.text.trim(), sendAt: later, useName: useName);
       messenger.showSnackBar(SnackBar(
           content: Text(r['scheduled'] != null
               ? 'Scheduled for ${r['scheduled']} people. See or cancel it in Automation → Scheduled.'
