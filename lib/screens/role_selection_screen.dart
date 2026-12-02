@@ -200,7 +200,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(22),
-                      child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
+                      child: Image.asset('assets/images/altrobyte_icon.png', fit: BoxFit.cover),
                     ),
                   ),
                 ),

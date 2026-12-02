@@ -186,7 +186,7 @@ class _EnrolScreenState extends State<EnrolScreen> {
     final fields = (form['fields'] as List).cast<Map>();
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Image.asset('assets/images/logo.png', height: 28, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
+        Image.asset('assets/images/altrobyte_icon.png', height: 28, errorBuilder: (_, __, ___) => const SizedBox.shrink()),
         const SizedBox(width: 8),
         Text('Altrobyte Lab', style: GoogleFonts.poppins(fontWeight: FontWeight.w600, color: AppColors.primary)),
       ]),

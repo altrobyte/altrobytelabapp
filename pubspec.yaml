@@ -64,25 +64,26 @@ flutter_launcher_icons:
   ios: false
   image_path: "assets/logo.png"
   min_sdk_android: 21
-  adaptive_icon_background: "#1a237e"
-  adaptive_icon_foreground: "assets/logo.png"
+  # the new logo (2 Dec 2026): the white A with orange eyes on Altrobyte ink
+  adaptive_icon_background: "#0E1726"
+  adaptive_icon_foreground: "assets/logo_foreground.png"
   web:
-    generate: true
-    image_path: "assets/logo.png"
+    generate: false   # web/icons are made from the logo kit (maskable with the safe zone)
 
 flutter_native_splash:
-  color: "#1a237e"
-  image: assets/logo.png
+  color: "#0E1726"
+  image: assets/logo_foreground.png
   android: true
   ios: false
-  web: true
+  web: false          # the web page has its own loading screen
   android_12:
-    image: assets/logo.png
-    color: "#1a237e"
+    image: assets/logo_foreground.png
+    color: "#0E1726"
 
 flutter:
   generate: true
   uses-material-design: true
   assets:
     - assets/logo.png
-    - assets/images/logo.png
+    - assets/images/altrobyte_icon.png
+    - assets/logo_foreground.png

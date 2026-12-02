@@ -335,7 +335,7 @@ class _PostCard extends StatelessWidget {
               Row(children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(6),
-                  child: Image.asset('assets/logo.png', width: 26, height: 26),
+                  child: Image.asset('assets/images/altrobyte_icon.png', width: 26, height: 26),
                 ),
                 const SizedBox(width: 8),
                 Text('Altrobyte Lab',

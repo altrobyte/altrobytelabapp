@@ -116,7 +116,7 @@ class _Hero extends StatelessWidget {
         Row(children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(12),
-            child: Image.asset('assets/images/logo.png', width: 44, height: 44, fit: BoxFit.cover),
+            child: Image.asset('assets/images/altrobyte_icon.png', width: 44, height: 44, fit: BoxFit.cover),
           ),
           const SizedBox(width: 12),
           Expanded(

@@ -1014,7 +1014,7 @@ class _HomeHeader extends StatelessWidget {
                   onTap: null,
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(11),
-                    child: Image.asset('assets/images/logo.png', width: 40, height: 40, fit: BoxFit.cover),
+                    child: Image.asset('assets/images/altrobyte_icon.png', width: 40, height: 40, fit: BoxFit.cover),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -2979,7 +2979,7 @@ class _HomeFooterState extends State<_HomeFooter> {
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
           ClipRRect(
             borderRadius: BorderRadius.circular(9),
-            child: Image.asset('assets/images/logo.png', width: 32, height: 32, fit: BoxFit.cover),
+            child: Image.asset('assets/images/altrobyte_icon.png', width: 32, height: 32, fit: BoxFit.cover),
           ),
           const SizedBox(width: 8),
           Text('AltrobyteLab', style: GoogleFonts.poppins(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w700)),

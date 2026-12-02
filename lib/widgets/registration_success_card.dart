@@ -425,7 +425,7 @@ class _ShareCard extends StatelessWidget {
               Row(children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(7),
-                  child: Image.asset('assets/images/logo.png',
+                  child: Image.asset('assets/images/altrobyte_icon.png',
                       width: 26, height: 26, fit: BoxFit.cover),
                 ),
                 const SizedBox(width: 8),
