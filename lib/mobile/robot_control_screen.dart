@@ -29,7 +29,9 @@ class _RobotControlScreenState extends State<RobotControlScreen> {
   bool _scanning = false, _connecting = false;
   BleDevice? _bot;
   String _mode = '?', _last = 'Not connected';
-  double _speed = 40;
+  double _speed = 20;   // a calm start (2 Dec 2026: 40 was too fast)
+  BleDevice? _lastBot;   // to join again when the robot restarts
+  int _retries = 0;
   String? _problem;
 
   @override
@@ -105,9 +107,15 @@ class _RobotControlScreenState extends State<RobotControlScreen> {
       await UniversalBle.discoverServices(d.deviceId);
       _notifySub = UniversalBle.characteristicValueStream(d.deviceId, _tx).listen(_heard);
       await UniversalBle.subscribeNotifications(d.deviceId, _svc, _tx);
+      _linkSub?.cancel();
       _linkSub = UniversalBle.connectionStream(d.deviceId).listen((on) {
-        if (!on && mounted) setState(() { _bot = null; _last = 'Disconnected'; _mode = '?'; });
+        if (on || !mounted) return;
+        _hold?.cancel(); _hold = null;
+        setState(() { _bot = null; _mode = '?'; _last = 'Robot disconnected. Joining again…'; });
+        _rejoin();
       });
+      _retries = 0;
+      _lastBot = d;
       setState(() { _bot = d; _last = 'Connected'; });
       await _send('V${_speed.round()}');
       await _send('?');
@@ -117,6 +125,22 @@ class _RobotControlScreenState extends State<RobotControlScreen> {
     } finally {
       if (mounted) setState(() => _connecting = false);
     }
+  }
+
+  /// The robot restarts when its supply dips (brownout); it advertises again in about two seconds, so join it again
+  /// a few times before giving up.
+  Future<void> _rejoin() async {
+    final d = _lastBot;
+    if (d == null || _retries >= 5 || !mounted) {
+      if (mounted) setState(() => _last = 'Robot disconnected. Tap Find robot. If it keeps happening, give the servos their own 5 V supply.');
+      return;
+    }
+    _retries++;
+    await Future.delayed(const Duration(seconds: 3));
+    if (!mounted || _bot != null) return;
+    _notifySub?.cancel();
+    await _connect(d);
+    if (_bot == null) _rejoin();
   }
 
   void _heard(List<int> v) {
@@ -193,7 +217,7 @@ class _RobotControlScreenState extends State<RobotControlScreen> {
         title: const Text('Robot controller'),
         actions: [
           if (b != null)
-            TextButton(onPressed: () { _send('S'); UniversalBle.disconnect(b.deviceId).catchError((_) {}); setState(() { _bot = null; _last = 'Disconnected'; }); },
+            TextButton(onPressed: () { _lastBot = null; _linkSub?.cancel(); _send('S'); UniversalBle.disconnect(b.deviceId).catchError((_) {}); setState(() { _bot = null; _last = 'Disconnected'; }); },
                 child: const Text('Disconnect', style: TextStyle(color: Colors.white70))),
         ],
       ),
@@ -234,7 +258,7 @@ class _RobotControlScreenState extends State<RobotControlScreen> {
           const SizedBox(height: 24),
           Text('Speed ${_speed.round()}', style: const TextStyle(color: Colors.white)),
           Slider(
-            value: _speed, min: 10, max: 90, divisions: 16, activeColor: _orange,
+            value: _speed, min: 10, max: 60, divisions: 10, activeColor: _orange,
             onChanged: (v) => setState(() => _speed = v),
             onChangeEnd: (v) => _send('V${v.round()}'),
           ),
