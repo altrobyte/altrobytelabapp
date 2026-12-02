@@ -32,6 +32,7 @@ class _RobotControlScreenState extends State<RobotControlScreen> {
   double _speed = 20;   // a calm start (2 Dec 2026: 40 was too fast)
   BleDevice? _lastBot;   // to join again when the robot restarts
   int _retries = 0;
+  List<int>? _cal;      // leg angles: LEG left, LEG right, WHEEL left, WHEEL right (from the robot's CAL line)
   String? _problem;
 
   @override
@@ -119,6 +120,7 @@ class _RobotControlScreenState extends State<RobotControlScreen> {
       setState(() { _bot = d; _last = 'Connected'; });
       await _send('V${_speed.round()}');
       await _send('?');
+      await _send('C?');
     } catch (_) {
       UniversalBle.disconnect(d.deviceId).catchError((_) {});
       setState(() => _problem = 'Could not connect. Keep the robot close and switched on, then try again.');
@@ -151,6 +153,8 @@ class _RobotControlScreenState extends State<RobotControlScreen> {
       if (t.startsWith('MODE ')) _mode = t.substring(5);
       final m = RegExp(r'^STATUS (\w+)').firstMatch(t);
       if (m != null) _mode = m.group(1)!;
+      final c = RegExp(r'^CAL (\d+) (\d+) (\d+) (\d+)').firstMatch(t);
+      if (c != null) _cal = [for (var i = 1; i <= 4; i++) int.parse(c.group(i)!)];
     });
   }
 
@@ -263,6 +267,8 @@ class _RobotControlScreenState extends State<RobotControlScreen> {
             onChangeEnd: (v) => _send('V${v.round()}'),
           ),
           const SizedBox(height: 8),
+          _calibration(),
+          const SizedBox(height: 8),
           OutlinedButton.icon(
             style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white24), padding: const EdgeInsets.symmetric(vertical: 14)),
             onPressed: () { setState(() => _last = 'Demo running…'); _send('D'); },
@@ -270,6 +276,52 @@ class _RobotControlScreenState extends State<RobotControlScreen> {
             label: const Text('Run the demo (legs → wheels → drive → turn → legs)'),
           ),
         ]),
+      ),
+    );
+  }
+
+  /// Calibrate the legs (2 Dec 2026, founder: the legs crossed underneath coming back to LEG mode). Each − / + moves that
+  /// leg 2° at once so the pose is seen; Save keeps the four angles in the robot's flash.
+  Widget _calibration() {
+    final c = _cal;
+    const keys = ['DL', 'DR', 'UL', 'UR'];
+    const names = ['Legs mode · left leg', 'Legs mode · right leg', 'Wheels mode · left leg', 'Wheels mode · right leg'];
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        collapsedIconColor: Colors.white70,
+        iconColor: Colors.white70,
+        tilePadding: EdgeInsets.zero,
+        title: const Text('Calibrate the legs', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+        subtitle: const Text('Stand it straight, then fold it so nothing touches. Save when it looks right.',
+            style: TextStyle(color: Colors.white54, fontSize: 12)),
+        children: [
+          if (c == null)
+            const Padding(padding: EdgeInsets.all(8), child: Text('Reading the robot… (needs the new robot code)', style: TextStyle(color: Colors.white54)))
+          else ...[
+            for (var i = 0; i < 4; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(children: [
+                  Expanded(child: Text(names[i], style: const TextStyle(color: Colors.white70))),
+                  IconButton(
+                    color: Colors.white, icon: const Icon(Icons.remove_circle_outline),
+                    onPressed: () { setState(() => _cal![i] = (c[i] - 2).clamp(0, 180)); _send('C${keys[i]}${_cal![i]}'); },
+                  ),
+                  SizedBox(width: 44, child: Text('${c[i]}°', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+                  IconButton(
+                    color: Colors.white, icon: const Icon(Icons.add_circle_outline),
+                    onPressed: () { setState(() => _cal![i] = (c[i] + 2).clamp(0, 180)); _send('C${keys[i]}${_cal![i]}'); },
+                  ),
+                ]),
+              ),
+            Row(children: [
+              Expanded(child: FilledButton(style: FilledButton.styleFrom(backgroundColor: _orange), onPressed: () => _send('CSAVE'), child: const Text('Save on the robot'))),
+              const SizedBox(width: 10),
+              TextButton(onPressed: () => _send('CRESET'), child: const Text('Reset', style: TextStyle(color: Colors.white70))),
+            ]),
+          ],
+        ],
       ),
     );
   }
