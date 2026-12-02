@@ -8,7 +8,7 @@
   var items = [
     ['Home', '/'], ['Free course', '/learn'], ['Roadmap', '/#roadmap'], ['Pricing', '/pricing'], ['Live classes', '/live-sessions'],
     ['Lab kits', '/kits'], ['Block coding', '/blocks'], ['Corporate training', '/corporate-training'], ['What we build', '/#build'],
-    ['Student work', '/work'], ['Careers', '/careers'], ['Contact', '/contact']
+    ['Student work', '/work'], ['Safety course', '/safety'], ['Careers', '/careers'], ['Contact', '/contact']
   ];
   var st = document.createElement('style');
   st.textContent =

@@ -56,7 +56,7 @@
           var v = x[1];
           out.className = 'out ok';
           out.innerHTML = '<div class="badge">✓ GENUINE CERTIFICATE</div><dl><dt>Number</dt><dd>' + esc(v.cert_no) + '</dd><dt>Name</dt><dd>' + esc(v.name) +
-            '</dd><dt>Training</dt><dd>' + esc(v.programme) + '</dd><dt>Plant</dt><dd>' + esc(v.plant) + (v.city ? ', ' + esc(v.city) : '') +
+            '</dd><dt>Training</dt><dd>' + esc(v.programme) + '</dd><dt>Trained at</dt><dd>' + esc(v.plant) + (v.city ? ', ' + esc(v.city) : '') +
             '</dd><dt>Date</dt><dd>' + esc(date(v.date)) + '</dd></dl>';
           try { history.replaceState(null, '', '?c=' + encodeURIComponent(no)); } catch (e) {}
         } else {

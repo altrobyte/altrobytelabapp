@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Industrial Safety Induction with AI · Altrobyte</title>
+<meta name="description" content="Factory safety in simple Hindi, taught live by Altron, our AI trainer: PPE, lockout-tagout, hot metal, cranes, gas, fire, height and emergencies. 12 drills, a test and a certificate anyone can verify. Launch offer: Rs 99 + GST for the first 10.">
+<link rel="canonical" href="https://altrobytelab.com/safety">
+<link rel="icon" href="/icons/Icon-192.png">
+<meta property="og:title" content="Industrial Safety Induction with AI">
+<meta property="og:description" content="Factory safety in simple Hindi, taught live by an AI trainer. 12 drills, a test, a verifiable certificate. Rs 99 + GST for the first 10.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#0A1220; --panel:#13223A; --line:#22344F; --text:#E8EEF6; --soft:#9DB0C6; --orange:#FF6A1A; --gold:#D9A441; --green:#3DDC84; }
+  * { box-sizing: border-box; }
+  html, body { overflow-x: clip; }
+  body { margin: 0; background: var(--ink); color: var(--text); font: 16px/1.6 Inter, "Nirmala UI", "Mangal", system-ui, sans-serif; }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 0 16px; }
+  nav { position: sticky; top: 0; z-index: 5; background: rgba(10,18,32,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+  nav .wrap { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 60px; }
+  .logo { display: flex; gap: 8px; align-items: center; font: 700 17px "Space Grotesk"; white-space: nowrap; } .logo img { width: 28px; height: 28px; border-radius: 7px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; padding: 12px 20px; border-radius: 999px; font-weight: 700; font-size: 15px; border: 0; cursor: pointer; font-family: inherit; text-align: center; }
+  .btn-main { background: var(--orange); color: #fff; } .btn-ghost { border: 1px solid var(--line); background: none; color: var(--text); }
+  .btn:disabled { opacity: .6; cursor: default; }
+  .hero { padding: 34px 0 10px; display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+  .kick { color: var(--gold); font-weight: 700; font-size: 12.5px; letter-spacing: .14em; text-transform: uppercase; }
+  h1 { font: 700 clamp(30px, 6vw, 46px)/1.1 "Space Grotesk"; margin: 10px 0 12px; }
+  .hi { font-size: 19px; color: #F3E3C3; margin: 0 0 10px; }
+  .lead { color: var(--soft); margin: 0 0 18px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 18px; margin: 6px 0 0; }
+  .facts div { font-size: 13px; color: var(--soft); } .facts b { display: block; color: #fff; font: 700 24px "Space Grotesk"; }
+  .buy { background: linear-gradient(160deg, #1A2B47, #12203A); border: 1px solid #2D4466; border-radius: 22px; padding: 22px; position: sticky; top: 76px; }
+  .buy .tag { display: inline-block; background: var(--gold); color: #1B1406; font-weight: 800; font-size: 12px; letter-spacing: .06em; border-radius: 999px; padding: 4px 10px; }
+  .price { font: 700 40px/1.1 "Space Grotesk"; margin: 12px 0 2px; } .price small { font: 600 16px Inter, sans-serif; color: var(--soft); }
+  .buy .sub { color: var(--soft); font-size: 14px; margin: 0 0 14px; }
+  .seats { margin: 0 0 14px; } .seats .bar { height: 8px; border-radius: 99px; background: #0D1A2D; overflow: hidden; margin-top: 6px; } .seats i { display: block; height: 100%; background: var(--orange); }
+  .buy .btn { width: 100%; font-size: 16px; padding: 14px; }
+  .buy ul { list-style: none; padding: 0; margin: 14px 0 0; font-size: 14px; color: #CFD9E6; } .buy li { margin: 6px 0; } .buy li::before { content: '✓ '; color: var(--green); font-weight: 700; }
+  #buymsg { font-size: 14px; margin: 10px 0 0; color: var(--soft); } #buymsg.err { color: #FF8A80; }
+  form.who { margin: 12px 0 0; display: none; } form.who.on { display: block; }
+  form.who label { display: block; font-size: 13.5px; font-weight: 600; margin: 0 0 6px; }
+  form.who input { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line); background: #0F1B2E; color: var(--text); font: 15px Inter, sans-serif; margin: 0 0 10px; }
+  section { padding: 30px 0 6px; }
+  h2 { font: 700 26px/1.2 "Space Grotesk"; margin: 0 0 6px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+  .part { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; }
+  .part b { color: var(--gold); font: 700 15px "Space Grotesk"; min-width: 22px; }
+  .steps { counter-reset: s; display: grid; gap: 10px; margin-top: 16px; }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px 14px 56px; position: relative; }
+  .step::before { counter-increment: s; content: counter(s); position: absolute; left: 14px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: var(--orange); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 14px; }
+  .step b { display: block; } .step span { color: var(--soft); font-size: 14.5px; }
+  .who-for { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; } .who-for span { border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+  .note { border-left: 3px solid var(--gold); background: #15202F; padding: 12px 16px; border-radius: 0 12px 12px 0; color: #D8DEE6; font-size: 14.5px; margin-top: 16px; }
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; margin: 10px 0; }
+  details summary { font-weight: 600; cursor: pointer; } details p { color: var(--soft); margin: 8px 0 0; }
+  footer { color: var(--soft); font-size: 14px; padding: 34px 0 60px; }
+  .wa { position: fixed; right: 18px; bottom: 18px; z-index: 6; width: 56px; height: 56px; border-radius: 50%; background: #25D366; display: grid; place-items: center; font-size: 26px; box-shadow: 0 10px 26px -8px rgba(37,211,102,.8); }
+  @media (max-width: 800px) { .hero { grid-template-columns: minmax(0, 1fr); } .buy { position: static; } .grid { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a class="logo" href="/"><img src="/icons/Icon-192.png" alt="">Altrobyte</a><a class="btn btn-main" href="#buy" style="padding:9px 16px;font-size:14px">Join for ₹99</a></div></nav>
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <div class="kick">New · Industrial Safety Induction with AI</div>
+      <h1>Factory safety, learnt by doing, with an AI trainer.</h1>
+      <p class="hi">फ़ैक्टरी की safety, आसान हिंदी में। Altron, हमारा AI trainer, आपसे बात करके सिखाता है और हर drill आपसे करवाता है।</p>
+      <p class="lead">The safety induction a new joiner gets in a steel or engineering plant: hazards, PPE, lockout-tagout, molten metal, cranes, gas, fire, work at height and emergencies. On your phone or laptop, by voice, at your own time.</p>
+      <div class="facts">
+        <div><b>13</b>sections</div><div><b>12</b>hands-on drills</div><div><b>8</b>question test</div><div><b>70%</b>to pass</div>
+      </div>
+    </div>
+    <aside class="buy" id="buy">
+      <span class="tag" id="offertag">LAUNCH OFFER</span>
+      <div class="price" id="price">₹99 <small>+ GST</small></div>
+      <p class="sub" id="pricesub">For the first 10 learners. After that ₹499 + GST.</p>
+      <div class="seats" id="seats" hidden><span id="seatline"></span><div class="bar"><i id="seatbar" style="width:0"></i></div></div>
+      <button class="btn btn-main" id="buybtn">Join the course</button>
+      <form class="who" id="who"><label for="nm">Name for your certificate</label><input id="nm" maxlength="100" autocomplete="name" required>
+        <button class="btn btn-main" type="submit" id="paybtn">Pay and start</button></form>
+      <p id="buymsg">Sign in with your WhatsApp number, pay online, start at once.</p>
+      <ul><li>Altron teaches every section by voice, in Hindi</li><li>An hour of live time with Altron</li><li>12 drills on your screen</li><li>Test and a certificate anyone can verify</li><li>Notes stay open after the hour</li></ul>
+    </aside>
+  </div>
+
+  <section>
+    <h2>What you learn</h2>
+    <p class="lead" style="margin:0">13 sections, each with something to do on the screen, not only to read.</p>
+    <div class="grid">
+      <div class="part"><b>01</b>Safety सबसे पहले क्यों?</div><div class="part"><b>02</b>खतरा पहचानो</div>
+      <div class="part"><b>03</b>PPE: सही काम, सही सामान</div><div class="part"><b>04</b>LOTO: मशीन छूने से पहले ताला</div>
+      <div class="part"><b>05</b>पिघला लोहा: पानी से दूर</div><div class="part"><b>06</b>Crane: load के नीचे कभी नहीं</div>
+      <div class="part"><b>07</b>Gas: जो दिखती नहीं, सूँघती नहीं</div><div class="part"><b>08</b>आग: सही सिलेंडर, सही तरीका</div>
+      <div class="part"><b>09</b>ऊँचाई पर काम: सीढ़ी</div><div class="part"><b>10</b>Harness: hook हमेशा लगा</div>
+      <div class="part"><b>11</b>Near miss: बाल-बाल बचे, तो बताओ</div><div class="part"><b>12</b>Emergency और first aid</div>
+      <div class="part"><b>13</b>याद रखने वाली बातें</div>
+    </div>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="step"><b>Sign in and pay</b><span>With your WhatsApp number. ₹99 + GST for the first 10, by UPI, card or net banking.</span></div>
+      <div class="step"><b>Altron teaches you, by voice</b><span>Tap "Learn with AI" and talk. Altron explains each section in simple Hindi, asks you questions and waits while you do each drill. Earphones help.</span></div>
+      <div class="step"><b>Do the 12 drills</b><span>Dress a worker in the right PPE, lock out a machine, pick the right fire extinguisher, set a ladder, clip a harness, and more.</span></div>
+      <div class="step"><b>Take the test</b><span>8 questions. 70% passes, and you can try again.</span></div>
+      <div class="step"><b>Get your certificate</b><span>With a number anyone can check at altrobytelab.com/verify, so an employer can see it is real.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Who it is for</h2>
+    <div class="who-for"><span>ITI and diploma students</span><span>Engineering students</span><span>New joiners in a plant</span><span>Contract workers</span><span>Supervisors</span><span>Anyone going to work in a factory</span></div>
+    <p class="note">This is an Altrobyte training certificate. It is not a government licence or a safety qualification such as NEBOSH or IOSH, and it does not replace your plant's own induction or its permit rules. It shows that you learnt and passed this course.</p>
+  </section>
+
+  <section>
+    <h2>Questions</h2>
+    <details><summary>What do I need?</summary><p>A phone or laptop with internet and a microphone. Earphones help. The notes and drills also work without Altron.</p></details>
+    <details><summary>How long does it take?</summary><p>About 45 to 60 minutes with Altron. You can stop and carry on later.</p></details>
+    <details><summary>Is it in Hindi or English?</summary><p>The lesson is in simple Hindi with common English words used on the shop floor. Altron can also speak English.</p></details>
+    <details><summary>What happens after the hour with Altron?</summary><p>The notes, drills and test stay open. Questions: WhatsApp +91 72229 77927.</p></details>
+    <details><summary>I want this for the workers of my plant.</summary><p>We run it for plants with a register of workers, a report for each department and an audit file. Ask on WhatsApp: +91 72229 77927.</p></details>
+  </section>
+</main>
+<footer><div class="wrap">Altrobyte Automation, Indore · <a href="/">altrobytelab.com</a> · <a href="/verify">Verify a certificate</a> · <a href="/privacy">Privacy</a></div></footer>
+<a class="wa" href="https://wa.me/917222977927?text=Hi%2C%20I%20have%20a%20question%20about%20the%20Industrial%20Safety%20Induction%20course." aria-label="WhatsApp us">💬</a>
+<script>
+(function () {
+  // Industrial Safety Induction with AI on sale (2 Dec 2026, founder): the price and seats come from the server
+  // (/courses/11/offer), the payment is the course purchase every module uses (Cashfree), and the course opens on /learn.
+  var API = 'https://edu.altrobytelab.com', MID = 11, FIRST = 102;
+  var $ = function (id) { return document.getElementById(id); };
+  var token = ''; try { token = JSON.parse(localStorage.getItem('flutter.student_token') || '""'); } catch (e) {}
+  var hdr = function (j) { var h = token ? { Authorization: 'Bearer ' + token } : {}; if (j) h['Content-Type'] = 'application/json'; return h; };
+  var inr = function (n) { return '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }); };
+  var msg = function (t, bad) { $('buymsg').textContent = t; $('buymsg').className = bad ? 'err' : ''; };
+  function call(path, opts) {
+    return fetch(API + path, opts || { headers: hdr() }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw Object.assign(j || {}, { status: r.status }); return j; }); });
+  }
+  function start() { location.href = '/learn/' + MID + '/' + FIRST; }
+  function owned() { $('buybtn').textContent = 'Start the course'; $('buybtn').onclick = start; $('who').className = 'who'; msg('You have this course. Tap Learn with AI on the first lesson.'); }
+  call('/learn/roadmap?ids=' + MID).then(function (d) { var m = (d.modules || [])[0]; var n = m && (m.items || []).filter(function (x) { return x.type === 'notes'; })[0]; if (n) FIRST = n.id; }).catch(function () {});
+  call('/courses/' + MID + '/offer').then(function (o) {
+    $('price').innerHTML = inr(o.price) + ' <small>+ ' + o.gst_percent + '% GST = ' + inr(o.total) + '</small>';
+    if (o.launch) {
+      $('pricesub').textContent = 'Launch price for the first 10 learners. After that ' + inr(o.after_price) + ' + GST.';
+      $('seats').hidden = false; $('seatline').textContent = o.seats_left + ' of 10 seats left at this price';
+      $('seatbar').style.width = Math.round((10 - o.seats_left) * 10) + '%';
+    } else { $('offertag').hidden = true; $('pricesub').textContent = 'One time. The course, an hour with Altron, the test and the certificate.'; }
+  }).catch(function () {});
+  if (token) call('/training-modules/' + MID + '/my-enrollment').then(function (e) { if (e.enrolled) owned(); }).catch(function () {});
+  // back from the payment page
+  if (/[?&]paid=1/.test(location.search) && token) {
+    msg('Checking your payment…');
+    call('/training-modules/' + MID + '/verify-payment', { method: 'POST', headers: hdr() }).then(function (v) {
+      if (v.verified) { owned(); msg('Payment received ✓ Receipt ' + (v.receipt_number || '') + '. Opening the course…'); setTimeout(start, 2500); }
+      else msg('The payment is not confirmed yet. If money left your account, wait a minute and refresh this page, or WhatsApp +91 72229 77927.');
+    }).catch(function () { msg('We could not check the payment just now. Refresh in a minute, or WhatsApp +91 72229 77927.', true); });
+  }
+  $('buybtn').onclick = function () {
+    if (!token) { location.href = '/signin?next=' + encodeURIComponent('/safety#buy'); return; }
+    $('who').className = 'who on'; $('buybtn').hidden = true; msg('Your name goes on the certificate as you type it here.');
+    call('/student/me').then(function (me) { if (me && me.name && !$('nm').value) $('nm').value = me.name; $('who').dataset.phone = (me && me.phone) || ''; }).catch(function () {});
+    $('nm').focus();
+  };
+  $('who').onsubmit = function (e) {
+    e.preventDefault();
+    var name = $('nm').value.trim(); if (name.length < 2) { msg('Please write your name.', true); return; }
+    $('paybtn').disabled = true; $('paybtn').textContent = 'Opening the payment…';
+    call('/training-modules/' + MID + '/register', { method: 'POST', headers: hdr(true), body: JSON.stringify({ name: name, phone: $('who').dataset.phone || '', email: '', return_url: location.origin + '/safety?paid=1' }) })
+      .then(function (r) {
+        if (r.status === 'paid') { owned(); start(); return; }
+        if (r.link_url) { location.href = r.link_url; return; }
+        throw {};
+      }).catch(function (e) {
+        $('paybtn').disabled = false; $('paybtn').textContent = 'Pay and start';
+        if (e && e.status === 401) { location.href = '/signin?next=' + encodeURIComponent('/safety#buy'); return; }
+        msg(e && e.status === 400 && typeof e.detail === 'string' && e.detail.length < 120 ? e.detail : 'The payment could not open just now. Try again in a minute, or WhatsApp +91 72229 77927.', true);
+      });
+  };
+})();
+</script>
+<script src="/home/mnav.js?v=3" defer></script>
+</body>
+</html>

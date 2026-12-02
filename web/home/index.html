@@ -670,7 +670,7 @@ fetch('https://edu.altrobytelab.com/program/checkout/premium').then(function (r)
   });
 }).catch(function () {});
 </script>
-<script src="/home/mnav.js?v=2" defer></script><script>
+<script src="/home/mnav.js?v=3" defer></script><script>
 // Book free demo opens the next free live class itself, with its real date under the button; the class list if there is none.
 fetch('https://edu.altrobytelab.com/live-sessions').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
   var at = function (s) { return new Date(String(s.session_date).replace(' ', 'T') + (/[zZ+]/.test(String(s.session_date).slice(10)) ? '' : '+05:30')); };

@@ -445,8 +445,11 @@
 
   // ── data ──
   var mods = {}, trial = null;
+  // Courses sold on their own page (2 Dec 2026): not on the roadmap; on their lessons the list is only that course.
+  var COURSE_PAGE = { 11: { url: '/safety', name: 'Industrial Safety Induction with AI', cert: 'safety_induction' } };
+  var SOLO = (location.pathname.match(/^\/learn\/(\d+)\//) || [])[1]; SOLO = COURSE_PAGE[SOLO] ? Number(SOLO) : 0;
   function cacheKey() { return 'altro_course3_' + (token() ? token().slice(-10) : 'out'); }
-  function cached() { try { var c = JSON.parse(store(cacheKey()) || 'null'); if (c && c.mods) { mods = c.mods; trial = c.trial; buildLevels(c.order || []); return true; } } catch (e) {} return false; }
+  function cached() { if (SOLO) return false; try { var c = JSON.parse(store(cacheKey()) || 'null'); if (c && c.mods) { mods = c.mods; trial = c.trial; buildLevels(c.order || []); return true; } } catch (e) {} return false; }
   // The course as the team built it in the admin (2 Nov 2026, founder): each published module, in the admin's order, its
   // topics as steps and its subtopics inside them. The list above stays only for a server that does not send topics yet.
   var ORDER = [];
@@ -464,11 +467,16 @@
     });
   }
   function load() {
+    var mine = function () { return token() ? getJSON('/learn/checks/mine').then(function (c) { checks = c; store('altro_checks_' + token().slice(-10), JSON.stringify(c)); }).catch(function () {}) : Promise.resolve(); };
+    // a course sold on its own page: only that course, not the roadmap
+    if (SOLO) return Promise.all([getJSON('/learn/roadmap?ids=' + SOLO).then(function (d) { mods = {}; (d.modules || []).forEach(function (m) { named(m); mods[m.id] = m; }); buildLevels([SOLO]); }), mine()]);
     return Promise.all([
       getJSON('/learn/roadmap').then(function (d) { warmWorks(d); mods = {}; var order = []; (d.modules || []).forEach(function (m) { named(m); mods[m.id] = m; order.push(m.id); }); buildLevels(order); }),
       token() ? getJSON('/trial/me').then(function (t) { trial = t; }).catch(function () { trial = null; }) : Promise.resolve(),
       token() ? getJSON('/learn/checks/mine').then(function (c) { checks = c; store('altro_checks_' + token().slice(-10), JSON.stringify(c)); }).catch(function () {}) : Promise.resolve()
-    ]).then(function () { store(cacheKey(), JSON.stringify({ mods: mods, trial: trial, order: ORDER })); });
+    ]).then(function () {
+      store(cacheKey(), JSON.stringify({ mods: mods, trial: trial, order: ORDER }));
+    });
   }
   // The Assignments and Projects tabs open at once the first time too: the course page leaves them its roadmap.
   function warmWorks(d) {
@@ -774,6 +782,12 @@
       if (e && e.status === 401) { signIn(); return; }
       var hit = allItems().filter(function (n) { return String(n.id) === String(cid); })[0], lt = hit && hit.title ? String(hit.title) : '';
       funnel('lesson_locked', mid + '/' + cid);
+      if (COURSE_PAGE[mid]) {
+        root.querySelector('.lv').innerHTML = '<div class="top"><a class="iconbtn" href="' + COURSE_PAGE[mid].url + '" aria-label="Course">←</a><div class="tt">' + esc(lt || COURSE_PAGE[mid].name) + '</div></div>' +
+          '<div class="pad"><h1>🔒 This lesson is part of ' + esc(COURSE_PAGE[mid].name) + '</h1><p class="muted" style="margin:8px 0 16px">Join the course to open every section, learn with Altron, take the test and get your certificate.</p>' +
+          '<a class="btn btn-main" href="' + COURSE_PAGE[mid].url + '">See the course and join</a></div>';
+        return;
+      }
       root.querySelector('.lv').innerHTML = '<div class="top"><a class="iconbtn" href="/learn" aria-label="Course">←</a><div class="tt">' + esc(lt || 'Lesson') + '</div></div><div class="pad"><h1>🔒 ' + (lt ? esc(lt) + ' is' : 'This lesson is') + ' for enrolled learners</h1>' +
         '<p class="muted" style="margin:8px 0 16px">The first 20 lessons of the roadmap are free. Unlock this one and the rest: every note, recording and experiment, with Altron and live classes.</p><div class="row">' +
         '<a class="btn btn-main" data-lockseat href="/unlock">🔓 Unlock</a>' +
@@ -830,6 +844,11 @@
   }
   function myScore(it) {
     var el = document.getElementById('mypct'), c = myChecks(); if (!el || !c || !c.tests || c.tests[it.id] == null) return;
+    var cp = COURSE_PAGE[it.module.id], cert = cp && c.certificates && c.certificates[cp.cert];
+    if (cp) {   // the course's certificate: 70 %
+      el.innerHTML = 'Your best score: ' + c.tests[it.id] + '%' + (cert ? ' · passed ✓<br>Your certificate: <b>' + esc(cert) + '</b> · <a href="/verify?c=' + encodeURIComponent(cert) + '" style="color:var(--orange2)">check it</a>' : ' · 70% passes, try again');
+      return;
+    }
     el.textContent = 'Your best score: ' + c.tests[it.id] + '%' + (c.tests[it.id] >= c.pass ? ' · passed ✓' : ' · try again');
   }
   function navButtons(it) {
@@ -885,7 +904,7 @@
       if (/<(pre|code|div|p|span)\b/i.test(txt)) { var d = document.createElement('div'); d.innerHTML = txt; txt = d.textContent; }
       body = '<div class="body"><div class="pad"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="btn btn-ghost btn-sm" id="copy">Copy code</button></div><pre class="code">' + esc(txt) + '</pre></div></div>';
     } else if (it.type === 'test') {
-      body = '<div class="body"><div class="pad"><h1>📝 ' + esc(it.title) + '</h1><p class="muted" style="margin:8px 0 16px">Check what you learnt in this section. Your score is saved: 60% passes, and you can try again. After the test, solve the section\'s industrial challenge.</p><p id="mypct" style="margin:0 0 14px;font-weight:600"></p>' +
+      body = '<div class="body"><div class="pad"><h1>📝 ' + esc(it.title) + '</h1><p class="muted" style="margin:8px 0 16px">' + (COURSE_PAGE[it.module.id] ? 'Check what you learnt. 70% passes and gives your certificate, and you can try again.' : 'Check what you learnt in this section. Your score is saved: 60% passes, and you can try again. After the test, solve the section\'s industrial challenge.') + '</p><p id="mypct" style="margin:0 0 14px;font-weight:600"></p>' +
         (it.test_id ? '<a class="btn btn-main" href="/test/' + it.test_id + '">Start the test</a>' : '<p class="muted">This test is being prepared.</p>') + '</div></div>';
     } else {
       var link = it.resource_url || '';
@@ -929,7 +948,7 @@
       // chat with 💬 (14 Nov 2026, learner feedback).
       var wide = window.innerWidth >= 900 && nf;
       var st = document.createElement('div'); st.className = wide ? 'aiside' : 'strip';
-      st.innerHTML = '<iframe allow="microphone; autoplay" src="/live/v2/index.html?note=' + it.id + '&teach=1&' + (wide ? 'side=1' : 'strip=1') + '&lang=' + lang + '&compact=1&autostart=1' + (from > 1 ? '&from=' + from : '') + '"></iframe>';
+      st.innerHTML = '<iframe allow="microphone; autoplay" src="/live/v2/index.html?note=' + it.id + '&teach=1&' + (wide ? 'side=1' : 'strip=1') + (COURSE_PAGE[it.module.id] ? '&aud=worker' : '') + '&lang=' + lang + '&compact=1&autostart=1' + (from > 1 ? '&from=' + from : '') + '"></iframe>';
       if (wide) { var row = document.createElement('div'); row.className = 'lvrow'; nf.parentNode.insertBefore(row, nf); row.appendChild(nf); row.appendChild(st); }
       else main.querySelector('.lv').appendChild(st);
       teaching = { strip: st.querySelector('iframe'), note: nf, from: from };
