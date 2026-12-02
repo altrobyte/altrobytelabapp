@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Learning · Altrobyte Lab</title>
 <meta name="description" content="The Altrobyte learning platform: notes, videos, code, tests and projects, step by step, with live classes and their recordings.">
-<link rel="icon" href="/favicon.png">
+<link rel="icon" href="/favicon.png?v=2">
 <link rel="preconnect" href="https://edu.altrobytelab.com" crossorigin>
 <!-- The learning platform on the web (31 Oct 2026, founder: the roadmap is the syllabus, shared as a page and a PDF;
      "Start learning" opens the learning platform, kept separate, with a full-screen mode on the web).
@@ -510,7 +510,7 @@
 
   // ── frame ──
   function bar(tab) {
-    return '<div class="bar"><a class="logo" href="/"><img src="/icons/Icon-192.png" alt=""><span>Altrobyte Lab</span></a>' +
+    return '<div class="bar"><a class="logo" href="/"><img src="/brand/altrobyte-mark-white.svg" alt="" style="width:auto;height:30px;border-radius:0;display:block"><img src="/brand/altrobyte-wordmark-white.svg" alt="Altrobyte" style="width:auto;height:15px;border-radius:0;display:block"></a>' +
       '<nav class="tabs"><a href="/learn"' + (tab === 'course' ? ' class="on"' : '') + '>Course</a><a href="/learn/live"' + (tab === 'live' ? ' class="on"' : '') + '>Live classes</a><a href="/learn/assignments"' + (tab === 'assignments' ? ' class="on"' : '') + '>Challenges</a><a href="/learn/projects"' + (tab === 'projects' ? ' class="on"' : '') + '>Projects</a></nav>' +
       '<div class="r">' + (token() ? meterChip() : '') + '<a class="btn btn-ghost btn-sm hide-s" href="/roadmap">Syllabus</a>' +
       (token() ? '<details class="acct"><summary class="me" title="My account">👤</summary><div class="menu">' +
