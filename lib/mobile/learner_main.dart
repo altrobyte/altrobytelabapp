@@ -25,6 +25,7 @@ import 'package:webview_flutter_android/webview_flutter_android.dart';
 import '../constants/api_constants.dart';
 import '../screens/tools/dev_tools_hub_screen.dart';
 import '../services/api_service.dart';
+import 'robot_control_screen.dart';
 
 const _ink = Color(0xFF0A1220);
 const _panel = Color(0xFF13223A);
@@ -349,6 +350,10 @@ class _Profile extends StatelessWidget {
           ],
           _group([
             _tile(Icons.route, 'My roadmap', 'Continue where you left off', () => onOpen('/learn')),
+            // Opens in Chrome, not in the app: Chrome can reach the brain block over Bluetooth, the app's web view cannot.
+            _tile(Icons.extension_outlined, 'Block coding', 'Program the lab blocks, the robot car and Altron', () => _out('$_site/blocks')),
+            _tile(Icons.smart_toy_outlined, 'Robot controller', 'Drive the leg and wheel robot over Bluetooth',
+                () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const RobotControlScreen()))),
             _tile(Icons.workspace_premium_outlined, 'Plans', '₹4,999 / month, every step and a weekly live class', () => _out('$_site/pricing')),
           ]),
           const SizedBox(height: 14),
