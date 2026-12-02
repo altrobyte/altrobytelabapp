@@ -217,6 +217,24 @@
   section[id] { scroll-margin-top: 66px; }
   .feature > div { min-width: 0; overflow-wrap: anywhere; }
   html, body { overflow-x: clip; }
+  /* What's new (whatsnew.js): one row under the nav, swiped sideways on a phone */
+  #whatsnew { border-bottom: 1px solid var(--line); background: linear-gradient(90deg, rgba(217,164,65,.10), rgba(255,106,26,.06) 60%, transparent); }
+  #whatsnew .wrap { display: flex; align-items: center; gap: 12px; padding-top: 9px; padding-bottom: 9px; }
+  .wn-h { flex: none; font-size: 11.5px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--gold, #D9A441); }
+  .wn-row { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; min-width: 0; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); padding-right: 24px; }
+  .wn-row::-webkit-scrollbar { display: none; }
+  .wn-i { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 999px; background: rgba(19,34,58,.9); border: 1px solid var(--line); font-size: 13.5px; color: #E8EEF6; white-space: nowrap; }
+  a.wn-i:hover { border-color: #D9A441; } .wn-go { color: var(--orange2, #FF9A3D); font-weight: 700; }
+  .wn-new { background: #FF6A1A; color: #fff; font-size: 10px; letter-spacing: .06em; padding: 2px 6px; border-radius: 6px; }
+  .wn-dots { display: none; }
+  @media (max-width: 560px) { .wn-h { display: none; } #whatsnew .wrap { padding-top: 8px; padding-bottom: 8px; gap: 8px; }
+    .wn-row { display: block; flex: 1; overflow: visible; -webkit-mask-image: none; mask-image: none; padding-right: 0; }
+    .wn-i { display: none; white-space: normal; border-radius: 14px; font-size: 13.5px; line-height: 1.35; padding: 8px 12px; min-height: 44px; }
+    .wn-i.on { display: flex; animation: wnin .35s ease; } .wn-t { flex: 1; min-width: 0; }
+    .wn-dots { display: flex; flex-direction: column; gap: 2px; flex: none; }
+    .wn-dots button { width: 18px; height: 12px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+    .wn-dots button::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #3A4F6E; } .wn-dots button.on::after { background: #D9A441; } }
+  @keyframes wnin { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
 </style>
 </head>
@@ -287,6 +305,7 @@
 })();
 </script>
 
+<div id="whatsnew" hidden></div>
 <header class="hero">
   <div class="wrap">
     <div>
@@ -681,6 +700,7 @@ fetch('https://edu.altrobytelab.com/live-sessions').then(function (r) { return r
   document.getElementById('demowhen').textContent = 'Next free live demo: ' + at(n).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' }) + ' IST';
 }).catch(function () {});
 </script>
+<script src="/home/whatsnew.js?v=2" defer></script>
 <script src="/home/activity.js?v=5" defer></script>
 </body>
 </html>
