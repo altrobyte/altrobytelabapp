@@ -353,6 +353,7 @@
     var c = [];
     if (p.start_label) c.push('<span>📅 ' + esc(p.start_label) + '</span>');
     if (p.seats_left) c.push('<span>🔥 ' + esc(p.seats_left) + ' seats left</span>');
+    if (p.offer_line) c.push('<span>🎁 ' + esc(p.offer_line) + '</span>');
     document.getElementById('liveChips').innerHTML = c.join('');
     if (p.enrol_slug) document.getElementById('seatGo').href = '/enroll/' + encodeURIComponent(p.enrol_slug) + '?plan=token';
   }).catch(function () {});

@@ -637,13 +637,32 @@
     plans = d.plans || []; enrolSlug = d.enrol_slug || enrolSlug; waNumber = d.whatsapp_number || waNumber;
     if (d.start_label) $('startBadge').textContent = d.start_label;
     if (d.seats_left) { $('fomoSeats').textContent = '· only ' + d.seats_left + ' seats left'; }
-    if (d.offer_on && d.offer_ends) countdown(d.offer_ends); else $('fomo').classList.add('hidden');
+    // The batch, when the team has set it (3 Dec 2026, founder): a countdown to its start, the seats and what joining
+    // now includes; else the old offer clock, if one runs.
+    if (d.start_date && new Date(d.start_date + 'T09:00:00+05:30') > Date.now()) batchBar(d);
+    else if (d.offer_on && d.offer_ends) countdown(d.offer_ends); else $('fomo').classList.add('hidden');
     renderPlans();
     $('seatBtn').href = `/enroll/${encodeURIComponent(enrolSlug)}?plan=token`;
     const sel = $('tPlan');
     for (const p of PLAN_CARDS) { const o = document.createElement('option'); o.value = `Plan ${p.n}: ${p.name}`; o.textContent = `Plan ${p.n}: ${p.name} (${p.months})`; sel.appendChild(o); }
     $('altronBtn').href = `https://wa.me/${waNumber}?text=${encodeURIComponent('Hi Altron, I want to know about the Product Engineering Program.')}`;
   }).catch(() => {});
+
+  function batchBar(d) {
+    const start = new Date(d.start_date + 'T09:00:00+05:30').getTime();
+    const day = new Date(d.start_date + 'T12:00:00+05:30').toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+    $('fomo').querySelector('.wrap').innerHTML = '<span>🔥 Batch starts ' + day + ' in</span><span class="clock" id="clock">—</span>' +
+      (d.seats_left ? '<span>· only ' + d.seats_left + ' seats left</span>' : '') +
+      (d.offer_line ? '<span>· 🎁 ' + d.offer_line.replace(/[<>&]/g, '') + '</span>' : '') +
+      '<a href="/enroll/' + encodeURIComponent(enrolSlug) + '?plan=token" style="color:#8a3305;font-weight:700">Book your seat ₹999 →</a>';
+    const tick = () => {
+      const s = Math.max(0, Math.floor((start - Date.now()) / 1000));
+      if (!s) { $('fomo').classList.add('hidden'); return; }
+      const dd = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+      $('clock').textContent = `${dd}d ${String(h).padStart(2, '0')}h ${String(m).padStart(2, '0')}m ${String(x).padStart(2, '0')}s`;
+    };
+    tick(); setInterval(tick, 1000);
+  }
 
   function countdown(ends) {
     const end = new Date(ends + 'T23:59:59+05:30').getTime();
