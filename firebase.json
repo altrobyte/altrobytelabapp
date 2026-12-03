@@ -191,6 +191,12 @@
     ],
     "redirects": [
       {
+        "//": "3 Dec 2026, founder (urgent): a bulk WhatsApp went out with altrobytelab.com/roadmap; send that link to /learn. 302 so it can be undone.",
+        "source": "/roadmap",
+        "destination": "/learn",
+        "type": 302
+      },
+      {
         "source": "/s/:id",
         "destination": "https://edu.altrobytelab.com/s/live-session/:id",
         "type": 302
