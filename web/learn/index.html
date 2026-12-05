@@ -511,7 +511,7 @@
   // ── frame ──
   function bar(tab) {
     return '<div class="bar"><a class="logo" href="/"><img src="/brand/altrobyte-mark-white.svg" alt="" style="width:auto;height:30px;border-radius:0;display:block"><img src="/brand/altrobyte-wordmark-white.svg" alt="Altrobyte" style="width:auto;height:15px;border-radius:0;display:block"></a>' +
-      '<nav class="tabs"><a href="/learn"' + (tab === 'course' ? ' class="on"' : '') + '>Course</a><a href="/learn/live"' + (tab === 'live' ? ' class="on"' : '') + '>Live classes</a><a href="/learn/assignments"' + (tab === 'assignments' ? ' class="on"' : '') + '>Challenges</a><a href="/learn/projects"' + (tab === 'projects' ? ' class="on"' : '') + '>Projects</a></nav>' +
+      '<nav class="tabs"><a href="/learn"' + (tab === 'course' ? ' class="on"' : '') + '>Course</a><a href="/learn/live"' + (tab === 'live' ? ' class="on"' : '') + '>Live classes</a><a href="/learn/assignments"' + (tab === 'assignments' ? ' class="on"' : '') + '>Challenges</a><a href="/learn/projects"' + (tab === 'projects' ? ' class="on"' : '') + '>Projects</a><a href="/learn/jobs"' + (tab === 'jobs' ? ' class="on"' : '') + '>Jobs</a></nav>' +
       '<div class="r">' + (token() ? meterChip() : '') + '<a class="btn btn-ghost btn-sm hide-s" href="/roadmap">Syllabus</a>' +
       (token() ? '<details class="acct"><summary class="me" title="My account">👤</summary><div class="menu">' +
         // The rest of the learner's app (profile, tests, tools) is the Flutter app on the same site (31 Oct 2026, founder).
@@ -1134,6 +1134,45 @@
     });
   }
 
+  // ── /learn/jobs (5 Dec 2026, founder): the recent openings the team posts in Job Updates (/jobs-admin), for learners.
+  // An outside opening applies on its own link; one of ours opens the app's job page, where a learner applies.
+  function ago(iso) {
+    var d = Math.floor((Date.now() - new Date(String(iso).replace(' ', 'T') + (/[zZ+]/.test(String(iso).slice(10)) ? '' : 'Z')).getTime()) / 86400000);
+    return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 30 ? d + ' days ago' : new Date(String(iso).slice(0, 10)).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  }
+  function jobs() {
+    document.title = 'Jobs · Altrobyte Lab';
+    root.innerHTML = bar('jobs') + '<div class="pad" style="margin:0 auto;max-width:900px"><h1>Jobs</h1><div class="skel" style="margin-top:16px"></div><div class="skel"></div></div>';
+    bindOutline();
+    var KIND = [['', 'All'], ['job', 'Jobs & internships'], ['freelance', 'Freelance'], ['scheme', 'Schemes']], pick = '';
+    getJSON('/jobs').then(function (d) {
+      var all = d.listings || [];
+      var paint = function () {
+        var shown = all.filter(function (j) { return !pick || j.category === pick; });
+        var chips = KIND.filter(function (k) { return !k[0] || all.some(function (j) { return j.category === k[0]; }); }).map(function (k) {
+          return '<button class="btn btn-sm ' + (pick === k[0] ? 'btn-main' : 'btn-ghost') + '" data-jk="' + k[0] + '">' + k[1] + '</button>';
+        }).join(' ');
+        root.querySelector('.pad').innerHTML = '<h1>Jobs</h1><p class="muted" style="margin:6px 0 12px">Recent openings in embedded, IoT, electronics and robotics that our team picks for you. New ones come every week.</p>' +
+          '<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:14px">' + chips + '</div>' +
+          (shown.length ? shown.map(function (j) {
+            var out = !!j.link_url, tags = [j.experience_level, j.domain].filter(function (t) { return t && !/^not stated$/i.test(t); });
+            // The admin's notes for the team (where it was found, how to apply) are not for learners.
+            var about = String(j.description || '').replace(/\s*External opening found[^.]*\.?/gi, '').replace(/\s*Apply only through[^.]*\.?/gi, '').trim();
+            return '<div class="card" style="margin-bottom:10px"><div style="display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:0">' +
+              '<b style="font-size:16px">' + esc(j.title) + '</b><div class="muted" style="font-size:13.5px;margin-top:2px">' + esc([j.company_name, j.location].filter(Boolean).join(' · ')) + '</div>' +
+              (tags.length ? '<div style="margin-top:6px">' + tags.map(function (t) { return '<span class="tag" style="margin-right:6px">' + esc(t) + '</span>'; }).join('') + '</div>' : '') + '</div>' +
+              '<a class="btn btn-main btn-sm" href="' + esc(out ? j.link_url : '/jobs/' + j.id) + '"' + (out ? ' target="_blank" rel="noopener"' : '') + '>Apply' + (out ? ' ↗' : '') + '</a></div>' +
+              (about ? '<p style="font-size:14px;margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">' + esc(about) + '</p>' : '') +
+              '<div class="muted" style="font-size:12.5px;margin-top:6px">Posted ' + ago(j.created_at) + '</div></div>';
+          }).join('') : '<div class="card"><b>No openings here right now.</b><p class="muted" style="margin:4px 0 0;font-size:14px">New ones are added every week. Check again soon.</p></div>');
+        root.querySelectorAll('[data-jk]').forEach(function (b) { b.onclick = function () { pick = b.dataset.jk; paint(); }; });
+      };
+      paint();
+    }).catch(function () {
+      root.querySelector('.pad').innerHTML = '<h1>Could not load the jobs</h1><p class="muted" style="margin:6px 0 14px">Check the internet and try again.</p><a class="btn btn-main" href="">Try again</a>';
+    });
+  }
+
   // ── /learn/live: live classes and recordings ──
   function when(iso) {
     var d = new Date(String(iso).replace(' ', 'T') + (/[zZ+]/.test(String(iso).slice(10)) ? '' : '+05:30'));
@@ -1174,6 +1213,7 @@
   var mm = p.match(/^\/learn\/(\d+)\/(\d+)$/);
   if (mm) item(mm[1], mm[2]);
   else if (p === '/learn/live') live();
+  else if (p === '/learn/jobs') jobs();
   else if (p === '/learn/assignments' || p === '/learn/projects') works(p.slice(7));
   else course();
   checkAdmin();
