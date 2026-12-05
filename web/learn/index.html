@@ -1141,7 +1141,7 @@
     return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d < 30 ? d + ' days ago' : new Date(String(iso).slice(0, 10)).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
   }
   // The skills a job asks for: what the admin wrote in Job Updates, else picked from its title and description.
-  // [label, pattern, taught in our course] — ✓ only where the course really teaches it (DESC above).
+  // [label, pattern, taught in our course]. All shown alike (5 Dec 2026, founder: no taught / not-taught marks).
   var SKILLS = [
     ['ESP32', /esp\s?32/i, 1], ['ESP-IDF', /esp-?idf/i, 1], ['Embedded C', /embedded c\b/i, 1], ['C/C++', /\bc\s*\/\s*c\+\+|\bc\+\+/i, 1],
     ['Python', /python/i, 1], ['FreeRTOS', /free\s?rtos|\brtos\b/i, 1], ['STM32', /stm32/i, 1], ['Firmware', /firmware/i, 1],
@@ -1160,8 +1160,7 @@
       return [x, !!(k && k[2])];
     });
     var text = j.title + ' ' + (j.domain || '') + ' ' + (j.description || '');
-    return SKILLS.filter(function (s) { return s[1].test(text); }).map(function (s) { return [s[0], !!s[2]]; })
-      .sort(function (a, b) { return b[1] - a[1]; });
+    return SKILLS.filter(function (s) { return s[1].test(text); }).map(function (s) { return [s[0], !!s[2]]; });
   }
   function jobs() {
     document.title = 'Jobs · Altrobyte Lab';
@@ -1178,7 +1177,7 @@
         root.querySelector('.pad').innerHTML = '<h1>Jobs</h1><p class="muted" style="margin:6px 0 12px">Recent openings in embedded, IoT, electronics and robotics that our team picks for you. New ones come every week.</p>' +
           '<div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:14px">' + chips + '</div>' +
           (shown.length ? shown.map(function (j) {
-            var sk = jobSkills(j), taught = sk.filter(function (x) { return x[1]; }).length;
+            var sk = jobSkills(j);
             var out = !!j.link_url, tags = [j.experience_level, j.domain].filter(function (t) { return t && !/^not stated$/i.test(t); });
             // The admin's notes for the team (where it was found, how to apply) are not for learners.
             var about = String(j.description || '').replace(/\s*External opening found[^.]*\.?/gi, '').replace(/\s*Apply only through[^.]*\.?/gi, '').trim();
@@ -1188,9 +1187,8 @@
               '<a class="btn btn-main btn-sm" href="' + esc(out ? j.link_url : '/jobs/' + j.id) + '"' + (out ? ' target="_blank" rel="noopener"' : '') + '>Apply' + (out ? ' ↗' : '') + '</a></div>' +
               (sk.length ? '<div style="margin-top:10px"><div style="font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--soft);margin-bottom:6px">Skills needed</div>' +
                 '<div style="display:flex;flex-wrap:wrap;gap:6px">' + sk.map(function (x) {
-                  return '<span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;' + (x[1] ? 'background:rgba(43,212,125,.14);color:var(--green)' : 'background:var(--line);color:var(--soft)') + '">' + (x[1] ? '✓ ' : '') + esc(x[0]) + '</span>';
-                }).join('') + '</div>' +
-                (taught ? '<div style="font-size:13px;margin-top:6px"><a href="/learn" style="color:var(--green)">✓ ' + taught + ' of ' + sk.length + ' taught in the Altrobyte course →</a></div>' : '') + '</div>' : '') +
+                  return '<span style="font-size:13px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(56,225,211,.12);color:var(--cyan)">' + esc(x[0]) + '</span>';
+                }).join('') + '</div></div>' : '') +
               (about ? '<p style="font-size:14px;margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">' + esc(about) + '</p>' : '') +
               '<div class="muted" style="font-size:12.5px;margin-top:6px">Posted ' + ago(j.created_at) + '</div></div>';
           }).join('') : '<div class="card"><b>No openings here right now.</b><p class="muted" style="margin:4px 0 0;font-size:14px">New ones are added every week. Check again soon.</p></div>');
