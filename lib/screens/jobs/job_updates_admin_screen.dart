@@ -56,6 +56,7 @@ class _JobUpdatesAdminScreenState extends State<JobUpdatesAdminScreen> with Sing
     final experienceCtrl = TextEditingController(text: existing?['experience_level'] ?? '');
     final descCtrl = TextEditingController(text: existing?['description'] ?? '');
     final linkCtrl = TextEditingController(text: existing?['link_url'] ?? '');
+    final skillsCtrl = TextEditingController(text: existing?['skills'] ?? '');
     final cat = category ?? existing?['category'] ?? _categories[_tabs.index];
     String? saveError;
 
@@ -103,6 +104,18 @@ class _JobUpdatesAdminScreenState extends State<JobUpdatesAdminScreen> with Sing
                 const SizedBox(height: 10),
                 TextFormField(controller: descCtrl, maxLines: 3, decoration: const InputDecoration(labelText: 'Description')),
                 const SizedBox(height: 10),
+                // Shown as chips on altrobytelab.com/learn/jobs, the course's skills marked (5 Dec 2026, founder).
+                TextFormField(
+                  controller: skillsCtrl,
+                  maxLength: 400,
+                  decoration: const InputDecoration(
+                    labelText: 'Required skills',
+                    hintText: 'ESP32, Embedded C, FreeRTOS, PCB design',
+                    helperText: 'Comma separated. Left empty, the Jobs tab on /learn picks them from the title and description.',
+                    helperMaxLines: 2,
+                  ),
+                ),
+                const SizedBox(height: 10),
                 TextFormField(
                   controller: linkCtrl,
                   decoration: const InputDecoration(
@@ -139,6 +152,7 @@ class _JobUpdatesAdminScreenState extends State<JobUpdatesAdminScreen> with Sing
                         'experience_level': experienceCtrl.text.trim(),
                         'description': descCtrl.text.trim(),
                         'link_url': linkCtrl.text.trim(),
+                        'skills': skillsCtrl.text.trim(),
                       };
                       try {
                         if (existing == null) {
