@@ -511,7 +511,7 @@
   // ── frame ──
   function bar(tab) {
     return '<div class="bar"><a class="logo" href="/"><img src="/brand/altrobyte-mark-white.svg" alt="" style="width:auto;height:30px;border-radius:0;display:block"><img src="/brand/altrobyte-wordmark-white.svg" alt="Altrobyte" style="width:auto;height:15px;border-radius:0;display:block"></a>' +
-      '<nav class="tabs"><a href="/learn"' + (tab === 'course' ? ' class="on"' : '') + '>Course</a><a href="/learn/live"' + (tab === 'live' ? ' class="on"' : '') + '>Live classes</a><a href="/learn/assignments"' + (tab === 'assignments' ? ' class="on"' : '') + '>Challenges</a><a href="/learn/projects"' + (tab === 'projects' ? ' class="on"' : '') + '>Projects</a><a href="/learn/jobs"' + (tab === 'jobs' ? ' class="on"' : '') + '>Jobs</a></nav>' +
+      '<nav class="tabs"><a href="/learn"' + (tab === 'course' ? ' class="on"' : '') + '>Course</a><a href="/learn/live"' + (tab === 'live' ? ' class="on"' : '') + '>Live classes</a><a href="/learn/assignments"' + (tab === 'assignments' ? ' class="on"' : '') + '>Challenges</a><a href="/learn/projects"' + (tab === 'projects' ? ' class="on"' : '') + '>Projects</a><a href="/learn/jobs"' + (tab === 'jobs' ? ' class="on"' : '') + '>Jobs</a><a href="/learn/trainers"' + (tab === 'trainers' ? ' class="on"' : '') + '>Trainers</a></nav>' +
       '<div class="r">' + (token() ? meterChip() : '') + '<a class="btn btn-ghost btn-sm hide-s" href="/roadmap">Syllabus</a>' +
       (token() ? '<details class="acct"><summary class="me" title="My account">👤</summary><div class="menu">' +
         // The rest of the learner's app (profile, tests, tools) is the Flutter app on the same site (31 Oct 2026, founder).
@@ -647,6 +647,24 @@
     ['Do you help with placements?', 'Yes, placement assistance is in every live plan. You also leave with real products, a GitHub portfolio and demo videos, which is what interviewers ask about.'],
     ['Can I buy only the lab kit, or a lab for my college?', 'Yes. The mini lab kit is sold on its own too, and we set up custom labs for colleges, schools and companies. Ask for the price in the form below.']
   ];
+  function LI(u) { return '<a href="' + u + '" target="_blank" rel="noopener" style="display:inline-block;margin-top:4px;font-size:13px;font-weight:600;color:#5BA8F5">in · LinkedIn profile ↗</a>'; }
+  // The trainers, on /learn/trainers and below the roadmap (5 Dec 2026, founder). Only what the founder gave: the rest of
+  // Tulsiram's card (experience, skills) comes when he sends it.
+  function trainerCards() {
+    return '<div class="bx"><div class="who"><span class="av">P</span><div><b style="font-size:17px">Pawan Meena</b><div class="muted" style="font-size:13.5px">Founder &amp; lead trainer, Altrobyte Lab</div>' + LI('https://www.linkedin.com/in/pawan-meena-02962b166/') + '</div></div>' +
+          '<p style="margin-top:12px;font-size:14.5px;color:#cfd9e6">Builds embedded and IoT products for industry and teaches the same work. Four years in vehicle telematics and CAN systems that went into real vehicles.</p>' +
+          '<ul><li><b>Altrobyte Automation</b>: Product Engineer &amp; Consultant, 2025 to now</li><li><b>Heximpact Tech</b>: Sr. IoT Engineer, CAN and telematics for Eicher Motors</li>' +
+          '<li><b>Navigo Tech Lab</b>: Sr. IoT Engineer, vehicle tracking</li><li><b>Scientech</b>, <b>Mahindra TEQO</b>, <b>DRMZ Automation</b>: embedded &amp; IoT</li></ul>' +
+          '<div class="pills"><span>STM32</span><span>ESP32</span><span>FreeRTOS</span><span>CAN bus</span><span>PCB design</span><span>MQTT</span><span>AWS</span><span>Computer vision</span></div></div>' +
+          '<div class="bx"><div class="who"><span class="av">T</span><div><b style="font-size:17px">Tulsiram Sagar</b><div class="muted" style="font-size:13.5px">Trainer, Altrobyte Lab</div>' + LI('https://www.linkedin.com/in/tulsiram-sagar-6747391aa/') + '</div></div></div>';
+  }
+  function trainers() {
+    document.title = 'Trainers · Altrobyte Lab';
+    root.innerHTML = bar('trainers') + '<div class="pad" style="margin:0 auto;max-width:1000px"><h1>Your trainers</h1>' +
+      '<p class="muted" style="margin:6px 0 4px">Engineers who build embedded and IoT products for industry, and teach the same work in the live classes.</p>' +
+      '<div class="fd" style="align-items:start">' + trainerCards() + '</div></div>';
+    bindOutline();
+  }
   function sales() {
     var ytId = function (u) { return (String(u || '').match(/(?:shorts\/|youtu\.be\/|[?&]v=|embed\/)([\w-]{11})/) || [])[1]; };
     return '<div id="sales">' +
@@ -657,11 +675,7 @@
         '<p class="muted" style="font-size:12.5px;margin-top:8px">✓ Altrobyte Lab &nbsp; ✕ a typical recorded course</p></section>' +
       // who teaches
       '<section class="sx"><div class="ey">Who teaches you</div><h2>Engineers who ship IoT products for industry</h2>' +
-        '<div class="fd"><div class="bx"><div class="who"><span class="av">P</span><div><b style="font-size:17px">Pawan Meena</b><div class="muted" style="font-size:13.5px">Founder &amp; lead trainer, Altrobyte Lab</div></div></div>' +
-          '<p style="margin-top:12px;font-size:14.5px;color:#cfd9e6">Builds embedded and IoT products for industry and teaches the same work. Four years in vehicle telematics and CAN systems that went into real vehicles.</p>' +
-          '<ul><li><b>Altrobyte Automation</b>: Product Engineer &amp; Consultant, 2025 to now</li><li><b>Heximpact Tech</b>: Sr. IoT Engineer, CAN and telematics for Eicher Motors</li>' +
-          '<li><b>Navigo Tech Lab</b>: Sr. IoT Engineer, vehicle tracking</li><li><b>Scientech</b>, <b>Mahindra TEQO</b>, <b>DRMZ Automation</b>: embedded &amp; IoT</li></ul>' +
-          '<div class="pills"><span>STM32</span><span>ESP32</span><span>FreeRTOS</span><span>CAN bus</span><span>PCB design</span><span>MQTT</span><span>AWS</span><span>Computer vision</span></div></div>' +
+        '<div class="fd"><div style="display:grid;gap:12px;min-width:0">' + trainerCards() + '</div>' +
         '<div class="bx"><b style="font-size:15px">Our team builds for</b><div class="logos">' + CLIENTS.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div>' +
           '<div class="sub3">Training partners</div><div class="logos edu">' + PARTNERS.map(function (c) { return '<span>' + esc(c) + '</span>'; }).join('') + '</div></div></div></section>' +
       // learners
@@ -1241,6 +1255,7 @@
   if (mm) item(mm[1], mm[2]);
   else if (p === '/learn/live') live();
   else if (p === '/learn/jobs') jobs();
+  else if (p === '/learn/trainers') trainers();
   else if (p === '/learn/assignments' || p === '/learn/projects') works(p.slice(7));
   else course();
   checkAdmin();
