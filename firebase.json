@@ -3,7 +3,8 @@
     "public": "build/web",
     "ignore": [
       "firebase.json",
-      "**/.*",
+      "**/.last_build_id",
+      "**/.DS_Store",
       "**/node_modules/**"
     ],
     "rewrites": [

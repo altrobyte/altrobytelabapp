@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.altrobyte.altrobytelab",
+      "sha256_cert_fingerprints": [
+        "17:81:FB:F1:00:8A:79:6D:AE:A5:0B:AF:E2:D4:7E:AE:0F:6F:FD:5B:C4:74:1C:DF:3E:9A:F4:ED:E0:42:45:BD"
+      ]
+    }
+  }
+]
