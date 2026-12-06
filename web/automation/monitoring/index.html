@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Water level monitor · Altrobyte Industrial</title>
+<meta name="description" content="Live water level, faults and GPS of Altrobyte water tankers.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --ink:#0B1424; --panel:#13203A; --panel2:#0F1A30; --gold:#D9A441; --soft:#F3D99B; --line:#243656; --mute:#9FB0C3;
+          --good:#4ADE80; --bad:#EF7D6D; --water:#38BDF8; --warn:#FBBF24; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background: radial-gradient(120% 90% at 80% 0%, #1B2D4F 0%, var(--ink) 60%) fixed; color:#fff;
+         font:15px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  .wrap { max-width:1180px; margin:0 auto; padding:22px 16px 40px; }
+  header { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; justify-content:space-between; margin-bottom:18px; }
+  .tag { font-weight:700; font-size:12px; letter-spacing:3px; color:var(--gold); }
+  h1 { font-size:26px; margin:6px 0 2px; line-height:1.2; }
+  .sub { color:var(--mute); margin:0; font-size:14px; }
+  .btn { font:700 14px "Segoe UI", sans-serif; padding:11px 18px; border:0; border-radius:12px; background:var(--gold); color:var(--ink); cursor:pointer; }
+  .btn.ghost { background:transparent; color:var(--soft); border:1px solid var(--line); }
+  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:16px; }
+  .bar input { flex:1 1 240px; min-width:0; font:600 15px Consolas, monospace; padding:11px 13px; border-radius:12px; border:1px solid var(--line);
+               background:var(--panel2); color:#fff; }
+  .bar input:focus { outline:2px solid var(--gold); border-color:transparent; }
+  .brokers { display:flex; flex-wrap:wrap; gap:8px; font-size:12.5px; }
+  .pill { padding:4px 10px; border-radius:999px; border:1px solid var(--line); color:var(--mute); white-space:nowrap; }
+  .pill::before { content:"●"; margin-right:6px; color:#56657A; }
+  .pill.on::before { color:var(--good); } .pill.try::before { color:var(--warn); }
+  .grid { display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  @media (max-width:860px) { .grid { grid-template-columns: minmax(0,1fr); } }
+  #map { height:440px; border-radius:18px; border:1px solid var(--line); background:var(--panel2); }
+  .list { display:grid; gap:12px; align-content:start; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:16px; display:grid; grid-template-columns:64px minmax(0,1fr); gap:16px; cursor:pointer; }
+  .card.stale { opacity:.6; }
+  .card.sel { border-color:var(--gold); }
+  .tank { width:64px; height:96px; border:2px solid #5B7398; border-radius:10px 10px 12px 12px; position:relative; overflow:hidden; background:var(--panel2); }
+  .tank .w { position:absolute; left:0; right:0; bottom:0; background:linear-gradient(180deg, #7DD3FC, var(--water)); transition:height .6s; }
+  .tank .p { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-weight:800; font-size:15px; text-shadow:0 1px 3px #0009; }
+  .top { display:flex; flex-wrap:wrap; justify-content:space-between; gap:6px 10px; align-items:baseline; }
+  .imei { font:700 15px Consolas, monospace; overflow-wrap:anywhere; }
+  .ago { font-size:12.5px; color:var(--mute); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .chip { font-size:12px; padding:3px 9px; border-radius:8px; background:rgba(255,255,255,.06); color:#D5DEEA; }
+  .chip.ok { background:rgba(74,222,128,.12); color:var(--good); }
+  .chip.bad { background:rgba(239,125,109,.14); color:var(--bad); }
+  .chip.warn { background:rgba(251,191,36,.12); color:var(--warn); }
+  .empty { background:var(--panel); border:1px dashed var(--line); border-radius:18px; padding:28px 20px; color:var(--mute); text-align:center; }
+  .foot { margin-top:24px; font-size:12.5px; color:#8FA1B6; }
+  /* API panel */
+  dialog { width:min(820px, calc(100vw - 24px)); max-height:calc(100vh - 32px); background:var(--panel); color:#fff; border:1px solid var(--line);
+           border-radius:20px; padding:0; }
+  dialog::backdrop { background:#0009; }
+  .dh { position:sticky; top:0; background:var(--panel); display:flex; justify-content:space-between; align-items:center; gap:10px; padding:18px 22px 12px; border-bottom:1px solid var(--line); }
+  .dh h2 { margin:0; font-size:20px; }
+  .db { padding:6px 22px 24px; }
+  .db h3 { font-size:13px; letter-spacing:2px; color:var(--gold); margin:22px 0 8px; text-transform:uppercase; }
+  .db p { color:#C9D4E2; margin:6px 0; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  td, th { text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mute); font-weight:600; font-size:12.5px; }
+  td code, p code { font:13px Consolas, monospace; color:var(--soft); overflow-wrap:anywhere; }
+  .scroll { overflow-x:auto; }
+  pre { position:relative; background:var(--ink); border:1px solid var(--line); border-radius:12px; padding:14px; overflow-x:auto; font:12.5px/1.5 Consolas, monospace; color:#DCE6F2; margin:6px 0; }
+  .copy { position:absolute; top:8px; right:8px; font:700 12px "Segoe UI", sans-serif; padding:5px 10px; border-radius:8px; border:1px solid var(--line); background:var(--panel); color:var(--soft); cursor:pointer; }
+  .tabs { display:flex; gap:6px; margin-top:6px; }
+  .tabs button { font:600 13px "Segoe UI", sans-serif; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--mute); cursor:pointer; }
+  .tabs button.on { background:var(--gold); color:var(--ink); border-color:var(--gold); }
+  .leaflet-popup-content { font:13px "Segoe UI", sans-serif; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="tag">ALTROBYTE INDUSTRIAL</div>
+      <h1>Water level monitor</h1>
+      <p class="sub">Live level, faults and location of every tanker, as the devices send them.</p>
+    </div>
+    <button class="btn" id="apiBtn" type="button">Get API details</button>
+  </header>
+
+  <div class="bar">
+    <input id="q" placeholder="Search by IMEI" inputmode="numeric" autocomplete="off">
+    <div class="brokers" id="brokers"></div>
+  </div>
+
+  <div class="grid">
+    <div class="list" id="list">
+      <div class="empty" id="empty">Listening for tankers… A tanker shows up here the next time it sends its reading.</div>
+    </div>
+    <div id="map"></div>
+  </div>
+
+  <p class="foot">Readings arrive live and are not stored on this page; reload and each tanker shows again at its next reading.</p>
+</div>
+
+<dialog id="api">
+  <div class="dh">
+    <h2>API details for vendors</h2>
+    <button class="btn ghost" type="button" id="apiClose">Close</button>
+  </div>
+  <div class="db">
+    <p>Every tanker publishes its reading over MQTT. Subscribe from your server and you get each reading the moment the tanker sends it.</p>
+
+    <h3>Connection</h3>
+    <div class="scroll"><table>
+      <tr><th>Broker (in order)</th><td><code>broker.hivemq.com</code> → <code>broker.emqx.io</code> → <code>test.mosquitto.org</code><br>
+        <span style="color:var(--mute);font-size:13px">A tanker uses the first one it can reach, so subscribe on all three.</span></td></tr>
+      <tr><th>Port</th><td><code>1883</code> (MQTT over TCP, no TLS)</td></tr>
+      <tr><th>Login</th><td>None, no username or password</td></tr>
+      <tr><th>QoS</th><td><code>1</code>, not retained (you get the next reading, not the last one)</td></tr>
+      <tr><th>One tanker</th><td><code>altro/watertanker/&lt;IMEI&gt;/telemetry</code></td></tr>
+      <tr><th>All tankers</th><td><code>altro/watertanker/+/telemetry</code></td></tr>
+      <tr><th>Client ID</th><td>Any unique ID of your own, e.g. <code>vendor_yourname_1</code>. Do not use <code>wtm_…</code>; those belong to the tankers.</td></tr>
+      <tr><th>From a browser</th><td>WebSocket: <code>wss://broker.hivemq.com:8884/mqtt</code>, <code>wss://broker.emqx.io:8084/mqtt</code>, <code>wss://test.mosquitto.org:8081/mqtt</code></td></tr>
+    </table></div>
+
+    <h3>Payload (JSON)</h3>
+    <pre id="sample"><button class="copy" type="button">Copy</button>{
+  "id": "862287076339191",
+  "sensor": 1,
+  "level": 50,
+  "mask": 3,
+  "fault": 0,
+  "gps": { "fix": 1, "lat": 26.9124, "lon": 75.7873, "spd": 0.0, "sats": 8 }
+}</pre>
+    <div class="scroll"><table>
+      <tr><th>Field</th><th>Meaning</th></tr>
+      <tr><td><code>id</code></td><td>Tanker's IMEI, same as in the topic</td></tr>
+      <tr><td><code>level</code></td><td>Water level, in percent</td></tr>
+      <tr><td><code>fault</code></td><td><code>0</code> = no fault; any other number is a fault code</td></tr>
+      <tr><td><code>sensor</code>, <code>mask</code></td><td>Level-sensor status from the device</td></tr>
+      <tr><td><code>gps.fix</code></td><td><code>1</code> = valid location, <code>0</code> = no GPS fix yet (ignore lat/lon)</td></tr>
+      <tr><td><code>gps.lat</code>, <code>gps.lon</code></td><td>Location in decimal degrees</td></tr>
+      <tr><td><code>gps.spd</code></td><td>Speed</td></tr>
+      <tr><td><code>gps.sats</code></td><td>Satellites in view</td></tr>
+    </table></div>
+    <p style="font-size:13px;color:var(--mute)">The sample location above is an example. New fields may be added later; ignore any you don't know.</p>
+
+    <h3>Code</h3>
+    <div class="tabs" id="langTabs">
+      <button type="button" class="on" data-l="py">Python</button>
+      <button type="button" data-l="node">Node.js</button>
+      <button type="button" data-l="cli">Command line</button>
+    </div>
+    <pre data-l="py"><button class="copy" type="button">Copy</button># pip install paho-mqtt
+import json, threading, paho.mqtt.client as mqtt
+
+TOPIC = "altro/watertanker/+/telemetry"   # or altro/watertanker/&lt;IMEI&gt;/telemetry
+
+def on_connect(c, userdata, flags, rc, props=None):
+    c.subscribe(TOPIC, qos=1)
+
+def on_message(c, userdata, msg):
+    d = json.loads(msg.payload)
+    print(d["id"], "level", d.get("level"), "fault", d.get("fault"), d.get("gps"))
+    # save to your database / call your API here
+
+def listen(host):
+    c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"vendor_yourname_{host.split('.')[1]}")
+    c.on_connect, c.on_message = on_connect, on_message
+    c.connect(host, 1883, keepalive=60)
+    c.loop_forever()
+
+for h in ["broker.hivemq.com", "broker.emqx.io", "test.mosquitto.org"]:
+    threading.Thread(target=listen, args=(h,), daemon=True).start()
+threading.Event().wait()</pre>
+    <pre data-l="node" hidden><button class="copy" type="button">Copy</button>// npm install mqtt
+const mqtt = require("mqtt");
+const TOPIC = "altro/watertanker/+/telemetry";
+
+for (const host of ["broker.hivemq.com", "broker.emqx.io", "test.mosquitto.org"]) {
+  const c = mqtt.connect(`mqtt://${host}:1883`, { clientId: `vendor_yourname_${host.split(".")[1]}` });
+  c.on("connect", () => c.subscribe(TOPIC, { qos: 1 }));
+  c.on("message", (topic, buf) => {
+    const d = JSON.parse(buf.toString());
+    console.log(d.id, "level", d.level, "fault", d.fault, d.gps);
+    // save to your database / call your API here
+  });
+}</pre>
+    <pre data-l="cli" hidden><button class="copy" type="button">Copy</button># Mosquitto clients: see readings as they come
+mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telemetry"</pre>
+  </div>
+</dialog>
+
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  const BROKERS = [
+    { name: 'HiveMQ', url: 'wss://broker.hivemq.com:8884/mqtt' },
+    { name: 'EMQX', url: 'wss://broker.emqx.io:8084/mqtt' },
+    { name: 'Mosquitto', url: 'wss://test.mosquitto.org:8081/mqtt' },
+  ];
+  const TOPIC = 'altro/watertanker/+/telemetry';
+  const STALE_MS = 3 * 60 * 1000;
+  const params = new URLSearchParams(location.search);
+  const tankers = new Map();   // imei -> {d, at, via}
+  let selected = params.get('id') || '';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = (v) => (typeof v === 'number' && isFinite(v) ? v : (typeof v === 'string' && v.trim() !== '' && isFinite(+v) ? +v : null));
+  if (selected) $('q').value = selected;
+
+  // ── Map ──
+  let map = null; const markers = new Map(); let fitted = false;
+  try {
+    map = L.map('map', { zoomControl: true }).setView([22.5, 79], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' }).addTo(map);
+  } catch (e) { $('map').innerHTML = '<div class="empty" style="height:100%">Map could not load. Readings still show on the left.</div>'; }
+
+  // ── Brokers ──
+  const pills = BROKERS.map((b) => { const s = document.createElement('span'); s.className = 'pill try'; s.textContent = b.name; $('brokers').appendChild(s); return s; });
+  if (window.mqtt) {
+    BROKERS.forEach((b, i) => {
+      const c = mqtt.connect(b.url, { clientId: 'wtm_web_' + Math.random().toString(16).slice(2, 10), reconnectPeriod: 5000, connectTimeout: 10000, clean: true });
+      c.on('connect', () => { pills[i].className = 'pill on'; c.subscribe(TOPIC, { qos: 1 }); });
+      c.on('reconnect', () => { pills[i].className = 'pill try'; });
+      c.on('offline', () => { pills[i].className = 'pill'; });
+      c.on('error', () => { pills[i].className = 'pill'; });
+      c.on('message', (topic, buf) => {
+        let d; try { d = JSON.parse(buf.toString()); } catch (e) { return; }
+        if (!d || typeof d !== 'object') return;
+        const imei = String(d.id || topic.split('/')[2] || '').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 32);
+        if (!imei) return;
+        tankers.set(imei, { d, at: Date.now(), via: b.name });
+        render();
+      });
+    });
+  } else {
+    $('empty').textContent = 'Live connection could not load. Check the internet and reload.';
+  }
+
+  function ago(ms) {
+    const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+    if (s < 5) return 'just now';
+    if (s < 60) return s + ' s ago';
+    if (s < 3600) return Math.floor(s / 60) + ' min ago';
+    return Math.floor(s / 3600) + ' h ago';
+  }
+
+  function render() {
+    const q = $('q').value.replace(/\D/g, '');
+    const rows = [...tankers.entries()].filter(([id]) => !q || id.includes(q)).sort((a, b) => b[1].at - a[1].at);
+    const list = $('list');
+    if (!rows.length) {
+      list.innerHTML = '<div class="empty">' + (tankers.size ? 'No tanker matches that IMEI yet.' : 'Listening for tankers… A tanker shows up here the next time it sends its reading.') + '</div>';
+    } else {
+      list.innerHTML = rows.map(([id, t]) => {
+        const d = t.d, g = d.gps || {};
+        const lvl = num(d.level), pct = lvl == null ? null : Math.max(0, Math.min(100, lvl));
+        const fault = num(d.fault);
+        const fix = num(g.fix) === 1 && num(g.lat) != null && num(g.lon) != null;
+        const chips = [];
+        chips.push(fault == null ? '' : fault === 0 ? '<span class="chip ok">No fault</span>' : '<span class="chip bad">Fault ' + esc(fault) + '</span>');
+        chips.push(fix ? '<span class="chip ok">GPS ' + num(g.lat).toFixed(5) + ', ' + num(g.lon).toFixed(5) + '</span>' : '<span class="chip warn">No GPS fix</span>');
+        if (num(g.spd) != null) chips.push('<span class="chip">Speed ' + esc(num(g.spd)) + '</span>');
+        if (num(g.sats) != null) chips.push('<span class="chip">' + esc(num(g.sats)) + ' sats</span>');
+        if (d.sensor != null) chips.push('<span class="chip">Sensor ' + esc(d.sensor) + '</span>');
+        if (d.mask != null) chips.push('<span class="chip">Mask ' + esc(d.mask) + '</span>');
+        const stale = Date.now() - t.at > STALE_MS;
+        return '<div class="card' + (stale ? ' stale' : '') + (id === selected ? ' sel' : '') + '" data-id="' + esc(id) + '">' +
+          '<div class="tank"><div class="w" style="height:' + (pct == null ? 0 : pct) + '%"></div><div class="p">' + (pct == null ? '–' : Math.round(lvl) + '%') + '</div></div>' +
+          '<div style="min-width:0"><div class="top"><span class="imei">' + esc(id) + '</span><span class="ago" data-at="' + t.at + '">' + ago(t.at) + ' · ' + esc(t.via) + '</span></div>' +
+          '<div style="margin-top:2px;color:#C9D4E2">Water level <b>' + (pct == null ? 'not sent' : Math.round(lvl) + '%') + '</b></div>' +
+          '<div class="chips">' + chips.join('') + '</div></div></div>';
+      }).join('');
+    }
+    if (!map) return;
+    const pts = [];
+    for (const [id, t] of tankers) {
+      const g = t.d.gps || {};
+      if (!(num(g.fix) === 1 && num(g.lat) != null && num(g.lon) != null)) continue;
+      const ll = [num(g.lat), num(g.lon)]; pts.push(ll);
+      const html = '<b style="font-family:Consolas,monospace">' + esc(id) + '</b><br>Level ' + (num(t.d.level) == null ? '–' : Math.round(num(t.d.level)) + '%') +
+        (num(t.d.fault) ? '<br><span style="color:#c0392b">Fault ' + esc(t.d.fault) + '</span>' : '') +
+        '<br><a href="https://www.google.com/maps?q=' + ll[0] + ',' + ll[1] + '" target="_blank" rel="noopener">Open in Google Maps ↗</a>';
+      if (markers.has(id)) markers.get(id).setLatLng(ll).setPopupContent(html);
+      else markers.set(id, L.marker(ll).addTo(map).bindPopup(html));
+    }
+    if (!fitted && pts.length) { fitted = true; map.setView(pts[0], 14); if (pts.length > 1) map.fitBounds(pts, { padding: [30, 30], maxZoom: 15 }); }
+  }
+
+  $('list').addEventListener('click', (e) => {
+    const card = e.target.closest('.card'); if (!card) return;
+    selected = card.dataset.id;
+    const m = markers.get(selected);
+    if (m && map) { map.setView(m.getLatLng(), 15); m.openPopup(); }
+    render();
+  });
+  $('q').addEventListener('input', render);
+  setInterval(() => { document.querySelectorAll('.ago[data-at]').forEach((el) => { el.textContent = ago(+el.dataset.at) + el.textContent.slice(el.textContent.indexOf(' · ')); }); }, 5000);
+  setInterval(render, 60000);
+
+  // ── API panel ──
+  const dlg = $('api');
+  $('apiBtn').addEventListener('click', () => { if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', ''); });
+  $('apiClose').addEventListener('click', () => { if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg && dlg.close) dlg.close(); });
+  $('langTabs').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    $('langTabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+    dlg.querySelectorAll('pre[data-l]').forEach((p) => { p.hidden = p.dataset.l !== b.dataset.l; });
+  });
+  dlg.addEventListener('click', (e) => {
+    const b = e.target.closest('.copy'); if (!b) return;
+    const text = b.parentElement.innerText.replace(/^Copy\s*/, '');
+    const done = () => { b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1500); };
+    if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => {});
+  });
+  if (location.hash === '#api') $('apiBtn').click();
+})();
+</script>
+</body>
+</html>
