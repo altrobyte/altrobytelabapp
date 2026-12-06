@@ -1259,6 +1259,16 @@
   else if (p === '/learn/assignments' || p === '/learn/projects') works(p.slice(7));
   else course();
   checkAdmin();
+  // A partner's invite (7 Dec 2026): the code from altrobytelab.com/r/<code>, once the learner is signed in, goes to the
+  // server against their own number. Tried once per number; the server decides whether it counts.
+  (function claimRef() {
+    var r = null; try { r = JSON.parse(store('altro_ref') || 'null'); } catch (e) {}
+    var t = token();
+    if (!t || !r || !r.code || Date.now() - r.at > 30 * 864e5 || store('altro_ref_sent') === t.slice(-12)) return;
+    fetch(API + '/referral/claim', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, hdr()),
+      body: JSON.stringify({ code: r.code, visit: r.visit || '' }) })
+      .then(function (x) { if (x.ok || x.status === 400 || x.status === 422) store('altro_ref_sent', t.slice(-12)); }).catch(function () {});
+  })();
   loadMeter();
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin) return;

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partner Program: Refer & Earn · Altrobyte Lab</title>
+<meta name="description" content="Join the Altrobyte Partner Program free. Refer learners to the live embedded systems and IoT program and earn when their fee is paid.">
+<link rel="icon" href="/favicon.png?v=2">
+<!-- The Partner Program (7 Dec 2026, founder's spec, Phase 1): join free signed in with WhatsApp, get a code and a link,
+     share it. The numbers come from the admin's settings (/partner/rules). Earnings and the full dashboard are Phase 2. -->
+<style>
+  :root { --ink:#0A1220; --panel:#13223A; --line:#22344F; --text:#E8EEF6; --soft:#9DB0C6; --orange:#FF6A1A; --orange2:#FF9A3D; --green:#25D366; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--ink); color: var(--text); font: 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; min-height: 100vh; }
+  a { color: inherit; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 24px 16px 56px; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; margin-bottom: 26px; }
+  .tag { font-weight: 700; font-size: 12px; letter-spacing: 3px; color: var(--orange2); }
+  h1 { font-size: 32px; line-height: 1.2; margin: 8px 0 10px; }
+  h2 { font-size: 20px; margin: 0 0 10px; }
+  .lead { color: var(--soft); font-size: 17px; }
+  .steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 22px 0; }
+  @media (max-width: 560px) { .steps { grid-template-columns: minmax(0, 1fr); } h1 { font-size: 27px; } }
+  .step { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px; }
+  .step b { display: block; font-size: 22px; color: #fff; }
+  .step span { color: var(--soft); font-size: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 22px; margin-top: 18px; }
+  label { display: block; font-size: 14px; color: var(--soft); margin: 12px 0 4px; }
+  input { width: 100%; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--ink); color: #fff; font: 16px Inter, system-ui, sans-serif; }
+  input:focus { outline: 2px solid var(--orange2); border-color: transparent; }
+  .check { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 14.5px; color: var(--soft); }
+  .check input { width: auto; margin-top: 4px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 22px; border-radius: 999px; font-weight: 700; font-size: 16px; border: 0; cursor: pointer; text-decoration: none; margin-top: 16px; background: linear-gradient(135deg, var(--orange), var(--orange2)); color: #fff; }
+  .btn.ghost { background: transparent; border: 1px solid rgba(255,255,255,.25); }
+  .btn.wa { background: var(--green); color: #06210F; }
+  .btn[disabled] { opacity: .6; cursor: wait; }
+  .err { color: #ffb4a2; font-size: 14.5px; margin-top: 10px; }
+  .code { font: 800 28px Consolas, monospace; letter-spacing: 1px; color: var(--orange2); overflow-wrap: anywhere; }
+  .linkbox { margin-top: 8px; padding: 11px 13px; border-radius: 12px; background: var(--ink); border: 1px solid var(--line); font: 14.5px Consolas, monospace; overflow-wrap: anywhere; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .muted { color: var(--soft); font-size: 14.5px; }
+  ul { padding-left: 20px; color: var(--soft); } li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="logo" href="/"><img src="/brand/altrobyte-mark-white.svg" alt="" style="height:30px"><img src="/brand/altrobyte-wordmark-white.svg" alt="Altrobyte" style="height:15px"></a>
+  <div class="tag">ALTROBYTE PARTNER PROGRAM</div>
+  <h1>Refer learners. Earn when they join.</h1>
+  <p class="lead">Anyone can join, free: students, alumni, working engineers, freelancers. Share your link; your friend gets <b data-k="learner_discount">₹1,000</b> off their first month, and you earn when their fee is paid.</p>
+  <div class="steps">
+    <div class="step"><b data-k="tier1_amount">₹3,000</b><span>for each learner who joins</span></div>
+    <div class="step"><b data-k="tier2_amount">₹5,000</b><span>each, after <span data-k="tier2_after" data-plain>5</span> in a quarter</span></div>
+    <div class="step"><b>Monthly</b><span>payout by UPI, from fees actually paid</span></div>
+  </div>
+  <div id="box" class="card"><p class="muted">Loading…</p></div>
+  <div class="card">
+    <h2>How it works</h2>
+    <ul>
+      <li>Your friend opens your link (or types your code) before their first payment.</li>
+      <li>The first code a learner uses stays with that learner for <span data-k="lock_days" data-plain>30</span> days.</li>
+      <li>Your reward is paid as the learner's fee comes in: all at once for a full upfront fee, or in equal parts with each paid month.</li>
+      <li>No reward for learners who were already talking to us before your link, or for yourself.</li>
+    </ul>
+    <p class="muted" style="margin-top:10px">Full rules: <a href="/partner/terms">Partner Program terms</a>.</p>
+  </div>
+</div>
+<script>
+(function () {
+  var API = 'https://edu.altrobytelab.com';
+  var box = document.getElementById('box');
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function rs(n) { return '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 }); }
+  function token() { try { var v = localStorage.getItem('flutter.student_token'); return v ? JSON.parse(v) || '' : ''; } catch (e) { return ''; } }
+  function call(method, path, body) {
+    var o = { method: method, headers: {} };
+    if (token()) o.headers.Authorization = 'Bearer ' + token();
+    if (body) { o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(body); }
+    return fetch(API + path, o).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok) {
+          var d = j && j.detail;
+          throw Object.assign(new Error(typeof d === 'string' ? d : (Array.isArray(d) ? 'Please check the details you entered.' : 'Something went wrong. Please try again.')), { status: r.status });
+        }
+        return j;
+      });
+    });
+  }
+  call('GET', '/partner/rules').then(function (r) {
+    document.querySelectorAll('[data-k]').forEach(function (el) {
+      var v = r[el.dataset.k]; if (v == null) return;
+      el.textContent = el.hasAttribute('data-plain') ? String(v) : rs(v);
+    });
+  }).catch(function () {});
+
+  function signedOut() {
+    box.innerHTML = '<h2>Join free</h2><p class="muted">Sign in with your WhatsApp number. Your code and link are ready in a minute.</p>' +
+      '<a class="btn" href="/signin?next=' + encodeURIComponent('/partner') + '">Sign in with WhatsApp</a>';
+  }
+  function form() {
+    box.innerHTML = '<h2>Join the Partner Program</h2><p class="muted">Your rewards are paid to this UPI ID.</p>' +
+      '<label for="name">Full name</label><input id="name" maxlength="80" autocomplete="name">' +
+      '<label for="email">Email</label><input id="email" type="email" maxlength="120" autocomplete="email">' +
+      '<label for="city">City</label><input id="city" maxlength="60" autocomplete="address-level2">' +
+      '<label for="upi">UPI ID</label><input id="upi" maxlength="120" placeholder="name@okhdfcbank" autocomplete="off">' +
+      '<label for="pan">PAN (optional now; needed once your yearly payout crosses the tax limit)</label><input id="pan" maxlength="10" placeholder="ABCDE1234F" style="text-transform:uppercase">' +
+      '<label class="check"><input type="checkbox" id="agree"> <span>I agree to the <a href="/partner/terms" target="_blank" rel="noopener">Partner Program terms</a>. I will not promise anyone a job or a salary.</span></label>' +
+      '<button class="btn" id="join" type="button">Get my code</button><div class="err" id="err"></div>';
+    document.getElementById('join').onclick = function () {
+      var b = this, e = document.getElementById('err');
+      var v = function (id) { return document.getElementById(id).value.trim(); };
+      e.textContent = '';
+      if (v('name').length < 2) { e.textContent = 'Enter your full name.'; return; }
+      if (!/^[A-Za-z0-9._-]{2,}@[A-Za-z]{2,}$/.test(v('upi'))) { e.textContent = 'Enter a UPI ID like name@okhdfcbank.'; return; }
+      if (!document.getElementById('agree').checked) { e.textContent = 'Please agree to the terms first.'; return; }
+      b.disabled = true; b.textContent = 'Making your code…';
+      call('POST', '/partner/join', { name: v('name'), email: v('email'), city: v('city'), upi_id: v('upi'), pan: v('pan').toUpperCase() })
+        .then(function (d) { mine(d.partner, 0); })
+        .catch(function (x) { b.disabled = false; b.textContent = 'Get my code'; e.textContent = x.message; });
+    };
+  }
+  function mine(p, leads) {
+    var msg = 'I learn embedded systems and IoT with Altrobyte Lab: live classes, real hardware projects. ' +
+      'Every note is free to start, and with my link you get ' + rs(p.learner_discount) + ' off your first month: ' + p.link;
+    box.innerHTML = '<h2>Your partner code</h2><div class="code">' + esc(p.code) + '</div>' +
+      '<div class="linkbox" id="link">' + esc(p.link) + '</div>' +
+      '<div class="row"><button class="btn" id="copy" type="button">Copy link</button>' +
+      '<a class="btn wa" href="https://wa.me/?text=' + encodeURIComponent(msg) + '" target="_blank" rel="noopener">Share on WhatsApp</a></div>' +
+      '<p class="muted" style="margin-top:16px">Learners from your link so far: <b>' + Number(leads || 0) + '</b>. Your earnings and each learner\'s progress will show here as their fees come in.</p>' +
+      (p.status !== 'active' ? '<p class="err">Your partner account is paused. Message us on WhatsApp to sort it out.</p>' : '') +
+      '<p class="muted" style="margin-top:10px">Share honestly: never promise a job, a salary or a placement.</p>';
+    document.getElementById('copy').onclick = function () {
+      var b = this;
+      var done = function () { b.textContent = 'Copied'; setTimeout(function () { b.textContent = 'Copy link'; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(p.link).then(done, function () {});
+    };
+  }
+  if (!token()) return signedOut();
+  call('GET', '/partner/me').then(function (d) { if (d.partner) mine(d.partner, d.leads); else form(); })
+    .catch(function (x) { if (x.status === 401) signedOut(); else box.innerHTML = '<p class="err">Could not load your partner account. Please refresh.</p>'; });
+})();
+</script>
+</body>
+</html>

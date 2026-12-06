@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Partner Program terms · Altrobyte Lab</title>
+<link rel="icon" href="/favicon.png?v=2">
+<!-- The Partner Program's rules in plain English (7 Dec 2026). The amounts are filled from the admin's settings
+     (/partner/rules); the text shows today's defaults until they load. -->
+<style>
+  :root { --ink:#13202C; --soft:#5B6876; --paper:#F7F4EE; --line:#E2DACB; --accent:#C2662D; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.7 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 18px 64px; }
+  h1 { font-size: 30px; line-height: 1.25; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 28px 0 6px; color: var(--accent); }
+  p, li { margin: 6px 0; }
+  .muted { color: var(--soft); font-size: 15px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <p class="muted"><a href="/partner">← Partner Program</a></p>
+  <h1>Altrobyte Partner Program: terms</h1>
+  <p class="muted">Altrobyte Lab, Indore. These terms apply to everyone who joins the Partner Program.</p>
+
+  <h2>1. Joining</h2>
+  <p>Anyone can join, free. You join with your WhatsApp number and give your name, email, city and UPI ID. PAN is optional when you join; we ask for it once your total payout in a financial year crosses the limit set by income-tax rules, and tax is deducted at source (TDS) as the law requires.</p>
+
+  <h2>2. Your code and link</h2>
+  <p>You get one personal code (like ALT-RAHUL7) and one link (altrobytelab.com/r/your-code). A learner is yours when they open your link or enter your code before their first payment.</p>
+
+  <h2>3. What you earn</h2>
+  <ul>
+    <li><b data-k="tier1_amount">₹3,000</b> for each learner you refer who joins the live program and pays.</li>
+    <li><b data-k="tier2_amount">₹5,000</b> for each learner after your first <span data-k="tier2_after" data-plain>5</span> in the same calendar quarter (from the next one on).</li>
+    <li>Corporate training referrals: a percentage of the amount actually collected, agreed and approved by us case by case.</li>
+  </ul>
+
+  <h2>4. When you are paid</h2>
+  <ul>
+    <li>We pay only from fees we have actually received, on a paid invoice.</li>
+    <li>If the learner pays the full fee upfront, your whole reward becomes payable once the refund window (<span data-k="refund_days" data-plain>7</span> days) has passed.</li>
+    <li>If the learner pays month by month, your reward is paid in <span data-k="monthly_parts" data-plain>3</span> equal parts, one for each paid month. If the learner stops paying, the rest of the reward stops too.</li>
+    <li>If a payment is refunded, the reward for it is taken back.</li>
+    <li>Payouts are made once a month by UPI, with TDS deducted where it applies.</li>
+  </ul>
+
+  <h2>5. What the learner gets</h2>
+  <p>A learner who comes through your link or code gets <b data-k="learner_discount">₹1,000</b> off their first payment (before GST). A learner gets one benefit only: either the referral discount or a group discount, never both. Friends joining together as a group get the group discount (<span data-k="group_discount_percent" data-plain>10</span>% each), and no partner reward is paid between them.</p>
+
+  <h2>6. Who counts as your referral</h2>
+  <ul>
+    <li>The first valid code a learner uses stays with that learner for <span data-k="lock_days" data-plain>30</span> days. If they join after that without a new code, no reward is paid.</li>
+    <li>No reward for a learner who was already in touch with us (any activity in the <span data-k="active_days" data-plain>30</span> days before your code).</li>
+    <li>You earn only on learners you refer directly. There are no earnings from anyone they refer.</li>
+    <li>A code can be added only before the learner's first payment.</li>
+    <li>You cannot refer yourself: the same phone number, email, UPI ID or payment account as yours is not a referral.</li>
+  </ul>
+
+  <h2>7. Sharing honestly</h2>
+  <ul>
+    <li>Never promise a job, a salary, a placement or a result. Describe the program as it is: live classes, real hardware projects, placement assistance.</li>
+    <li>Never claim to work for Altrobyte or any company you do not work for.</li>
+    <li>Send messages only to people who are happy to hear from you. No spam, no bulk messages to people who did not ask.</li>
+  </ul>
+
+  <h2>8. Our checks</h2>
+  <p>We check referrals for misuse (for example, many accounts from one device, or many leads who never attend a demo). While a check is open, payouts to that account are paused. We may suspend an account that breaks these terms.</p>
+
+  <h2>9. Changes</h2>
+  <p>We may update these terms. The current version is always on this page.</p>
+
+  <p class="muted" style="margin-top:28px">Questions: message us on WhatsApp or write to pawan@altrobytelab.com.</p>
+</main>
+<script>
+(function () {
+  function rs(n) { return '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 0 }); }
+  fetch('https://edu.altrobytelab.com/partner/rules').then(function (r) { return r.json(); }).then(function (r) {
+    document.querySelectorAll('[data-k]').forEach(function (el) {
+      var v = r[el.dataset.k]; if (v == null) return;
+      el.textContent = el.hasAttribute('data-plain') ? String(v) : rs(v);
+    });
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>

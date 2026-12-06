@@ -83,6 +83,11 @@
         "destination": "/pay/index.html"
       },
       {
+        "//": "A partner's referral link (7 Dec 2026, Partner Program): altrobytelab.com/r/<code> keeps the code for 30 days, then opens /learn.",
+        "source": "/r/**",
+        "destination": "/r/index.html"
+      },
+      {
         "source": "/learn/**",
         "destination": "/learn/index.html"
       },

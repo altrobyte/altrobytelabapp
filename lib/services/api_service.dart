@@ -1179,6 +1179,9 @@ class ApiService {
     return _parse(res);
   }
 
+  /// Partner Program admin (partners.py, 7 Dec 2026): GET/PUT/POST a path, the body as JSON, errors as exceptions.
+  static Future<dynamic> partnerCall(String method, String path, [Object? body]) => _crmCall(method, path, body);
+
   /// Per caller over the last [days]: calls, connected %, talk time, follow-ups done and missed, interest, conversions.
   static Future<Map<String, dynamic>> crmTeamStats(int days) async =>
       Map<String, dynamic>.from(await _crmCall('GET', '/crm/team-stats?days=$days'));
