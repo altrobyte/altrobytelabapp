@@ -51,6 +51,7 @@ import 'screens/jobs/job_updates_screen.dart' deferred as e8;
 import 'screens/jobs/job_detail_screen.dart' deferred as e9;
 import 'screens/jobs/job_updates_admin_screen.dart' deferred as d23;
 import 'screens/admin/partners_admin_screen.dart' deferred as d53;
+import 'screens/admin/interview_questions_admin_screen.dart' deferred as d54;
 import 'screens/events/events_screen.dart' deferred as e10;
 import 'screens/events/event_detail_screen.dart' deferred as e11;
 import 'screens/events/events_admin_screen.dart' deferred as d24;
@@ -200,7 +201,7 @@ class _AltrobyteLabAppState extends State<AltrobyteLabApp> {
           '/dashboard', '/students', '/batches', '/test-generator',
           '/training-modules', '/experiments', '/attendance', '/fees', '/analytics',
           '/broadcast', '/settings',
-          '/live-sessions-admin', '/events-admin', '/jobs-admin', '/partners-admin', '/enquiries-admin', '/pricing-admin',
+          '/live-sessions-admin', '/events-admin', '/jobs-admin', '/partners-admin', '/interview-admin', '/enquiries-admin', '/pricing-admin',
           '/platform-users', '/challenges-admin', '/home-strip-admin', '/activity-feed-admin',
           '/showcase-admin',
           '/kits-admin',
@@ -768,6 +769,13 @@ class _AltrobyteLabAppState extends State<AltrobyteLabApp> {
               GoRoute(
                 path: '/partners-admin',
                 builder: (_, __) => _Lazy(d53.loadLibrary, () => d53.PartnersAdminScreen()),
+              ),
+            ]),
+            // The voice mock interview's question bank (7 Dec 2026). Last, so no earlier branch index moves.
+            StatefulShellBranch(routes: [
+              GoRoute(
+                path: '/interview-admin',
+                builder: (_, __) => _Lazy(d54.loadLibrary, () => d54.InterviewQuestionsAdminScreen()),
               ),
             ]),
           ],

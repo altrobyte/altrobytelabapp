@@ -19,6 +19,11 @@
         "destination": "/class/index.html"
       },
       {
+        "//": "The free AI mock interview with Altron (7 Dec 2026): one page, also reachable without the trailing slash.",
+        "source": "/interview",
+        "destination": "/interview/index.html"
+      },
+      {
         "//": "The short link for ads and WhatsApp replies: the same admissions page, under a name that reads as a roadmap, not a sales page.",
         "source": "/roadmap",
         "destination": "/admissions/index.html"

@@ -143,6 +143,7 @@ class _Nav extends StatelessWidget {
       _NavItem(Icons.account_balance_wallet_rounded, l10n.navFeeManagement, '/fees'),
       _NavItem(Icons.receipt_long_rounded, 'Invoices', '/invoices'),
       _NavItem(Icons.handshake_outlined, 'Partners', '/partners-admin'),
+      _NavItem(Icons.record_voice_over_outlined, 'Mock interview', '/interview-admin'),
       _NavItem(Icons.assignment_turned_in_rounded, 'Enrolment forms', '/enrolment-forms'),
       _NavItem(Icons.bar_chart_rounded, l10n.navAnalytics, '/analytics'),
       if (auth.canBroadcast)
