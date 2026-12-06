@@ -102,9 +102,41 @@
     <button class="btn ghost" type="button" id="apiClose">Close</button>
   </div>
   <div class="db">
-    <p>Every tanker publishes its reading over MQTT. Subscribe from your server and you get each reading the moment the tanker sends it.</p>
+    <p>Two ways to get the data. <b>HTTP</b> is the simplest: call a URL, get JSON. <b>MQTT</b> is for a live stream, if your team already uses it.</p>
 
-    <h3>Connection</h3>
+    <h3>HTTP API (easiest)</h3>
+    <p>No login, no setup. Call these URLs from your server, Postman or a browser.</p>
+    <div class="scroll"><table>
+      <tr><th>Latest reading of one tanker</th><td><code>GET https://edu.altrobytelab.com/automation/tankers/&lt;IMEI&gt;</code></td></tr>
+      <tr><th>Every tanker</th><td><code>GET https://edu.altrobytelab.com/automation/tankers</code></td></tr>
+      <tr><th>History (up to 7 days)</th><td><code>GET https://edu.altrobytelab.com/automation/tankers/&lt;IMEI&gt;/history?hours=24</code></td></tr>
+    </table></div>
+    <pre><button class="copy" type="button">Copy</button>curl https://edu.altrobytelab.com/automation/tankers/862287076339191</pre>
+    <p>Answer (JSON):</p>
+    <pre><button class="copy" type="button">Copy</button>{
+  "imei": "862287076339191",
+  "online": true,
+  "seconds_since_reading": 12,
+  "level_percent": 50,
+  "fault": 0,
+  "sensor": 1,
+  "mask": 3,
+  "gps": { "fix": true, "lat": 26.9124, "lon": 75.7873, "speed": 0.0, "satellites": 8 },
+  "received_at": "2026-12-06T08:15:30+00:00",
+  "raw": { "id": "862287076339191", "sensor": 1, "level": 50, "mask": 3, "fault": 0, "gps": { "fix": 1, "lat": 26.9124, "lon": 75.7873, "spd": 0.0, "sats": 8 } }
+}</pre>
+    <div class="scroll"><table>
+      <tr><th>Field</th><th>Meaning</th></tr>
+      <tr><td><code>online</code></td><td><code>true</code> if the tanker sent a reading in the last 5 minutes</td></tr>
+      <tr><td><code>level_percent</code></td><td>Water level in percent; <code>null</code> when the tanker sent no level reading</td></tr>
+      <tr><td><code>fault</code></td><td><code>0</code> = no fault; any other number is a fault code</td></tr>
+      <tr><td><code>gps.lat</code>, <code>gps.lon</code></td><td>Location; <code>null</code> when the tanker has no GPS fix</td></tr>
+      <tr><td><code>received_at</code></td><td>When the reading arrived, in UTC</td></tr>
+      <tr><td><code>raw</code></td><td>The tanker's message exactly as it sent it</td></tr>
+    </table></div>
+    <p style="font-size:13px;color:var(--mute)">A tanker that has never sent a reading answers 404. Poll every 30–60 seconds. For every reading the moment it is sent, use MQTT below.</p>
+
+    <h3>MQTT connection (live stream)</h3>
     <div class="scroll"><table>
       <tr><th>Broker (in order)</th><td><code>broker.hivemq.com</code> → <code>broker.emqx.io</code> → <code>test.mosquitto.org</code><br>
         <span style="color:var(--mute);font-size:13px">A tanker uses the first one it can reach, so subscribe on all three.</span></td></tr>
@@ -117,7 +149,7 @@
       <tr><th>From a browser</th><td>WebSocket: <code>wss://broker.hivemq.com:8884/mqtt</code>, <code>wss://broker.emqx.io:8084/mqtt</code>, <code>wss://test.mosquitto.org:8081/mqtt</code></td></tr>
     </table></div>
 
-    <h3>Payload (JSON)</h3>
+    <h3>MQTT payload (JSON)</h3>
     <pre id="sample"><button class="copy" type="button">Copy</button>{
   "id": "862287076339191",
   "sensor": 1,
@@ -139,7 +171,7 @@
     </table></div>
     <p style="font-size:13px;color:var(--mute)">The sample location above is an example. New fields may be added later; ignore any you don't know.</p>
 
-    <h3>Code</h3>
+    <h3>MQTT code</h3>
     <div class="tabs" id="langTabs">
       <button type="button" class="on" data-l="py">Python</button>
       <button type="button" data-l="node">Node.js</button>
@@ -250,7 +282,7 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
     } else {
       list.innerHTML = rows.map(([id, t]) => {
         const d = t.d, g = d.gps || {};
-        const lvl = num(d.level), pct = lvl == null ? null : Math.max(0, Math.min(100, lvl));
+        const lv0 = num(d.level), lvl = lv0 == null || lv0 < 0 ? null : lv0, pct = lvl == null ? null : Math.min(100, lvl);
         const fault = num(d.fault);
         const fix = num(g.fix) === 1 && num(g.lat) != null && num(g.lon) != null;
         const chips = [];
@@ -264,7 +296,7 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
         return '<div class="card' + (stale ? ' stale' : '') + (id === selected ? ' sel' : '') + '" data-id="' + esc(id) + '">' +
           '<div class="tank"><div class="w" style="height:' + (pct == null ? 0 : pct) + '%"></div><div class="p">' + (pct == null ? '–' : Math.round(lvl) + '%') + '</div></div>' +
           '<div style="min-width:0"><div class="top"><span class="imei">' + esc(id) + '</span><span class="ago" data-at="' + t.at + '">' + ago(t.at) + ' · ' + esc(t.via) + '</span></div>' +
-          '<div style="margin-top:2px;color:#C9D4E2">Water level <b>' + (pct == null ? 'not sent' : Math.round(lvl) + '%') + '</b></div>' +
+          '<div style="margin-top:2px;color:#C9D4E2">Water level <b>' + (pct == null ? 'no reading' : Math.round(lvl) + '%') + '</b></div>' +
           '<div class="chips">' + chips.join('') + '</div></div></div>';
       }).join('');
     }
@@ -274,7 +306,7 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
       const g = t.d.gps || {};
       if (!(num(g.fix) === 1 && num(g.lat) != null && num(g.lon) != null)) continue;
       const ll = [num(g.lat), num(g.lon)]; pts.push(ll);
-      const html = '<b style="font-family:Consolas,monospace">' + esc(id) + '</b><br>Level ' + (num(t.d.level) == null ? '–' : Math.round(num(t.d.level)) + '%') +
+      const html = '<b style="font-family:Consolas,monospace">' + esc(id) + '</b><br>Level ' + (num(t.d.level) == null || num(t.d.level) < 0 ? 'no reading' : Math.round(num(t.d.level)) + '%') +
         (num(t.d.fault) ? '<br><span style="color:#c0392b">Fault ' + esc(t.d.fault) + '</span>' : '') +
         '<br><a href="https://www.google.com/maps?q=' + ll[0] + ',' + ll[1] + '" target="_blank" rel="noopener">Open in Google Maps ↗</a>';
       if (markers.has(id)) markers.get(id).setLatLng(ll).setPopupContent(html);
