@@ -385,7 +385,7 @@
     var transcript = lines.filter(function (l) { return l.text.trim(); }).map(function (l) { return { who: l.who, text: l.text.trim().slice(0, 4000) }; });
     endConn().then(function () {
       return call('POST', '/interview/voice/' + sess.session_id + '/finish', { transcript: transcript });
-    }).then(function (d) { report(d.report); })
+    }).then(function (d) { report(d.report, sess.session_id, true); })
       .catch(function () { $('report').innerHTML = '<div class="card"><h2>Your answers are saved</h2><p class="muted">The report could not be shown just now. Refresh this page in a minute, or message us on WhatsApp.</p></div>'; });
   }
   addEventListener('pagehide', function () {
@@ -397,12 +397,20 @@
   });
 
   // ── the report ──
-  function report(r) {
+  function regrade(id) {
+    $('report').innerHTML = '<div class="card"><h2>Preparing your report…</h2><p class="muted">Altron is reading your answers. This takes about half a minute.</p></div>';
+    call('POST', '/interview/voice/' + id + '/finish', { transcript: [] }).then(function (d) { report(d.report, id, true); })
+      .catch(function () { report({ retry: true, summary: 'The report could not be prepared just now. Please try again in a minute.' }, id, true); });
+  }
+  function report(r, sid, tried) {
+    if (r && !r.graded && r.retry && sid && !tried) return regrade(sid);
     $('intro').classList.add('hidden'); $('box').classList.add('hidden');
     $('report').classList.remove('hidden');
     if (!r || !r.graded) {
       $('report').innerHTML = '<div class="card"><h2>Your interview</h2><p>' + esc((r && r.summary) || 'This interview was not graded.') + '</p>' +
-        '<p style="margin-top:16px"><a class="btn wa" href="' + WA + '" target="_blank" rel="noopener">Message us on WhatsApp</a></p></div>';
+        '<p style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">' + (r && r.retry && sid ? '<button class="btn" id="again" type="button">Prepare my report</button>' : '') +
+        '<a class="btn wa" href="' + WA + '" target="_blank" rel="noopener">Message us on WhatsApp</a></p></div>';
+      if ($('again')) $('again').onclick = function () { regrade(sid); };
       return;
     }
     var names = r.score_names || {};
@@ -445,7 +453,7 @@
   var want = new URLSearchParams(location.search).get('report');
   if (!token()) return signedOut();
   if (want) {
-    call('GET', '/interview/voice/' + Number(want)).then(function (d) { report(d.report); })
+    call('GET', '/interview/voice/' + Number(want)).then(function (d) { report(d.report, Number(want)); })
       .catch(function () { $('box').innerHTML = '<p class="err">This report could not be opened.</p>'; });
     return;
   }
