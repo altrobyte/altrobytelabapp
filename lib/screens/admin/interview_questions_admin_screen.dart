@@ -308,7 +308,9 @@ class _State extends State<InterviewQuestionsAdminScreen> {
       for (final r in _runs)
         Card(
           child: ListTile(
-            title: Text('${_roles['${r['role']}'] ?? r['role']} · ${r['level']}'
+            onTap: () => _openRun(r['id'] as int),
+            title: Text('${(r['name'] ?? '').toString().isNotEmpty ? '${r['name']} · ' : ''}'
+                '${_roles['${r['role']}'] ?? r['role']} · ${r['level']}'
                 '${r['readiness'] == null ? ' · not graded' : ' · ${r['readiness']}% ready'}'),
             subtitle: Text('${r['phone'] ?? 'staff'} · ${r['free'] == true ? 'free' : 'learner'} · ${r['status']} · '
                 '${r['minutes_used'] ?? '-'} min · \$${r['cost_usd'] ?? '-'}'
@@ -317,6 +319,48 @@ class _State extends State<InterviewQuestionsAdminScreen> {
           ),
         ),
     ]);
+  }
+
+  // One interview: the report the candidate saw, what was said, and why grading failed if it did (7 Dec 2026, founder).
+  Future<void> _openRun(int id) async {
+    Map d;
+    try {
+      d = await ApiService.partnerCall('GET', '/admin/mock-interviews/$id');
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not open this interview. Try again.')));
+      return;
+    }
+    if (!mounted) return;
+    final rep = (d['report'] as Map?) ?? {};
+    final prof = (d['profile'] as Map?) ?? {};
+    final scores = (rep['scores'] as Map?) ?? {};
+    final names = (rep['score_names'] as Map?) ?? {};
+    final weak = (rep['weak_topics'] as List?) ?? [];
+    final talk = (d['transcript'] as List?) ?? [];
+    Widget h(String t) => Padding(padding: const EdgeInsets.only(top: 14, bottom: 4),
+        child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)));
+    showDialog(context: context, builder: (_) => AlertDialog(
+      title: Text('${prof['name'] ?? 'Candidate'} · ${d['readiness'] == null ? 'not graded' : '${d['readiness']}% ready'}'),
+      content: SizedBox(width: 640, child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        SelectableText('${d['phone'] ?? ''}'
+            '${prof['college'] != null ? ' · ${prof['college']}' : ''}'
+            '${prof['grad_year'] != null ? ' · graduating ${prof['grad_year']}' : ''}'
+            ' · ${_roles['${d['role']}'] ?? d['role']} · ${d['level']} · ${d['minutes_used'] ?? '-'} min'),
+        if ((rep['summary'] ?? '').toString().isNotEmpty) ...[h('Summary'), Text('${rep['summary']}')],
+        if (scores.isNotEmpty) ...[h('Scores'), for (final k in scores.keys) Text('${names[k] ?? k}: ${scores[k]}/10')],
+        if ((rep['strengths'] as List?)?.isNotEmpty == true) ...[h('What went well'), for (final x in rep['strengths']) Text('• $x')],
+        if (weak.isNotEmpty) ...[h('Weak topics'), for (final w in weak) Text('• ${w is Map ? (w['topic'] ?? '') : w}'
+            '${w is Map && (w['missing'] as List?)?.isNotEmpty == true ? ': missed ${(w['missing'] as List).join('; ')}' : ''}')],
+        if (rep['recommendation'] is Map) ...[h('Recommendation'), Text('${(rep['recommendation'] as Map)['why'] ?? ''}')],
+        if ((d['grade_error'] ?? '').toString().isNotEmpty) ...[h('Why it was not graded (team only)'),
+          SelectableText('${d['grade_error']}', style: const TextStyle(color: Colors.red, fontSize: 12))],
+        h('Transcript'),
+        if (talk.isEmpty) const Text('Nothing was recorded.'),
+        for (final t in talk) Padding(padding: const EdgeInsets.only(bottom: 4),
+            child: Text('${t is Map && t['who'] == 'me' ? 'Candidate' : 'Altron'}: ${t is Map ? t['text'] : t}')),
+      ]))),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+    ));
   }
 
   @override
