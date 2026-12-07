@@ -398,8 +398,11 @@
 
   // ── the report ──
   function regrade(id) {
+    // shown, not just written (7 Dec 2026: the box stayed hidden and the page sat on "Loading…")
+    $('intro').classList.add('hidden'); $('box').classList.add('hidden'); $('report').classList.remove('hidden');
     $('report').innerHTML = '<div class="card"><h2>Preparing your report…</h2><p class="muted">Altron is reading your answers. This takes about half a minute.</p></div>';
-    call('POST', '/interview/voice/' + id + '/finish', { transcript: [] }).then(function (d) { report(d.report, id, true); })
+    var slow = new Promise(function (_, no) { setTimeout(function () { no(new Error('slow')); }, 120000); });
+    Promise.race([call('POST', '/interview/voice/' + id + '/finish', { transcript: [] }), slow]).then(function (d) { report(d.report, id, true); })
       .catch(function () { report({ retry: true, summary: 'The report could not be prepared just now. Please try again in a minute.' }, id, true); });
   }
   function report(r, sid, tried) {
