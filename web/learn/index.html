@@ -26,6 +26,20 @@
   .btn-main { background: var(--orange); color: #fff; }
   .btn-ghost { border: 1px solid var(--line); background: transparent; }
   .btn-sm { padding: 7px 12px; font-size: 13px; }
+  /* The section quiz, right on the page (7 Dec 2026, founder: the tests felt like an exam) */
+  .qz { display: flex; flex-direction: column; gap: 14px; max-width: 760px; }
+  .qz .q { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
+  .qz .qn { font-size: 12px; color: var(--soft); font-weight: 600; letter-spacing: .04em; }
+  .qz .qt { margin: 6px 0 12px; font-weight: 600; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .qz .op { display: block; width: 100%; text-align: left; margin-top: 8px; padding: 11px 14px; border-radius: 10px; border: 1px solid var(--line);
+            background: var(--ink2); color: var(--text); font: inherit; cursor: pointer; line-height: 1.45; overflow-wrap: anywhere; }
+  .qz .op:hover:not(:disabled) { border-color: var(--orange); }
+  .qz .op:disabled { cursor: default; }
+  .qz .op.ok { border-color: #22C55E; background: rgba(34,197,94,.14); }
+  .qz .op.no { border-color: #EF4444; background: rgba(239,68,68,.14); }
+  .qz .why { margin-top: 10px; font-size: 14px; color: var(--soft); line-height: 1.5; }
+  .qz .why b { color: var(--text); }
+  .qz .end { background: var(--panel2); border: 1px solid var(--line); border-radius: 14px; padding: 16px; }
   /* Altron meter (10 Nov 2026): the learner's minutes, why to upgrade, and the buttons, on every page */
   .meter { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: 600 12.5px Inter, sans-serif; cursor: pointer; white-space: nowrap; }
   .meter.low { border-color: var(--orange); color: #FFB37A; background: #2A1708; }
@@ -856,11 +870,75 @@
     for (var i = 0; i < its.length; i++) if (String(its[i].id) === String(cid)) return [its[i - 1] || null, its[i + 1] || null];
     return [null, null];
   }
+  // The section quiz on the page: one tap shows right or wrong and why; the score is saved at the end when signed in.
+  function quiz(it) {
+    var box = document.getElementById('qz'); if (!box) return;
+    var fallback = function () { box.innerHTML = '<a class="btn btn-main" href="/test/' + it.test_id + '">Open the quiz</a>'; };
+    fetch(API + '/tests/' + it.test_id).then(function (r) { if (!r.ok) throw r; return r.json(); }).then(function (t) {
+      var qs = t.questions_json; if (typeof qs === 'string') { try { qs = JSON.parse(qs); } catch (e) { qs = null; } }
+      if (!qs || !qs.length) return fallback();
+      var pass = COURSE_PAGE[it.module.id] ? 70 : 60, answers = {}, right = 0;
+      var draw = function () {
+        answers = {}; right = 0;
+        box.innerHTML = qs.map(function (q, i) {
+          var opts = q.options || {};
+          return '<div class="q" data-i="' + i + '"><div class="qn">QUESTION ' + (i + 1) + ' OF ' + qs.length + '</div><div class="qt">' + esc(q.question || '') + '</div>' +
+            Object.keys(opts).map(function (k) { return '<button class="op" type="button" data-k="' + esc(k) + '"><b>' + esc(k) + '.</b> ' + esc(opts[k]) + '</button>'; }).join('') +
+            '<div class="why" hidden></div></div>';
+        }).join('') + '<div class="end" id="qzend" hidden></div>';
+        Array.prototype.forEach.call(box.querySelectorAll('.q'), function (card) {
+          var i = Number(card.getAttribute('data-i')), q = qs[i];
+          Array.prototype.forEach.call(card.querySelectorAll('.op'), function (b) {
+            b.onclick = function () {
+              if (answers[i] != null) return;
+              var k = b.getAttribute('data-k'), ok = k === String(q.correct);
+              answers[i] = k; if (ok) right++;
+              Array.prototype.forEach.call(card.querySelectorAll('.op'), function (o) {
+                o.disabled = true;
+                if (o.getAttribute('data-k') === String(q.correct)) o.classList.add('ok');
+              });
+              if (!ok) b.classList.add('no');
+              var w = card.querySelector('.why'); w.hidden = false;
+              w.innerHTML = (ok ? '<b>✓ Right.</b> ' : '<b>✗ Not quite.</b> The answer is ' + esc(String(q.correct)) + '. ') + esc(q.explanation || '');
+              if (Object.keys(answers).length === qs.length) finish();
+            };
+          });
+        });
+      };
+      var finish = function () {
+        var pct = Math.round(right / qs.length * 100), end = document.getElementById('qzend'); end.hidden = false;
+        var head = '<b style="font-size:18px">You got ' + right + ' of ' + qs.length + ' (' + pct + '%)</b><p class="muted" style="margin:6px 0 12px">' +
+          (pct >= pass ? 'Well done, you passed ✓' : pass + '% passes. Read the notes once more and try again.') + '</p>';
+        var again = '<button class="btn btn-ghost btn-sm" id="qzagain" type="button">Try again</button>';
+        var paint = function (note) {
+          end.innerHTML = head + (note ? '<p style="margin:0 0 12px">' + note + '</p>' : '') + again;
+          document.getElementById('qzagain').onclick = function () { draw(); box.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+        };
+        if (!token()) return paint('<a href="#" id="qzsign" style="color:#FF9A3D">Sign in</a> to save your score and track your progress.'), (document.getElementById('qzsign').onclick = function (e) { e.preventDefault(); signIn(); });
+        paint('<span class="muted">Saving your score…</span>');
+        var body = {}; Object.keys(answers).forEach(function (k) { body[k] = answers[k]; });
+        getJSON('/tests/' + it.test_id + '/attempt', { method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, hdr()), body: JSON.stringify({ answers: body }) })
+          .then(function (res) {
+            var c = myChecks() || { tests: {}, pass: pass }; c.tests = c.tests || {};
+            c.tests[it.id] = Math.max(c.tests[it.id] || 0, Math.round(res.percentage || pct)); checks = c;
+            try { store('altro_checks_' + token().slice(-10), JSON.stringify(c)); } catch (e) {}
+            paint('Score saved ✓' + (res.cert_no ? ' · Your certificate: <b>' + esc(res.cert_no) + '</b> · <a href="/verify?c=' + encodeURIComponent(res.cert_no) + '" style="color:#FF9A3D">check it</a>' : ''));
+            myScore(it); navButtons(it);
+            var sd = document.querySelector('.side'); if (sd) { sd.innerHTML = outline(String(it.id)); bindOutline(); }
+          })
+          .catch(function (e) {
+            if (e && e.status === 401) return paint('<a href="#" id="qzsign" style="color:#FF9A3D">Sign in again</a> to save your score.'), (document.getElementById('qzsign').onclick = function (ev) { ev.preventDefault(); signIn(); });
+            paint('<span class="muted">Your score could not be saved just now. Try again in a minute.</span>');
+          });
+      };
+      draw();
+    }).catch(fallback);
+  }
   function myScore(it) {
     var el = document.getElementById('mypct'), c = myChecks(); if (!el || !c || !c.tests || c.tests[it.id] == null) return;
     var cp = COURSE_PAGE[it.module.id], cert = cp && c.certificates && c.certificates[cp.cert];
     if (cp) {   // the course's certificate: 70 %
-      el.innerHTML = 'Your best score: ' + c.tests[it.id] + '%' + (cert ? ' · passed ✓<br>Your certificate: <b>' + esc(cert) + '</b> · <a href="/verify?c=' + encodeURIComponent(cert) + '" style="color:var(--orange2)">check it</a>' : ' · 70% passes, try again');
+      el.innerHTML = 'Your best score: ' + c.tests[it.id] + '%' + (cert ? ' · passed ✓<br>Your certificate: <b>' + esc(cert) + '</b> · <a href="/verify?c=' + encodeURIComponent(cert) + '" style="color:#FF9A3D">check it</a>' : ' · 70% passes, try again');
       return;
     }
     el.textContent = 'Your best score: ' + c.tests[it.id] + '%' + (c.tests[it.id] >= c.pass ? ' · passed ✓' : ' · try again');
@@ -918,8 +996,8 @@
       if (/<(pre|code|div|p|span)\b/i.test(txt)) { var d = document.createElement('div'); d.innerHTML = txt; txt = d.textContent; }
       body = '<div class="body"><div class="pad"><div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="btn btn-ghost btn-sm" id="copy">Copy code</button></div><pre class="code">' + esc(txt) + '</pre></div></div>';
     } else if (it.type === 'test') {
-      body = '<div class="body"><div class="pad"><h1>📝 ' + esc(it.title) + '</h1><p class="muted" style="margin:8px 0 16px">' + (COURSE_PAGE[it.module.id] ? 'Check what you learnt. 70% passes and gives your certificate, and you can try again.' : 'Check what you learnt in this section. Your score is saved: 60% passes, and you can try again. After the test, solve the section\'s industrial challenge.') + '</p><p id="mypct" style="margin:0 0 14px;font-weight:600"></p>' +
-        (it.test_id ? '<a class="btn btn-main" href="/test/' + it.test_id + '">Start the test</a>' : '<p class="muted">This test is being prepared.</p>') + '</div></div>';
+      body = '<div class="body"><div class="pad"><h1>🧩 Quick quiz: ' + esc(it.title.replace(/^(test|quiz)\s*:\s*/i, '')) + '</h1><p class="muted" style="margin:8px 0 16px">' + (COURSE_PAGE[it.module.id] ? 'Tap an answer to see if it is right. No timer. Get 70% to earn your certificate; you can try as often as you like.' : 'Tap an answer to see if it is right. No timer, try as often as you like.') + '</p><p id="mypct" style="margin:0 0 14px;font-weight:600"></p>' +
+        (it.test_id ? '<div class="qz" id="qz"><p class="muted">Loading the questions…</p></div>' : '<p class="muted">This quiz is being prepared.</p>') + '</div></div>';
     } else {
       var link = it.resource_url || '';
       body = '<div class="body"><div class="pad"><h1>' + (ICON[it.type] || '📎') + ' ' + esc(it.title) + '</h1>' +
@@ -929,6 +1007,7 @@
         (it.type === 'github' ? '<div class="row" style="margin-top:10px"><button class="btn btn-ghost" id="dlzip">⬇ Download project (ZIP)</button></div><p class="muted" id="dlmsg" style="font-size:13px;margin-top:6px"></p>' : '') + '</div></div>';
     }
     main.innerHTML = '<div class="lv">' + top + body + '</div>';
+    if (it.type === 'test' && it.test_id) quiz(it);
     var sh = document.getElementById('share'); if (sh) sh.onclick = function () { shareLesson(it.title, sh); };
     var dz = document.getElementById('dlzip');
     if (dz) dz.onclick = function () {
