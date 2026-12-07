@@ -19,6 +19,11 @@
         "destination": "/class/index.html"
       },
       {
+        "//": "Book a live demo yourself, Mon-Fri 11 AM-7 PM (7 Dec 2026).",
+        "source": "/book-demo",
+        "destination": "/book-demo/index.html"
+      },
+      {
         "//": "The free AI mock interview with Altron (7 Dec 2026): one page, also reachable without the trailing slash.",
         "source": "/interview",
         "destination": "/interview/index.html"

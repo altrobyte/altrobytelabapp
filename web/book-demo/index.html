@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Book your free live demo · Altrobyte Lab</title>
+<meta name="description" content="Pick a time for a free live demo of the Embedded IoT Product Development program, Monday to Friday, 11 AM to 7 PM.">
+<meta name="theme-color" content="#0A1220">
+<link rel="icon" href="/favicon.png?v=2">
+<!-- Book a live demo yourself (7 Dec 2026, founder: Mon-Fri, 11 AM to 7 PM, the lead books the appointment).
+     Slots come from /booking/slots?kind=demo, the same calendar as the team's calls; /booking with kind=demo takes one. -->
+<style>
+  :root { --ink:#0A1220; --panel:#13223A; --line:#22344F; --text:#E8EEF6; --soft:#9DB0C6; --orange:#FF6A1A; --orange2:#FF9A3D; --green:#25D366; }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--ink); color: var(--text); font: 16px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; min-height: 100vh; }
+  a { color: var(--orange2); }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 22px max(16px, env(safe-area-inset-left)) 60px; }
+  .logo { display: flex; align-items: center; gap: 10px; text-decoration: none; margin-bottom: 22px; }
+  .tag { font-weight: 700; font-size: 12px; letter-spacing: 3px; color: var(--orange2); }
+  h1 { font-size: 30px; line-height: 1.2; margin: 8px 0 10px; text-wrap: balance; }
+  h2 { font-size: 18px; margin: 0 0 10px; }
+  .lead { color: var(--soft); font-size: 17px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 20px; padding: 20px; margin-top: 16px; }
+  .muted { color: var(--soft); font-size: 14.5px; }
+  label.f { display: block; font-size: 13px; font-weight: 600; color: var(--soft); margin: 14px 0 6px; }
+  input { width: 100%; padding: 12px 13px; border-radius: 12px; border: 1px solid var(--line); background: var(--ink); color: #fff; font: 16px Inter, system-ui, sans-serif; }
+  .grid2 { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 0 12px; }
+  .days { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+  .day { flex: none; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--ink); color: var(--text); font: 600 14px Inter, system-ui, sans-serif; cursor: pointer; text-align: center; }
+  .day small { display: block; font-weight: 500; color: var(--soft); font-size: 12px; }
+  .day.on { background: var(--orange); border-color: var(--orange); color: #fff; } .day.on small { color: #fff; }
+  .slots { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 8px; margin-top: 12px; }
+  .slot { padding: 11px 6px; border-radius: 12px; border: 1px solid var(--line); background: var(--ink); color: var(--text); font: 600 14.5px Inter, system-ui, sans-serif; cursor: pointer; }
+  .slot.on { background: var(--orange); border-color: var(--orange); color: #fff; }
+  @media (max-width: 560px) { .grid2 { grid-template-columns: minmax(0,1fr); } .slots { grid-template-columns: repeat(3, minmax(0,1fr)); } h1 { font-size: 26px; } }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 24px; border-radius: 999px; font: 700 16px Inter, system-ui, sans-serif; border: 0; cursor: pointer; text-decoration: none; background: var(--orange); color: #fff; }
+  .btn.ghost { background: transparent; border: 1px solid rgba(255,255,255,.25); }
+  .btn[disabled] { opacity: .6; cursor: wait; }
+  .err { color: #ffb4a2; font-size: 14.5px; margin-top: 10px; }
+  .pts { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-top: 16px; }
+  @media (max-width: 560px) { .pts { grid-template-columns: minmax(0,1fr); } }
+  .pt { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; font-size: 14px; color: var(--soft); }
+  .pt b { display: block; color: #fff; font-size: 15px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="logo" href="/"><img src="/brand/altrobyte-mark-white.svg" alt="" style="height:30px"><img src="/brand/altrobyte-wordmark-white.svg" alt="Altrobyte" style="height:15px"></a>
+
+  <section id="form">
+    <div class="tag">FREE LIVE DEMO</div>
+    <h1>Book your live demo at a time that suits you.</h1>
+    <p class="lead">See how you build real embedded and IoT products in our program, live with our engineer on Google Meet. Ask anything about the roadmap, the plans and the fees.</p>
+    <div class="pts">
+      <div class="pt"><b>Monday to Friday</b>11 AM to 7 PM</div>
+      <div class="pt"><b>About 1 hour</b>live on Google Meet</div>
+      <div class="pt"><b>Free</b>confirmation on WhatsApp</div>
+    </div>
+
+    <div class="card">
+      <h2>1. Pick a day and time</h2>
+      <div class="days" id="days"><p class="muted">Loading the free times…</p></div>
+      <div class="slots" id="slots"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Your details</h2>
+      <div class="grid2">
+        <div><label class="f" for="name">Your name</label><input id="name" autocomplete="name" placeholder="Full name"></div>
+        <div><label class="f" for="phone">WhatsApp number</label><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="10-digit mobile number"></div>
+      </div>
+      <p class="err hidden" id="err"></p>
+      <p style="margin-top:18px"><button class="btn" id="go" type="button">Book my demo</button></p>
+    </div>
+  </section>
+
+  <section id="done" class="hidden">
+    <div class="tag">BOOKED</div>
+    <h1>Your live demo is booked.</h1>
+    <div class="card">
+      <p style="font-size:20px;font-weight:700" id="when"></p>
+      <p class="muted" style="margin-top:6px" id="msg"></p>
+      <p style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn" id="gcal" target="_blank" rel="noopener">Add to Google Calendar</a>
+        <a class="btn ghost" href="/learn">Explore the free notes</a>
+      </p>
+    </div>
+  </section>
+</div>
+<script>
+(function () {
+  var API = 'https://edu.altrobytelab.com';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  var q = new URLSearchParams(location.search);
+  if (q.get('name')) $('name').value = q.get('name');
+  if (q.get('phone')) $('phone').value = q.get('phone');
+  var days = [], day = null, slot = null;
+
+  function paintSlots() {
+    var d = days.filter(function (x) { return x.date === day; })[0];
+    $('slots').innerHTML = d ? d.slots.map(function (s) {
+      return '<button class="slot' + (s.start_utc === slot ? ' on' : '') + '" type="button" data-s="' + esc(s.start_utc) + '">' + esc(s.label) + '</button>';
+    }).join('') : '';
+    Array.prototype.forEach.call(document.querySelectorAll('.slot'), function (b) {
+      b.onclick = function () { slot = b.getAttribute('data-s'); paintSlots(); };
+    });
+  }
+  function paintDays() {
+    if (!days.length) { $('days').innerHTML = '<p class="muted">No free times in the next few days. Message us on WhatsApp and we will find one.</p>'; $('slots').innerHTML = ''; return; }
+    $('days').innerHTML = days.map(function (d) {
+      var p = d.label.split(', ');
+      return '<button class="day' + (d.date === day ? ' on' : '') + '" type="button" data-d="' + esc(d.date) + '">' + esc(p[0]) + '<small>' + esc(p[1] || '') + '</small></button>';
+    }).join('');
+    Array.prototype.forEach.call(document.querySelectorAll('.day'), function (b) {
+      b.onclick = function () { day = b.getAttribute('data-d'); slot = null; paintDays(); };
+    });
+    paintSlots();
+  }
+  function load() {
+    return fetch(API + '/booking/slots?kind=demo').then(function (r) { return r.json(); }).then(function (j) {
+      days = (j && j.days) || [];
+      if (!days.some(function (d) { return d.date === day; })) day = days.length ? days[0].date : null;
+      if (slot && !days.some(function (d) { return d.slots.some(function (s) { return s.start_utc === slot; }); })) slot = null;
+      paintDays();
+    }).catch(function () { $('days').innerHTML = '<p class="err">Could not load the free times. Please refresh the page.</p>'; });
+  }
+  function fail(t) { $('err').textContent = t; $('err').classList.remove('hidden'); }
+
+  $('go').onclick = function () {
+    $('err').classList.add('hidden');
+    var name = $('name').value.trim(), phone = $('phone').value.replace(/\D/g, '');
+    if (!slot) return fail('Pick a day and a time first.');
+    if (!name) return fail('Please enter your name.');
+    if (phone.length < 10) return fail('Please enter your 10-digit WhatsApp number.');
+    $('go').disabled = true; $('go').textContent = 'Booking…';
+    fetch(API + '/booking', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name, phone: phone, slot_utc: slot, kind: 'demo', source: 'demo' }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw Object.assign(new Error(j.detail || ''), { status: r.status }); return j; }); })
+      .then(function (b) {
+        $('form').classList.add('hidden'); $('done').classList.remove('hidden');
+        $('when').textContent = b.when;
+        $('msg').textContent = b.messaged ? 'We have sent the confirmation to your WhatsApp. The joining link comes there before the demo.'
+          : 'Our team will confirm on WhatsApp and send you the joining link before the demo.';
+        $('gcal').href = b.google_calendar_url;
+        scrollTo(0, 0);
+      })
+      .catch(function (e) {
+        $('go').disabled = false; $('go').textContent = 'Book my demo';
+        if (e.status === 409) { fail('That time was just taken. Please pick another one.'); slot = null; load(); return; }
+        if (e.status === 400 && /^(Enter|Tell|Pick|That)/.test(e.message)) return fail(e.message);
+        fail('Could not book just now. Please try again in a minute.');
+      });
+  };
+  load();
+})();
+</script>
+</body>
+</html>
