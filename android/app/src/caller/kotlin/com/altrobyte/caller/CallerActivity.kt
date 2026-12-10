@@ -16,6 +16,7 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import org.json.JSONObject
+import com.altrobyte.altron.AltronStarter
 
 /** The Flutter screen, plus the one channel (altrobyte.caller/native) the Dart side uses for everything that needs the
  *  phone: see lib/caller/caller_native.dart. */
@@ -36,6 +37,24 @@ class CallerActivity : FlutterActivity() {
         channel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "altrobyte.caller/native").also {
             it.setMethodCallHandler(::onCall)
         }
+        // Altron in the same app (10 Dec 2026): the Altron tab hands over the key; "stop" turns listening off.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "altron/native").setMethodCallHandler { call, result ->
+            when (call.method) {
+                "start" -> {
+                    altronKey = call.argument<String>("key") ?: ""
+                    altronApi = call.argument<String>("api") ?: ""
+                    AltronStarter.askOnce(this)
+                    if (Settings.canDrawOverlays(this)) { AltronStarter.go(this, altronKey, altronApi); result.success("started") }
+                    else {
+                        waitingForOverlay = true
+                        startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+                        result.success("needs_overlay")
+                    }
+                }
+                "stop" -> { AltronStarter.stop(this); result.success(true) }
+                else -> result.notImplemented()
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,8 +73,13 @@ class CallerActivity : FlutterActivity() {
     /** On screen right now: a call that ends opens the log sheet here, so no card is needed over it. */
     @Volatile var onScreen = false
 
+    private var waitingForOverlay = false
+    private var altronKey = ""
+    private var altronApi = ""
+
     override fun onResume() {
         super.onResume()
+        if (waitingForOverlay && Settings.canDrawOverlays(this)) { waitingForOverlay = false; AltronStarter.go(this, altronKey, altronApi) }
         onScreen = true
     }
 

@@ -75,6 +75,16 @@ android {
         }
     }
 
+    // 10 Dec 2026, founder: one app. The caller app carries Altron too (wake word, orb, live voice): it builds the
+    // altron code and the offline model along with its own.
+    sourceSets {
+        getByName("caller") {
+            java.srcDir("src/altron/kotlin")
+            assets.srcDir("src/altron/assets")
+            res.srcDir("src/altron/res")
+        }
+    }
+
     // lintVitalAnalyzeRelease crashes inside lint itself on AGP 9.3.1 (NoSuchMethodError in JavaDocParser), not on
     // our code. Skip it on release builds; turn back on after the next AGP update.
     lint {
@@ -103,4 +113,6 @@ dependencies {
     // Altron listens for its name offline (WakeService): Vosk, only in the altron app.
     "altronImplementation"("net.java.dev.jna:jna:5.13.0@aar")
     "altronImplementation"("com.alphacephei:vosk-android:0.3.47@aar")
+    "callerImplementation"("net.java.dev.jna:jna:5.13.0@aar")
+    "callerImplementation"("com.alphacephei:vosk-android:0.3.47@aar")
 }

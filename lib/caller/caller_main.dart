@@ -16,6 +16,7 @@ import 'package:uuid/uuid.dart';
 import '../constants/app_colors.dart';
 import 'caller_api.dart';
 import 'caller_controller.dart';
+import 'altron_tab.dart';
 import 'calls_screen.dart';
 import 'demo_client.dart';
 import 'leads_screen.dart';
@@ -63,7 +64,7 @@ class _CallerAppState extends State<CallerApp> {
   Widget build(BuildContext context) {
     final c = context.watch<CallerController>();
     return MaterialApp(
-      title: 'Altrobyte Caller',
+      title: 'Altron',
       navigatorKey: callerNavKey,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -159,7 +160,7 @@ class _CallerHomeState extends State<CallerHome> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final c = context.watch<CallerController>();
     final lead = c.me?.teamLead ?? false;
-    final tabs = [('Today', Icons.today), ('Leads', Icons.people), ('Calls', Icons.history), if (lead) ('WhatsApp', Icons.chat), if (lead) ('Team', Icons.leaderboard)];
+    final tabs = [('Altron', Icons.graphic_eq), ('Today', Icons.today), ('Leads', Icons.people), ('Calls', Icons.history), if (lead) ('WhatsApp', Icons.chat), if (lead) ('Team', Icons.leaderboard)];
     final tab = _tab.clamp(0, tabs.length - 1);
     return Scaffold(
       appBar: AppBar(
@@ -192,6 +193,7 @@ class _CallerHomeState extends State<CallerHome> with WidgetsBindingObserver {
         ],
       ),
       body: switch (tabs[tab].$1) {
+        'Altron' => const AltronTab(),
         'Calls' => const CallsScreen(),
         'Leads' => const LeadsScreen(),
         'Team' => const TeamScreen(),

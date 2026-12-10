@@ -60,9 +60,12 @@ class WakeService : Service(), RecognitionListener {
         const val ACTION_CALLS = "com.altrobyte.altron.CALLS"
         private const val CHANNEL = "altron_listening"
         private const val NOTE_ID = 7
-        private const val GRAMMAR = "[\"jarvis\", \"service\", \"travis\", \"nervous\", \"harvest\", \"serve\", " +
-            "\"office\", \"purpose\", \"[unk]\"]"
-        private const val MIN_CONF = 0.8
+        // 10 Dec 2026: renamed Altron. "altron" is not in the model's words, so it is heard as "all tron" / "al tron";
+        // look-alikes (electron, patron, control, metro, petrol, throne, turn, train, ultra, alter) catch the near sounds,
+        // and both words need 0.88 so talk in the room does not wake it.
+        private const val GRAMMAR = "[\"all tron\", \"al tron\", \"electron\", \"patron\", \"control\", \"metro\", " +
+            "\"petrol\", \"throne\", \"turn\", \"train\", \"ultra\", \"alter\", \"all\", \"[unk]\"]"
+        private const val MIN_CONF = 0.88
         private const val PAGE = "https://altrobytelab.com/live/v2/index.html?founder=1&lang=hi&compact=1&autostart=1"
         @Volatile var running = false
     }
@@ -156,9 +159,10 @@ class WakeService : Service(), RecognitionListener {
 
     private fun heard(json: String?) {
         val words = try { JSONObject(json ?: "{}").optJSONArray("result") } catch (e: Exception) { null } ?: return
-        for (i in 0 until words.length()) {
-            val w = words.getJSONObject(i)
-            if (w.optString("word") == "jarvis" && w.optDouble("conf") >= MIN_CONF) {
+        for (i in 1 until words.length()) {
+            val a = words.getJSONObject(i - 1); val w = words.getJSONObject(i)
+            if (a.optString("word") in setOf("all", "al") && w.optString("word") == "tron" &&
+                a.optDouble("conf") >= MIN_CONF && w.optDouble("conf") >= MIN_CONF) {
                 main.post { talk() }
                 return
             }
@@ -499,7 +503,7 @@ class WakeService : Service(), RecognitionListener {
     private fun goForeground() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) {
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Jarvis listening", NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Altron listening", NotificationManager.IMPORTANCE_LOW))
         }
         val talkNow = PendingIntent.getService(this, 0, Intent(this, WakeService::class.java).setAction(ACTION_TALK),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -508,8 +512,8 @@ class WakeService : Service(), RecognitionListener {
         val calls = PendingIntent.getService(this, 2, Intent(this, WakeService::class.java).setAction(ACTION_CALLS),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(this, CHANNEL) else @Suppress("DEPRECATION") Notification.Builder(this)
-        val note = b.setContentTitle("Jarvis is listening")
-            .setContentText("Say \"Jarvis\". Stop turns it off completely.")
+        val note = b.setContentTitle("Altron is listening")
+            .setContentText("Say \"Altron\". Stop turns it off completely.")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setOngoing(true)
             .setContentIntent(talkNow)

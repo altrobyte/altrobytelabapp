@@ -54,16 +54,16 @@ class _StartState extends State<_Start> {
       return;
     }
     if (!(await Permission.microphone.request()).isGranted) {
-      setState(() => _line = 'Jarvis needs the microphone. Allow it in Settings → Apps → Jarvis → Permissions, then open Jarvis again.');
+      setState(() => _line = 'Altron needs the microphone. Allow it in Settings → Apps → Altron → Permissions, then open Altron again.');
       return;
     }
     // For "Altron, Ravi ko call karo". Saying no only means Altron cannot place calls.
     await [Permission.contacts, Permission.phone].request();
     try {
       final r = await _native.invokeMethod('start', {'key': key, 'api': ApiConstants.baseUrl});
-      if (r == 'needs_overlay' && mounted) setState(() => _line = 'Turn on "Display over other apps" for Jarvis, then come back.');
+      if (r == 'needs_overlay' && mounted) setState(() => _line = 'Turn on "Display over other apps" for Altron, then come back.');
     } catch (_) {
-      if (mounted) setState(() => _line = 'Jarvis could not start. Open it again.');
+      if (mounted) setState(() => _line = 'Altron could not start. Open it again.');
     }
   }
 
@@ -76,7 +76,7 @@ class _StartState extends State<_Start> {
 
   @override
   Widget build(BuildContext context) => _login
-      ? _Login(onKey: _signedIn)
+      ? AltronLogin(onKey: _signedIn)
       : Scaffold(
         backgroundColor: Colors.transparent,
         body: _line.isEmpty
@@ -93,15 +93,15 @@ class _StartState extends State<_Start> {
 }
 
 /// One-time sign-in: a WhatsApp code to the founder's number. The server sends a code only to that number.
-class _Login extends StatefulWidget {
-  const _Login({required this.onKey});
+class AltronLogin extends StatefulWidget {
+  const AltronLogin({super.key, required this.onKey});
   final Future<void> Function(String key) onKey;
 
   @override
-  State<_Login> createState() => _LoginState();
+  State<AltronLogin> createState() => _AltronLoginState();
 }
 
-class _LoginState extends State<_Login> {
+class _AltronLoginState extends State<AltronLogin> {
   final _phone = TextEditingController();
   final _otp = TextEditingController();
   bool _sent = false, _busy = false;
@@ -117,7 +117,7 @@ class _LoginState extends State<_Login> {
       if (r.statusCode == 200) {
         await ok(jsonDecode(r.body) as Map<String, dynamic>);
       } else if (r.statusCode == 403) {
-        setState(() => _msg = 'Jarvis sirf founder ke number se khulta hai.');
+        setState(() => _msg = 'Altron sirf founder ya team ke number se khulta hai.');
       } else if (r.statusCode == 400) {
         setState(() => _msg = 'Code galat hai ya purana ho gaya. Naya code mangaiye.');
       } else {
