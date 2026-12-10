@@ -63,11 +63,11 @@ class WakeService : Service(), RecognitionListener {
         // 10 Dec 2026: renamed Altron. "altron" is not in the model's words, so it is heard as "all tron" / "al tron";
         // look-alikes (electron, patron, control, metro, petrol, throne, turn, train, ultra, alter) catch the near sounds,
         // and both words need 0.88 so talk in the room does not wake it.
-        private const val GRAMMAR = "[\"jarvis\", \"all tron\", \"al tron\", \"ul tron\", \"el tron\", \"electron\", " +
+        private const val GRAMMAR = "[\"jarvis\", \"jervis\", \"davis\", \"travis\", \"all tron\", \"al tron\", \"ul tron\", \"el tron\", \"electron\", " +
             "\"control\", \"metro\", \"petrol\", \"throne\", \"turn\", \"train\", \"alter\", \"all\", \"service\", " +
-            "\"travis\", \"nervous\", \"harvest\", \"serve\", \"office\", \"purpose\", \"[unk]\"]"
-        private const val MIN_CONF = 0.8
-        private val ONE_WORD = setOf("jarvis", "electron")          // "Jarvis", "Eltron"
+            "\"nervous\", \"harvest\", \"serve\", \"office\", \"purpose\", \"[unk]\"]"
+        private const val MIN_CONF = 0.65
+        private val ONE_WORD = setOf("jarvis", "jervis", "davis", "travis", "electron")   // Jarvis / Jaarvis / Javis, Eltron
         private val FIRST = setOf("all", "al", "ul", "el")           // "Altron", "Ultron", "Eltron" = first + "tron"
         private const val PAGE = "https://altrobytelab.com/live/v2/index.html?founder=1&lang=hi&compact=1&autostart=1"
         @Volatile var running = false
