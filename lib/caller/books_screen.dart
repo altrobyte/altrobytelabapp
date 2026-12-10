@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../constants/api_constants.dart';
 import '../constants/app_colors.dart';
@@ -46,6 +47,21 @@ class _BooksScreenState extends State<BooksScreen> {
       _err = 'Could not load the books. Check the internet and pull down to try again.';
     }
     if (mounted) setState(() => _busy = false);
+  }
+
+  // The month's Excel for the CA: a one-time link the browser downloads.
+  Future<void> _excel() async {
+    final msg = ScaffoldMessenger.of(context);
+    try {
+      final r = await http.get(Uri.parse('${ApiConstants.baseUrl}/founder/books/export-link?month=$_m'),
+          headers: {'X-Founder-Key': widget.founderKey}).timeout(const Duration(seconds: 30));
+      if (r.statusCode != 200) throw Exception();
+      final path = (jsonDecode(r.body) as Map)['path'] as String;
+      if (!await launchUrl(Uri.parse('${ApiConstants.baseUrl}$path'), mode: LaunchMode.externalApplication)) throw Exception();
+      msg.showSnackBar(const SnackBar(content: Text('Excel is downloading. Send it to your CA from Downloads.')));
+    } catch (_) {
+      msg.showSnackBar(const SnackBar(content: Text('Could not make the Excel just now. Try again.')));
+    }
   }
 
   void _shift(int d) { _month = DateTime(_month.year, _month.month + d); _load(); }
@@ -96,7 +112,9 @@ class _BooksScreenState extends State<BooksScreen> {
     const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
     final b = _b, s = b?['sales'] as Map?, e = b?['expenses'] as Map?;
     return Scaffold(
-      appBar: AppBar(backgroundColor: AppColors.primary, foregroundColor: Colors.white, title: const Text('Books')),
+      appBar: AppBar(backgroundColor: AppColors.primary, foregroundColor: Colors.white, title: const Text('Books'),
+          actions: [TextButton.icon(onPressed: _excel, icon: const Icon(Icons.table_view, color: Colors.white),
+              label: const Text('Excel for CA', style: TextStyle(color: Colors.white)))]),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(padding: const EdgeInsets.all(14), children: [
