@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/api_constants.dart';
 import '../constants/app_colors.dart';
 import '../founder_main.dart' show AltronLogin;
+import 'books_screen.dart';
 
 const _native = MethodChannel('altron/native');
 
@@ -71,6 +72,12 @@ class _AltronTabState extends State<AltronTab> {
       const SizedBox(height: 24),
       FilledButton.icon(onPressed: _talk, icon: const Icon(Icons.mic), label: const Text('Talk to Altron now')),
       if (_line.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 14), child: Text(_line, textAlign: TextAlign.center)),
+      const SizedBox(height: 12),
+      OutlinedButton.icon(
+        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BooksScreen(founderKey: _key!))),
+        icon: const Icon(Icons.account_balance_wallet_outlined),
+        label: const Text('Books: sales and expenses'),
+      ),
       const SizedBox(height: 28),
       const Card(child: Padding(padding: EdgeInsets.all(14), child: Text(
           'Tasks on your home screen: long-press the home screen → Widgets → Altron → drag "Altron · Today" out. Tap its title to refresh.',

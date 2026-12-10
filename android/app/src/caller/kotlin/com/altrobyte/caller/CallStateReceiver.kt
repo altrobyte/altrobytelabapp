@@ -22,6 +22,8 @@ import kotlin.concurrent.thread
  *  Nothing is recorded: only the number, the direction and the length of the call. */
 private const val TAG = "AltroCaller"
 
+private const val POPUPS = false
+
 class CallStateReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -44,7 +46,8 @@ class CallStateReceiver : BroadcastReceiver() {
                 }
                 if (number != null && store.ringNumber == null) {
                     store.ringNumber = number
-                    Overlay.showFor(ctx, number, goAsync())
+                    // 10 Dec 2026, founder: the Caller popups are skipped; Altron says who is calling and logs by voice.
+                    if (POPUPS) Overlay.showFor(ctx, number, goAsync())
                 }
             }
             TelephonyManager.EXTRA_STATE_OFFHOOK -> {
@@ -104,7 +107,7 @@ class CallStateReceiver : BroadcastReceiver() {
                 "card=$worthACard overlay=${Settings.canDrawOverlays(ctx)} appOnScreen=${activity?.onScreen == true}")
             when {
                 worthACard && activity?.onScreen == true -> Unit // the sheet opens in the app itself
-                worthACard && Settings.canDrawOverlays(ctx) -> Overlay.showAfterCall(ctx, event, entry)
+                POPUPS && worthACard && Settings.canDrawOverlays(ctx) -> Overlay.showAfterCall(ctx, event, entry)
                 worthACard && activity != null -> ctx.startActivity(Intent(ctx, CallerActivity::class.java).addFlags(
                     Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT or Intent.FLAG_ACTIVITY_SINGLE_TOP))
                 !lead && !saved && type == "in" && event.optInt("duration_s") > 0 -> offerToAdd(ctx, phone)

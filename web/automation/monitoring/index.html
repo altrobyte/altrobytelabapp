@@ -68,6 +68,12 @@
   .tabs button { font:600 13px "Segoe UI", sans-serif; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--mute); cursor:pointer; }
   .tabs button.on { background:var(--gold); color:var(--ink); border-color:var(--gold); }
   .leaflet-popup-content { font:13px "Segoe UI", sans-serif; }
+  /* manual level (10 Dec 2026) */
+  .man { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+  .man span { font-size: 12px; color: #9DB0C6; }
+  .man button { padding: 5px 10px; border-radius: 999px; border: 1px solid #2B3E5A; background: transparent; color: #E8EEF6; font: 600 12.5px Inter, system-ui, sans-serif; cursor: pointer; }
+  .man button.on { background: #FF6A1A; border-color: #FF6A1A; color: #fff; }
+  .chip.man-on { background: #FF6A1A; color: #fff; }
 </style>
 </head>
 <body>
@@ -257,6 +263,9 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
         if (!d || typeof d !== 'object') return;
         const imei = String(d.id || topic.split('/')[2] || '').replace(/[^0-9A-Za-z_-]/g, '').slice(0, 32);
         if (!imei) return;
+        const prev = tankers.get(imei);
+        // while a manual level is on, the device's own "no reading" must not wipe it off the card
+        if (prev && prev.d.manual && !d.manual && !(num(d.level) >= 0) && Date.now() - prev.at < 20000) return;
         tankers.set(imei, { d, at: Date.now(), via: b.name });
         render();
       });
@@ -290,6 +299,7 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
         chips.push(fix ? '<span class="chip ok">GPS ' + num(g.lat).toFixed(5) + ', ' + num(g.lon).toFixed(5) + '</span>' : '<span class="chip warn">No GPS fix</span>');
         if (num(g.spd) != null) chips.push('<span class="chip">Speed ' + esc(num(g.spd)) + '</span>');
         if (num(g.sats) != null) chips.push('<span class="chip">' + esc(num(g.sats)) + ' sats</span>');
+        if (d.manual) chips.push('<span class="chip man-on">MANUAL</span>');
         if (d.sensor != null) chips.push('<span class="chip">Sensor ' + esc(d.sensor) + '</span>');
         if (d.mask != null) chips.push('<span class="chip">Mask ' + esc(d.mask) + '</span>');
         const stale = Date.now() - t.at > STALE_MS;
@@ -297,7 +307,10 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
           '<div class="tank"><div class="w" style="height:' + (pct == null ? 0 : pct) + '%"></div><div class="p">' + (pct == null ? '–' : Math.round(lvl) + '%') + '</div></div>' +
           '<div style="min-width:0"><div class="top"><span class="imei">' + esc(id) + '</span><span class="ago" data-at="' + t.at + '">' + ago(t.at) + ' · ' + esc(t.via) + '</span></div>' +
           '<div style="margin-top:2px;color:#C9D4E2">Water level <b>' + (pct == null ? 'no reading' : Math.round(lvl) + '%') + '</b></div>' +
-          '<div class="chips">' + chips.join('') + '</div></div></div>';
+          '<div class="chips">' + chips.join('') + '</div>' +
+          '<div class="man"><span>Manual level:</span>' + [0, 25, 50, 75, 100].map((v) =>
+            '<button type="button" data-man="' + v + '" class="' + (manual[id] === v ? 'on' : '') + '">' + v + '%</button>').join('') +
+          '<button type="button" data-man="off">Stop</button></div></div></div>';
       }).join('');
     }
     if (!map) return;
@@ -315,7 +328,25 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
     if (!fitted && pts.length) { fitted = true; map.setView(pts[0], 14); if (pts.length > 1) map.fitBounds(pts, { padding: [30, 30], maxZoom: 15 }); }
   }
 
+  // ── Manual level: the server keeps pushing it to MQTT every 5 s until Stop ──
+  const API = 'https://edu.altrobytelab.com/automation/tankers/';
+  const manual = {};
+  function setManual(id, v) {
+    fetch(API + encodeURIComponent(id) + '/manual', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ level: v === 'off' ? null : +v }) })
+      .then((r) => r.ok ? r.json() : Promise.reject(r))
+      .then((j) => { if (j.level == null) delete manual[id]; else manual[id] = j.level; render(); })
+      .catch(() => alert('Could not set the manual level. Try again.'));
+  }
+  function loadManual(id) {
+    fetch(API + encodeURIComponent(id) + '/manual').then((r) => r.json()).then((j) => { if (j.level != null) { manual[id] = j.level; render(); } }).catch(() => {});
+  }
+  const seenManual = new Set();
+  setInterval(() => { for (const id of tankers.keys()) if (!seenManual.has(id)) { seenManual.add(id); loadManual(id); } }, 2000);
+
   $('list').addEventListener('click', (e) => {
+    const mb = e.target.closest('button[data-man]');
+    if (mb) { const card = mb.closest('.card'); if (card) setManual(card.dataset.id, mb.dataset.man); return; }
     const card = e.target.closest('.card'); if (!card) return;
     selected = card.dataset.id;
     const m = markers.get(selected);
