@@ -24,24 +24,34 @@ class TasksWidget : AppWidgetProvider() {
         private val IST = ZoneId.of("Asia/Kolkata")
         private val FMT = DateTimeFormatter.ofPattern("d MMM, h:mm a")
 
+        /** Asks Android to update the widgets: a broadcast, so onUpdate runs inside a real receive. */
         fun refreshAll(ctx: Context) {
-            val m = AppWidgetManager.getInstance(ctx)
-            val ids = m.getAppWidgetIds(ComponentName(ctx, TasksWidget::class.java))
-            if (ids.isNotEmpty()) TasksWidget().onUpdate(ctx, m, ids)
+            val ids = AppWidgetManager.getInstance(ctx).getAppWidgetIds(ComponentName(ctx, TasksWidget::class.java))
+            if (ids.isEmpty()) return
+            ctx.sendBroadcast(Intent(ctx, TasksWidget::class.java).setAction(AppWidgetManager.ACTION_APPWIDGET_UPDATE)
+                .putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids))
         }
     }
 
     override fun onReceive(ctx: Context, intent: Intent) {
         super.onReceive(ctx, intent)
-        if (intent.action == REFRESH) refreshAll(ctx)
+        if (intent.action == REFRESH) {
+            val m = AppWidgetManager.getInstance(ctx)
+            onUpdate(ctx, m, m.getAppWidgetIds(ComponentName(ctx, TasksWidget::class.java)))
+        }
     }
 
     override fun onUpdate(ctx: Context, m: AppWidgetManager, ids: IntArray) {
-        val pending = goAsync()
+        if (ids.isEmpty()) return
+        val pending: PendingResult? = try { goAsync() } catch (_: Exception) { null }
         Thread {
-            val text = try { load(ctx) } catch (e: Exception) { "Could not load tasks. Tap the title to try again." }
-            for (id in ids) m.updateAppWidget(id, views(ctx, text))
-            pending.finish()
+            try {
+                val text = try { load(ctx) } catch (e: Exception) { "Could not load tasks. Tap the title to try again." }
+                for (id in ids) m.updateAppWidget(id, views(ctx, text))
+            } catch (_: Exception) {
+            } finally {
+                pending?.finish()
+            }
         }.start()
     }
 

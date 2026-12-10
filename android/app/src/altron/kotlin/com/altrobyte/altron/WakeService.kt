@@ -63,9 +63,12 @@ class WakeService : Service(), RecognitionListener {
         // 10 Dec 2026: renamed Altron. "altron" is not in the model's words, so it is heard as "all tron" / "al tron";
         // look-alikes (electron, patron, control, metro, petrol, throne, turn, train, ultra, alter) catch the near sounds,
         // and both words need 0.88 so talk in the room does not wake it.
-        private const val GRAMMAR = "[\"all tron\", \"al tron\", \"electron\", \"patron\", \"control\", \"metro\", " +
-            "\"petrol\", \"throne\", \"turn\", \"train\", \"ultra\", \"alter\", \"all\", \"[unk]\"]"
-        private const val MIN_CONF = 0.88
+        private const val GRAMMAR = "[\"jarvis\", \"all tron\", \"al tron\", \"ul tron\", \"el tron\", \"electron\", " +
+            "\"control\", \"metro\", \"petrol\", \"throne\", \"turn\", \"train\", \"alter\", \"all\", \"service\", " +
+            "\"travis\", \"nervous\", \"harvest\", \"serve\", \"office\", \"purpose\", \"[unk]\"]"
+        private const val MIN_CONF = 0.8
+        private val ONE_WORD = setOf("jarvis", "electron")          // "Jarvis", "Eltron"
+        private val FIRST = setOf("all", "al", "ul", "el")           // "Altron", "Ultron", "Eltron" = first + "tron"
         private const val PAGE = "https://altrobytelab.com/live/v2/index.html?founder=1&lang=hi&compact=1&autostart=1"
         @Volatile var running = false
     }
@@ -159,10 +162,13 @@ class WakeService : Service(), RecognitionListener {
 
     private fun heard(json: String?) {
         val words = try { JSONObject(json ?: "{}").optJSONArray("result") } catch (e: Exception) { null } ?: return
-        for (i in 1 until words.length()) {
-            val a = words.getJSONObject(i - 1); val w = words.getJSONObject(i)
-            if (a.optString("word") in setOf("all", "al") && w.optString("word") == "tron" &&
-                a.optDouble("conf") >= MIN_CONF && w.optDouble("conf") >= MIN_CONF) {
+        for (i in 0 until words.length()) {
+            val w = words.getJSONObject(i)
+            val a = if (i > 0) words.getJSONObject(i - 1) else null
+            val one = w.optString("word") in ONE_WORD && w.optDouble("conf") >= MIN_CONF
+            val two = a != null && a.optString("word") in FIRST && w.optString("word") == "tron" &&
+                a.optDouble("conf") >= MIN_CONF && w.optDouble("conf") >= MIN_CONF
+            if (one || two) {
                 main.post { talk() }
                 return
             }
@@ -520,7 +526,14 @@ class WakeService : Service(), RecognitionListener {
             .addAction(Notification.Action.Builder(null, if (callsOn()) "Calls: ON" else "Calls: OFF", calls).build())
             .addAction(Notification.Action.Builder(null, "Stop", stop).build())
             .build()
-        if (Build.VERSION.SDK_INT >= 30) startForeground(NOTE_ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
-        else startForeground(NOTE_ID, note)
+        // Android 14+ refuses a microphone service started from the background (a restart after an update): stop
+        // quietly instead of crashing; opening the app starts it again.
+        try {
+            if (Build.VERSION.SDK_INT >= 30) startForeground(NOTE_ID, note, ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+            else startForeground(NOTE_ID, note)
+        } catch (e: Exception) {
+            Log.w("Altron", "could not start listening in the background: ${e.message}")
+            stopSelf()
+        }
     }
 }

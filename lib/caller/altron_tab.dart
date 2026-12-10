@@ -61,29 +61,32 @@ class _AltronTabState extends State<AltronTab> {
   Widget build(BuildContext context) {
     if (_key == null) return const Center(child: CircularProgressIndicator());
     if (_key!.isEmpty) return AltronLogin(onKey: _signedIn);
-    return ListView(padding: const EdgeInsets.all(20), children: [
-      const SizedBox(height: 12),
-      const Icon(Icons.graphic_eq, size: 72, color: AppColors.primary),
-      const SizedBox(height: 12),
-      const Text('Say "Altron" anytime', textAlign: TextAlign.center, style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-      const SizedBox(height: 8),
-      const Text('Calls, leads, feedback, follow-ups, tasks: just tell Altron and it does it.',
-          textAlign: TextAlign.center, style: TextStyle(fontSize: 15, color: Colors.black54)),
-      const SizedBox(height: 24),
-      FilledButton.icon(onPressed: _talk, icon: const Icon(Icons.mic), label: const Text('Talk to Altron now')),
-      if (_line.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 14), child: Text(_line, textAlign: TextAlign.center)),
-      const SizedBox(height: 12),
-      OutlinedButton.icon(
-        onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BooksScreen(founderKey: _key!))),
-        icon: const Icon(Icons.account_balance_wallet_outlined),
-        label: const Text('Books: sales and expenses'),
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          InkWell(
+            onTap: _talk,
+            customBorder: const CircleBorder(),
+            child: Container(
+              width: 150, height: 150,
+              decoration: const BoxDecoration(shape: BoxShape.circle, color: AppColors.primary),
+              child: const Icon(Icons.mic, size: 64, color: Colors.white),
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text('Say "Altron" or tap', style: TextStyle(fontSize: 16, color: Colors.black54)),
+          if (_line.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_line, textAlign: TextAlign.center)),
+          const SizedBox(height: 28),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => BooksScreen(founderKey: _key!))),
+            icon: const Icon(Icons.account_balance_wallet_outlined),
+            label: const Text('Books'),
+          ),
+          const SizedBox(height: 8),
+          TextButton(onPressed: _signOut, child: const Text('Turn off Altron', style: TextStyle(color: Colors.black45))),
+        ]),
       ),
-      const SizedBox(height: 28),
-      const Card(child: Padding(padding: EdgeInsets.all(14), child: Text(
-          'Tasks on your home screen: long-press the home screen → Widgets → Altron → drag "Altron · Today" out. Tap its title to refresh.',
-          style: TextStyle(fontSize: 14)))),
-      const SizedBox(height: 12),
-      TextButton(onPressed: _signOut, child: const Text('Turn off Altron and sign out')),
-    ]);
+    );
   }
 }
