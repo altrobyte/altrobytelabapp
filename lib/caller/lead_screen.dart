@@ -47,7 +47,13 @@ class _LeadScreenState extends State<LeadScreen> {
     final next = '${_data?['next_step'] ?? ''}';
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(title: Text(lead.displayName), backgroundColor: AppColors.primary, foregroundColor: Colors.white),
+      appBar: AppBar(title: Text(lead.displayName), backgroundColor: AppColors.primary, foregroundColor: Colors.white,
+          actions: [
+            PopupMenuButton<String>(
+              onSelected: (_) => _markPersonal(context, c, lead.phone),
+              itemBuilder: (_) => const [PopupMenuItem(value: 'personal', child: Text('Personal contact, remove from leads'))],
+            ),
+          ]),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppColors.success,
         foregroundColor: Colors.white,
@@ -140,5 +146,34 @@ class _Event extends StatelessWidget {
         ),
       ]),
     );
+  }
+}
+
+/// "Mera personal contact hai" (10 Dec 2026): out of the CRM for good, and the call sync never adds it back.
+Future<void> _markPersonal(BuildContext context, CallerController c, String phone) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Personal contact?'),
+      content: const Text('This number leaves your leads, its calls stop coming into the CRM and no automatic WhatsApp goes to it.'),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Remove from leads')),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  final msg = ScaffoldMessenger.of(context);
+  final nav = Navigator.of(context);
+  try {
+    await c.api.markPersonal(phone);
+    await c.setPersonal(phone, true);
+    c.refresh(quiet: true);
+    msg.showSnackBar(const SnackBar(content: Text('Marked personal. Removed from leads.')));
+    nav.pop();
+  } catch (e) {
+    final t = '$e';
+    msg.showSnackBar(SnackBar(content: Text(t.contains('registered learner') ? 'This number is a registered learner, so it stays in the CRM.'
+        : t.contains('someone else') ? 'This lead belongs to someone else. Ask your team lead.' : 'Could not mark it just now. Try again.')));
   }
 }

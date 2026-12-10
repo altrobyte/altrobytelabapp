@@ -130,6 +130,9 @@ class CallerApi {
           .cast<String, dynamic>();
 
   /// Takes back leads the sync made from personal contacts (only ones nobody worked on).
+  /// Takes a lead out of the CRM for good: a personal contact (10 Dec 2026).
+  Future<void> markPersonal(String phone) => _send('POST', '/crm/leads/$phone/personal');
+
   Future<int> forgetPersonal(List<String> phones) async =>
       (((await _send('POST', '/crm/calls/forget', {'phones': phones})) as Map)['removed'] as num?)?.toInt() ?? 0;
 
