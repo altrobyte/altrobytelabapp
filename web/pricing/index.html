@@ -136,29 +136,8 @@
 </div></section>
 
 <section id="live"><div class="wrap">
-  <div class="reveal"><div class="kicker">Three plans · pay month by month · join any time</div><h2>Pro, Premium or Elite</h2><p class="lead">The live classes run in a loop: Embedded → Advanced Embedded → IIoT → AIoT. Join in any week; you start your own path at the beginning with Altron and the recordings, and join the live class running now. Prices are per month, + 18% GST. Add a lab kit to any plan.</p></div>
+  <div class="reveal"><div class="kicker">Three plans · join any time</div><h2>Pro, Premium or Elite</h2><p class="lead">The live classes run in a loop: Embedded → Advanced Embedded → IIoT → AIoT. Join in any week; you start your own path at the beginning with Altron and the recordings, and join the live class running now. Pro is per month; Premium and Elite are one full payment with a free lab kit. All prices + 18% GST.</p></div>
   <div class="plans3" id="plans3"></div>
-  <!-- Indore lab batch (30 Nov 2026, founder): offline, Rs 5,000 + GST a month. Narrower than Premium: no placement, no internship. -->
-  <div id="indore" class="card" style="margin-top:18px;scroll-margin-top:90px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:center">
-    <div>
-      <div class="num" style="color:var(--orange2);font-weight:800;font-size:12.5px;letter-spacing:.12em">OFFLINE · INDORE</div>
-      <h3>Indore Lab Batch</h3>
-      <div class="who">Learn by building, in our lab at Gravity Mall, Indore. For students who want hands-on classes with the kit in front of them.</div>
-      <ul style="margin:10px 0 0">
-        <li>Embedded + IoT: ESP32, sensors, your own device and PCB</li>
-        <li>A lab kit to work on in every class</li>
-        <li>Projects and doubt support, certificate</li>
-        <li>Weekday batch (Mon–Fri, 1.5 h a day) or weekend batch (Sat–Sun, 3 h a day)</li>
-      </ul>
-    </div>
-    <div>
-      <div class="price" style="margin:0 0 2px">₹5,000<small> /month</small></div>
-      <div class="sub" style="margin-bottom:12px">+ GST (₹5,900 in all) · limited seats per batch</div>
-      <a class="btn btn-main" data-join="indore" href="https://wa.me/917222977927?text=Hi%2C%20I%20want%20to%20join%20the%20Indore%20Lab%20Batch%20(%E2%82%B95%2C000%20a%20month%20%2B%20GST).%20Please%20send%20the%20batch%20timings%20and%20payment%20link.">Join now · ₹5,000/month</a>
-      <div class="sub" style="margin-top:8px">Want to see the lab first? <a href="https://wa.me/917222977927?text=Hi%2C%20I%20want%20to%20visit%20the%20Indore%20lab.">Book a visit</a></div>
-    </div>
-  </div>
-  <style>@media (max-width:760px){#indore{grid-template-columns:1fr !important}}</style>
   <div id="batches" style="scroll-margin-top:90px">
     <h3 style="margin-top:40px;font-size:22px">Batches and live classes you can join</h3>
     <p class="lead" style="font-size:15px">Start with a free live demo class: see how we teach before you decide.</p>
@@ -265,9 +244,9 @@
   <div class="reveal"><div class="kicker">Questions</div><h2>Before you join</h2></div>
   <details><summary>Are the notes really free?</summary><p>Yes. Every note on the roadmap is free to read, with a short summary. Class recordings unlock with a paid plan.</p></details>
   <details><summary>What does a live plan cost?</summary><p>It depends on the plan, the batch and whether you join online or at our Indore centre. Message us on WhatsApp and we send the exact fee and the next start date. EMI is available.</p></details>
-  <details><summary>What is the ₹999 seat booking?</summary><p>It holds your seat in the live loop, and it counts towards your first month.</p></details>
+  <details><summary>What is the ₹999 seat booking?</summary><p>It holds your seat in the live loop, and it counts towards your fee.</p></details>
   <details><summary>Can I see a class before I pay?</summary><p>Yes. Join a free live demo class from the batches above, and try Altron on any lesson.</p></details>
-  <details><summary>Is GST included?</summary><p>No: every plan is + 18% GST. Pro ₹1,999, Premium ₹7,800, Elite ₹12,800 a month, + GST. We send the payment link each month on WhatsApp, with a GST invoice.</p></details>
+  <details><summary>Is GST included?</summary><p>No: every plan is + 18% GST. Pro ₹1,999 a month, Premium ₹29,000 and Elite ₹48,000 (one full payment, free lab kit), + GST. You get a GST invoice on WhatsApp.</p></details>
   <details><summary>When can I join?</summary><p>Any time. The live classes run in a loop (Embedded → Advanced Embedded → IIoT → AIoT), so there is no batch to wait for.</p></details>
 </div></section>
 
@@ -293,28 +272,30 @@
   var API = 'https://edu.altrobytelab.com';
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   // The three live plans, the same as the roadmap page (web/admissions).
-  // Pro, Premium and Elite, month by month (15 Nov 2026, founder): no fixed 3-month plans; the live classes run in a loop
-  // anyone joins any time; a lab kit is an add-on to any plan.
+  // Pro is month by month. Premium and Elite are one full payment (11 Dec 2026, founder: Premium Rs 29,000 and Elite
+  // Rs 48,000, small text Rs 10,000/month, a free lab kit with the full payment); the live classes run in a loop anyone joins any time.
   var PLANS = [
     { name: 'Pro', tag: 'Learn with Altron AI', price: '1,999', for: 'Learn on your own time with Altron, the AI teacher.', inc: '',
       f: ['Every lesson of the roadmap: notes, recordings, experiments', 'Altron teaches every lesson by voice', 'Every challenge and project, with reviews of your hand-ins', 'Certificate'] },
-    { name: 'Premium', tag: 'Live loop with an industrial expert', price: '7,800', top: true, for: 'Live classes with engineers who build for industry, online or in Indore.', inc: 'Everything in Pro, plus',
+    { name: 'Premium', tag: 'Live loop with an industrial expert', price: '29,000', full: true, top: true, for: 'Live classes with engineers who build for industry, online or in Indore.', inc: 'Everything in Pro, plus',
       f: ['Live classes in the loop: Embedded → Advanced Embedded → IIoT → AIoT', 'Live projects and doubt support', 'Mentor reviews', 'Placement assistance'] },
-    { name: 'Elite', tag: 'Everything, with the most support', price: '12,800', for: 'For a job or a career switch, with the most personal help.', inc: 'Everything in Premium, plus',
+    { name: 'Elite', tag: 'Everything, with the most support', price: '48,000', full: true, for: 'For a job or a career switch, with the most personal help.', inc: 'Everything in Premium, plus',
       f: ['Edge AI: computer vision, object detection, AI on IoT data', '6-month internship certificate'] }
   ];
   document.getElementById('plans3').innerHTML = PLANS.map(function (p) {
     return '<div class="card' + (p.top ? ' best' : '') + '">' + (p.top ? '<span class="badge">MOST PICKED</span>' : '') +
       '<div class="num">' + esc(p.tag) + '</div><h3>' + esc(p.name) + '</h3>' +
-      '<div class="price" style="margin:6px 0 2px">₹' + p.price + '<small> /month</small></div><div class="sub" style="margin-bottom:8px">+ GST · join any time</div>' +
+      (p.full
+        ? '<div class="price" style="margin:6px 0 2px">₹' + p.price + '</div><div class="sub" style="margin-bottom:8px">₹10,000/month · + GST · free lab kit with full payment</div>'
+        : '<div class="price" style="margin:6px 0 2px">₹' + p.price + '<small> /month</small></div><div class="sub" style="margin-bottom:8px">+ GST · join any time</div>') +
       '<div class="who">' + esc(p.for) + '</div>' + (p.inc ? '<div class="inc">' + p.inc + '</div>' : '') +
       '<ul>' + p.f.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>' +
-      '<div class="sub" style="margin:0 0 10px">+ Lab kit add-on, any plan · <a href="/kits">see kits</a></div>' +
+      '<div class="sub" style="margin:0 0 10px">' + (p.full ? '🎁 Lab kit free with this plan · <a href="/kits">see kits</a>' : '+ Lab kit add-on, any plan · <a href="/kits">see kits</a>') + '</div>' +
       // Join directly (29 Nov 2026, founder): pay the first month now, no demo or seat needed. Until the server knows the
       // plan, the button asks on WhatsApp; joinLinks() below switches it to the enrolment form.
       '<a class="btn ' + (p.top ? 'btn-main' : 'btn-ghost') + '" data-join="' + p.name.toLowerCase() + '" href="https://wa.me/917222977927?text=' +
-        encodeURIComponent('Hi, I want to join the ' + p.name + ' plan now (₹' + p.price + ' a month + GST). Please send the payment link.') + '">Join now · ₹' + p.price + '/month</a>' +
-      (p.name === 'Pro' ? '' : '<div class="sub" style="margin-top:8px">Not sure yet? <a href="/enroll/program-enrolment?plan=token" data-seat>Book a seat for ₹999</a>, it counts towards your first month.</div>') + '</div>';
+        encodeURIComponent('Hi, I want to join the ' + p.name + ' plan now (₹' + p.price + (p.full ? '' : ' a month') + ' + GST). Please send the payment link.') + '">Join now · ₹' + p.price + (p.full ? '' : '/month') + '</a>' +
+      (p.name === 'Pro' ? '' : '<div class="sub" style="margin-top:8px">Not sure yet? <a href="/enroll/program-enrolment?plan=token" data-seat>Book a seat for ₹999</a>, it counts towards your fee.</div>') + '</div>';
   }).join('');
   joinLinks();
 
