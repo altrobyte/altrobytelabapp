@@ -86,15 +86,12 @@
     <div class="tag">ALTROBYTE AUTOMATION</div>
     <h1>Log in</h1>
     <p class="sub">Your devices, live readings, controls and alerts in one place.</p>
-    <div class="seg"><button class="btn" id="segClient" type="button">Client access code</button><button class="btn ghost" id="segAdmin" type="button">Altrobyte admin</button></div>
-    <form id="clientForm" class="card" style="display:grid;gap:12px">
-      <label>Access code<input id="code" autocomplete="one-time-code" placeholder="e.g. 4F2A-9C01-B7D3" required></label>
-      <button class="btn" type="submit">Open my dashboard</button>
-    </form>
-    <form id="adminForm" class="card" style="display:grid;gap:12px" hidden>
-      <label>Email<input id="email" type="email" autocomplete="username" required></label>
-      <label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
-      <button class="btn" type="submit">Log in</button>
+    <form id="otpForm" class="card" style="display:grid;gap:12px;margin-top:16px">
+      <label>WhatsApp number<input id="phone" inputmode="numeric" autocomplete="tel" placeholder="10-digit number" required></label>
+      <label id="nameRow" hidden>Your name<input id="uname" autocomplete="name"></label>
+      <label id="otpRow" hidden>Code sent on WhatsApp<input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+      <button class="btn" type="submit" id="otpBtn">Send code on WhatsApp</button>
+      <p class="note" style="margin:0">The same sign-in as the Altrobyte app. Signed in there? You are signed in here too.</p>
     </form>
     <div class="err" id="loginErr"></div>
   </section>
@@ -155,9 +152,10 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
 
     <div data-pane="setup" hidden>
       <div class="card">
-        <h2>Clients</h2>
+        <h2>Clients and projects</h2>
         <form class="form" id="clientAdd">
           <label>Client name<input id="cName" required placeholder="e.g. Bhopal Nagar Nigam"></label>
+          <label>Login WhatsApp numbers<input id="cLogins" placeholder="comma-separated, e.g. 9876543210"></label>
           <label>Alert WhatsApp number<input id="cPhone" placeholder="10-digit number"></label>
           <button class="btn" type="submit">Add client</button>
         </form>
@@ -195,14 +193,17 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
-  let token = store.get('altro_auto_token'), me = null, types = {}, devices = [], clients = [], map = null, markers = [], timer = null;
+  // The app's own sign-in (Flutter web keeps SharedPreferences in localStorage as "flutter.<key>", JSON-encoded).
+  const appGet = (k) => { const v = store.get('flutter.' + k); try { return v ? JSON.parse(v) : ''; } catch (e) { return ''; } };
+  const appSet = (k, v) => store.set('flutter.' + k, v == null ? null : JSON.stringify(v));
+  let token = appGet('student_token') || appGet('token') || null, me = null, types = {}, devices = [], clients = [], map = null, markers = [], timer = null;
 
   async function call(path, opt) {
     opt = opt || {};
     const r = await fetch(P + path, { method: opt.method || 'GET', headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
       body: opt.body ? JSON.stringify(opt.body) : undefined });
     const j = await r.json().catch(() => ({}));
-    if (r.status === 401 && path !== '/client-login') { logout(); throw new Error('Please log in again.'); }
+    if (r.status === 401) { logout(); throw new Error('Please sign in again.'); }
     if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'Something went wrong. Try again.');
     return j;
   }
@@ -212,23 +213,29 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
 
   // ── login ──
   function showLogin() { $('appView').hidden = true; $('loginView').hidden = false; }
-  $('segClient').onclick = () => { $('clientForm').hidden = false; $('adminForm').hidden = true; $('segClient').className = 'btn'; $('segAdmin').className = 'btn ghost'; };
-  $('segAdmin').onclick = () => { $('clientForm').hidden = true; $('adminForm').hidden = false; $('segAdmin').className = 'btn'; $('segClient').className = 'btn ghost'; };
-  $('clientForm').onsubmit = async (e) => {
+  let otpSent = false;
+  $('otpForm').onsubmit = async (e) => {
     e.preventDefault(); $('loginErr').textContent = '';
-    try { const j = await call('/client-login', { method: 'POST', body: { code: $('code').value.trim() } }); token = j.token; store.set('altro_auto_token', token); start(); }
-    catch (err) { $('loginErr').textContent = err.message; }
-  };
-  $('adminForm').onsubmit = async (e) => {
-    e.preventDefault(); $('loginErr').textContent = '';
+    const phone = $('phone').value.replace(/\D/g, '').slice(-10);
+    if (phone.length !== 10) { $('loginErr').textContent = 'Enter your 10-digit WhatsApp number.'; return; }
+    $('otpBtn').disabled = true;
     try {
-      const r = await fetch(API + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('email').value.trim(), password: $('pw').value }) });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok || !j.jwt_token) throw new Error('Email or password is not right.');
-      token = j.jwt_token; store.set('altro_auto_token', token); start();
+      if (!otpSent) {
+        const r = await fetch(API + '/student/standalone/request-otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, name: '' }) });
+        if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(typeof j.detail === 'string' ? j.detail : 'The code could not be sent. Try again.'); }
+        otpSent = true; $('otpRow').hidden = false; $('otpBtn').textContent = 'Sign in'; $('otp').focus();
+      } else {
+        const r = await fetch(API + '/student/standalone/verify-otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ phone, otp: $('otp').value.trim(), name: $('uname').value.trim() }) });
+        const j = await r.json().catch(() => ({}));
+        if (r.status === 422) { $('nameRow').hidden = false; throw new Error('New number: enter your name too, then tap Sign in.'); }
+        if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'That code is not right.');
+        appSet('student_token', j.token || ''); appSet('token', j.jwt_token || ''); appSet('student_name', j.name || '');
+        token = j.token || j.jwt_token; start();
+      }
     } catch (err) { $('loginErr').textContent = err.message; }
+    $('otpBtn').disabled = false;
   };
-  function logout() { token = null; store.set('altro_auto_token', null); clearInterval(timer); showLogin(); }
+  function logout() { token = null; ['student_token', 'token', 'student_name'].forEach((k) => appSet(k, null)); clearInterval(timer); showLogin(); }
   $('logout').onclick = logout;
 
   // ── tabs ──
@@ -268,13 +275,17 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
     const on = devices.filter((d) => d.online).length, al = devices.reduce((n, d) => n + (d.alerts || []).length, 0);
     $('summary').textContent = devices.length + ' devices · ' + on + ' online · ' + al + ' active alert' + (al === 1 ? '' : 's');
     if (!devices.length) { box.innerHTML = '<div class="empty">' + (me && me.admin ? 'No devices yet. Add your first device in Setup.' : 'No devices are linked to your account yet. Altrobyte will add them for you.') + '</div>'; return; }
-    box.innerHTML = devices.map((d) => '<div class="card click" data-open="' + d.id + '">' +
+    const card = (d) => '<div class="card click" data-open="' + d.id + '">' +
       '<div class="row"><div class="name"><span class="dot' + (d.online ? ' on' : '') + '"></span>' + esc(d.name) + '</div><span class="meta">' + esc(ago(d.seconds_since_reading)) + '</span></div>' +
       '<div class="meta">' + esc(d.type_label) + (me.admin && d.client_name ? ' · ' + esc(d.client_name) : '') + '</div>' +
       '<div class="chips">' + (d.online ? '<span class="chip ok">Online</span>' : '<span class="chip bad">Offline</span>') + batChip(d.battery_percent) +
       (d.gps ? '<span class="chip">GPS</span>' : '') + '</div>' +
       '<div class="w">' + widgetsOf(d).map((w) => widget(d, w)).join('') + '</div>' +
-      (d.alerts || []).map((a) => '<div class="alert">' + esc(a.message) + '</div>').join('') + '</div>').join('');
+      (d.alerts || []).map((a) => '<div class="alert">' + esc(a.message) + '</div>').join('') + '</div>';
+    if (!me.admin) { box.innerHTML = devices.map(card).join(''); return; }
+    const groups = {}; devices.forEach((d) => { (groups[d.client_name || 'Altrobyte'] = groups[d.client_name || 'Altrobyte'] || []).push(d); });
+    box.innerHTML = Object.keys(groups).sort().map((g) => '<h2 style="grid-column:1/-1;margin:8px 0 0">' + esc(g) + ' <span class="meta">' + groups[g].length + ' devices</span>' +
+      (g === 'Water Tanker Monitoring' ? ' <a class="btn ghost sm" style="text-decoration:none;margin-left:6px" href="/automation/monitoring/" target="_blank" rel="noopener">Open tanker monitor</a>' : '') + '</h2>' + groups[g].map(card).join('')).join('');
   }
   async function loadDevices() {
     try { devices = (await call('/devices')).devices; renderDevices(); if (!$('map').closest('[data-pane]').hidden) drawMap(); }
@@ -362,9 +373,9 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
   async function loadSetup() {
     try {
       clients = (await call('/clients')).clients;
-      $('clientTable').innerHTML = '<tr><th>Client</th><th>Devices</th><th>Alert number</th><th>WhatsApp alerts</th><th></th></tr>' + (clients.length ? clients.map((c) =>
-        '<tr><td>' + esc(c.name) + '</td><td>' + c.devices + '</td><td>' + esc(c.alert_phone || '—') + '</td><td><button class="btn sm ' + (c.alerts_on ? '' : 'ghost') + '" data-alerts="' + c.id + '" data-on="' + (c.alerts_on ? 1 : 0) + '" type="button">' + (c.alerts_on ? 'On' : 'Off') + '</button></td>' +
-        '<td><button class="btn ghost sm" data-newcode="' + c.id + '" type="button">New access code</button></td></tr>').join('') : '<tr><td colspan="5" class="note">No clients yet.</td></tr>');
+      $('clientTable').innerHTML = '<tr><th>Client / project</th><th>Devices</th><th>Login numbers</th><th>Alert number</th><th>WhatsApp alerts</th></tr>' + (clients.length ? clients.map((c) =>
+        '<tr><td>' + esc(c.name) + '</td><td>' + c.devices + '</td><td>' + (c.phones || []).map((p) => '<span class="chip">' + esc(p) + ' <a href="#" data-rmphone="' + esc(p) + '" data-cid="' + c.id + '" style="color:var(--bad);text-decoration:none">×</a></span> ').join('') +
+        '<button class="btn ghost sm" data-addphone="' + c.id + '" type="button">+ Add</button></td><td>' + esc(c.alert_phone || '—') + '</td><td><button class="btn sm ' + (c.alerts_on ? '' : 'ghost') + '" data-alerts="' + c.id + '" data-on="' + (c.alerts_on ? 1 : 0) + '" type="button">' + (c.alerts_on ? 'On' : 'Off') + '</button></td></tr>').join('') : '<tr><td colspan="5" class="note">No clients yet.</td></tr>');
       $('dClient').innerHTML = '<option value="">Altrobyte (no client)</option>' + clients.map((c) => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('');
       $('devTable').innerHTML = '<tr><th>Device</th><th>Type</th><th>Key</th><th>Client</th><th></th></tr>' + (devices.length ? devices.map((d) =>
         '<tr><td>' + esc(d.name) + '</td><td>' + esc(d.type_label) + '</td><td><code>' + esc(d.key) + '</code></td><td><select data-assign="' + d.id + '"><option value="">Altrobyte (no client)</option>' +
@@ -375,9 +386,10 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
   $('clientAdd').onsubmit = async (e) => {
     e.preventDefault(); $('setupErr').textContent = '';
     try {
-      const j = await call('/clients', { method: 'POST', body: { name: $('cName').value.trim(), alert_phone: $('cPhone').value.trim() } });
-      $('codeBox').innerHTML = '<div class="ok-box">Access code for <b>' + esc(j.name) + '</b>: <code style="font-size:16px">' + esc(j.code) + '</code><br><span class="note">Share it with the client with the link altrobytelab.com/automation. It is shown only now.</span></div>';
-      $('cName').value = ''; $('cPhone').value = ''; loadSetup();
+      const phones = $('cLogins').value.split(/[,\s]+/).map((x) => x.replace(/\D/g, '')).filter(Boolean);
+      const j = await call('/clients', { method: 'POST', body: { name: $('cName').value.trim(), alert_phone: $('cPhone').value.trim(), phones } });
+      $('codeBox').innerHTML = '<div class="ok-box"><b>' + esc(j.name) + '</b> added. They open altrobytelab.com/automation and sign in with ' + (j.phones.length ? esc(j.phones.join(', ')) : 'a number you add below') + '.</div>';
+      ['cName', 'cPhone', 'cLogins'].forEach((k) => { $(k).value = ''; }); loadSetup();
     } catch (err) { $('setupErr').textContent = err.message; }
   };
   $('devAdd').onsubmit = async (e) => {
@@ -392,19 +404,24 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
     } catch (err) { $('setupErr').textContent = err.message; }
   };
   document.querySelector('[data-pane="setup"]').addEventListener('click', async (e) => {
-    const a = e.target.closest('[data-alerts]'), n = e.target.closest('[data-newcode]'), del = e.target.closest('[data-del]');
+    const a = e.target.closest('[data-alerts]'), add = e.target.closest('[data-addphone]'), rm = e.target.closest('[data-rmphone]'), del = e.target.closest('[data-del]');
     try {
       if (a) { await call('/clients/' + a.dataset.alerts, { method: 'PATCH', body: { alerts_on: a.dataset.on !== '1' } }); loadSetup(); }
-      if (n) {
-        if (n.dataset.sure !== '1') { n.dataset.sure = '1'; n.textContent = 'Tap again: old code stops working'; return; }
-        const j = await call('/clients/' + n.dataset.newcode, { method: 'PATCH', body: { new_code: true } });
-        $('codeBox').innerHTML = '<div class="ok-box">New access code: <code style="font-size:16px">' + esc(j.code) + '</code>. The old code no longer works.</div>'; loadSetup();
+      if (add) {
+        if (!add.dataset.open) { add.dataset.open = '1'; add.outerHTML = '<input data-newphone="' + add.dataset.addphone + '" placeholder="10-digit number, then Enter" style="width:190px">'; document.querySelector('[data-newphone]').focus(); return; }
       }
+      if (rm) { e.preventDefault(); await call('/clients/' + rm.dataset.cid, { method: 'PATCH', body: { remove_phone: rm.dataset.rmphone } }); loadSetup(); }
       if (del) {
         if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = 'Tap again to remove'; return; }
         await call('/devices/' + del.dataset.del, { method: 'DELETE' }); await loadDevices(); loadSetup();
       }
     } catch (err) { $('setupErr').textContent = err.message; }
+  });
+  document.querySelector('[data-pane="setup"]').addEventListener('keydown', async (e) => {
+    const i = e.target.closest('[data-newphone]'); if (!i || e.key !== 'Enter') return;
+    e.preventDefault();
+    try { await call('/clients/' + i.dataset.newphone, { method: 'PATCH', body: { add_phone: i.value } }); loadSetup(); }
+    catch (err) { $('setupErr').textContent = err.message; }
   });
   document.querySelector('[data-pane="setup"]').addEventListener('change', async (e) => {
     const s = e.target.closest('[data-assign]'); if (!s) return;
@@ -433,7 +450,7 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
       me = await call('/me');
       types = {}; (await call('/types')).types.forEach((t) => { types[t.key] = t; });
       $('dType').innerHTML = Object.values(types).map((t) => '<option value="' + t.key + '">' + esc(t.label) + '</option>').join('');
-      $('who').textContent = me.admin ? 'All devices' : me.name || 'My devices';
+      $('who').textContent = me.admin ? 'All projects' : me.name || 'My devices';
       $('setupTab').hidden = !me.admin;
       await loadDevices();
       clearInterval(timer); timer = setInterval(loadDevices, 15000);
