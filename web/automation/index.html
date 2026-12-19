@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Altrobyte Automation</title>
+<meta name="description" content="One platform for every Altrobyte connected device: live readings, controls, maps, alerts and developer tools.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  :root { --ink:#0B1424; --panel:#13203A; --panel2:#0F1A30; --gold:#D9A441; --soft:#F3D99B; --line:#243656; --mute:#9FB0C3;
+          --good:#4ADE80; --bad:#EF7D6D; --water:#38BDF8; --warn:#FBBF24; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background: radial-gradient(120% 90% at 80% 0%, #1B2D4F 0%, var(--ink) 60%) fixed; color:#fff;
+         font:15px/1.55 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  .wrap { max-width:1200px; margin:0 auto; padding:22px max(16px, env(safe-area-inset-left, 0px)) 60px; }
+  .tag { font-weight:700; font-size:12px; letter-spacing:3px; color:var(--gold); }
+  h1 { font-size:26px; margin:4px 0 2px; line-height:1.2; }
+  h2 { font-size:19px; margin:0 0 12px; }
+  .sub { color:var(--mute); margin:0; font-size:14px; }
+  .btn { font:700 14px "Segoe UI", sans-serif; padding:10px 16px; border:0; border-radius:12px; background:var(--gold); color:var(--ink); cursor:pointer; }
+  .btn.ghost { background:transparent; color:var(--soft); border:1px solid var(--line); }
+  .btn.sm { padding:6px 11px; font-size:12.5px; border-radius:9px; }
+  .btn.red { background:transparent; color:var(--bad); border:1px solid rgba(239,125,109,.5); }
+  input, select { font:600 14px "Segoe UI", sans-serif; padding:10px 12px; border-radius:11px; border:1px solid var(--line); background:var(--panel2); color:#fff; min-width:0; }
+  input:focus, select:focus { outline:2px solid var(--gold); border-color:transparent; }
+  label { display:grid; gap:5px; font-size:13px; color:var(--mute); }
+  .top { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; justify-content:space-between; }
+  .tabs { display:flex; gap:6px; margin:20px 0 18px; overflow-x:auto; border-bottom:1px solid var(--line); }
+  .tabs button { font:700 14px "Segoe UI", sans-serif; background:none; border:0; color:var(--mute); padding:10px 14px; cursor:pointer; border-bottom:2px solid transparent; white-space:nowrap; }
+  .tabs button.on { color:var(--soft); border-color:var(--gold); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:14px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:16px; min-width:0; }
+  .card.click { cursor:pointer; } .card.click:hover { border-color:#3a557f; }
+  .row { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+  .name { font-weight:700; font-size:16px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .meta { color:var(--mute); font-size:12.5px; }
+  .dot { width:9px; height:9px; border-radius:50%; background:var(--bad); flex:none; display:inline-block; margin-right:6px; }
+  .dot.on { background:var(--good); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+  .chip { font-size:12px; padding:3px 9px; border-radius:8px; background:rgba(255,255,255,.06); color:#D5DEEA; white-space:nowrap; }
+  .chip.ok { background:rgba(74,222,128,.12); color:var(--good); } .chip.bad { background:rgba(239,125,109,.14); color:var(--bad); }
+  .chip.warn { background:rgba(251,191,36,.12); color:var(--warn); }
+  .w { display:grid; grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:8px; margin-top:12px; }
+  .wv { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:9px 11px; min-width:0; }
+  .wv small { display:block; color:var(--mute); font-size:12px; }
+  .wv b { font-size:19px; } .wv b i { font-style:normal; font-size:12px; color:var(--mute); margin-left:3px; }
+  .gauge { height:8px; border-radius:6px; background:#0a1324; margin-top:6px; overflow:hidden; }
+  .gauge div { height:100%; background:var(--water); }
+  .sw { margin-top:6px; } .sw button { font:700 12px "Segoe UI"; padding:5px 10px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--soft); cursor:pointer; }
+  .sw button.on { background:var(--good); color:var(--ink); border-color:var(--good); }
+  .man { display:flex; flex-wrap:wrap; gap:5px; margin-top:6px; }
+  .man button { font:700 11.5px "Segoe UI"; padding:4px 8px; border-radius:7px; border:1px solid var(--line); background:transparent; color:var(--soft); cursor:pointer; }
+  .alert { margin-top:10px; padding:8px 10px; border-radius:10px; background:rgba(239,125,109,.12); color:#ffd3cc; font-size:13px; }
+  .empty { padding:40px 16px; text-align:center; color:var(--mute); border:1px dashed var(--line); border-radius:18px; }
+  #map { height:520px; border-radius:18px; border:1px solid var(--line); background:var(--panel2); }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:9px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--mute); font-weight:600; font-size:12.5px; }
+  .scroll { overflow-x:auto; }
+  code, pre { font-family:Consolas, monospace; font-size:13px; }
+  pre { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px; overflow-x:auto; white-space:pre-wrap; word-break:break-all; }
+  .form { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; align-items:end; }
+  .note { font-size:13px; color:var(--mute); }
+  .ok-box { background:rgba(74,222,128,.1); border:1px solid rgba(74,222,128,.35); border-radius:12px; padding:12px; margin-top:12px; }
+  .err { color:var(--bad); font-size:13.5px; min-height:1em; margin-top:8px; }
+  .login { max-width:420px; margin:60px auto; }
+  .seg { display:flex; gap:6px; margin:16px 0; } .seg button { flex:1; }
+  dialog { background:var(--panel); color:#fff; border:1px solid var(--line); border-radius:18px; padding:0; width:min(760px, calc(100vw - 24px)); max-height:88vh; }
+  dialog::backdrop { background:rgba(3,8,18,.7); }
+  .dh { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line); }
+  .db { padding:16px; overflow:auto; max-height:calc(88vh - 64px); }
+  svg.ch { width:100%; height:170px; display:block; background:var(--panel2); border-radius:12px; border:1px solid var(--line); }
+  .log { max-height:260px; overflow:auto; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:8px 10px; font:12.5px Consolas, monospace; }
+  .log div { border-bottom:1px solid rgba(255,255,255,.05); padding:3px 0; word-break:break-all; }
+  .tools { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px; }
+  .tools a { display:block; text-decoration:none; color:#fff; background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .tools a b { display:block; color:var(--soft); } .tools a span { color:var(--mute); font-size:13px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <section id="loginView" class="login" hidden>
+    <div class="tag">ALTROBYTE AUTOMATION</div>
+    <h1>Log in</h1>
+    <p class="sub">Your devices, live readings, controls and alerts in one place.</p>
+    <div class="seg"><button class="btn" id="segClient" type="button">Client access code</button><button class="btn ghost" id="segAdmin" type="button">Altrobyte admin</button></div>
+    <form id="clientForm" class="card" style="display:grid;gap:12px">
+      <label>Access code<input id="code" autocomplete="one-time-code" placeholder="e.g. 4F2A-9C01-B7D3" required></label>
+      <button class="btn" type="submit">Open my dashboard</button>
+    </form>
+    <form id="adminForm" class="card" style="display:grid;gap:12px" hidden>
+      <label>Email<input id="email" type="email" autocomplete="username" required></label>
+      <label>Password<input id="pw" type="password" autocomplete="current-password" required></label>
+      <button class="btn" type="submit">Log in</button>
+    </form>
+    <div class="err" id="loginErr"></div>
+  </section>
+
+  <section id="appView" hidden>
+    <div class="top">
+      <div><div class="tag">ALTROBYTE AUTOMATION</div><h1 id="who">Dashboard</h1><p class="sub" id="summary">Loading…</p></div>
+      <div style="display:flex;gap:8px"><button class="btn ghost sm" id="refresh" type="button">Refresh</button><button class="btn ghost sm" id="logout" type="button">Log out</button></div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button data-tab="devices" class="on" type="button">Devices</button>
+      <button data-tab="map" type="button">Map</button>
+      <button data-tab="alerts" type="button">Alerts</button>
+      <button data-tab="tools" type="button">Dev tools</button>
+      <button data-tab="setup" type="button" hidden id="setupTab">Setup</button>
+    </nav>
+
+    <div data-pane="devices"><div class="grid" id="devList"></div></div>
+    <div data-pane="map" hidden><div id="map"></div><p class="note">Devices that send a GPS position show on the map.</p></div>
+    <div data-pane="alerts" hidden><div class="card scroll"><table id="alertTable"></table></div>
+      <p class="note">An alert opens when a problem starts (battery under 20%, tank at 10% or less, offline over 10 minutes, or a device's own limit) and clears by itself when it ends.</p></div>
+
+    <div data-pane="tools" hidden>
+      <div class="card">
+        <h2>MQTT tester</h2>
+        <div class="form">
+          <label>Broker<select id="tBroker"><option value="wss://broker.hivemq.com:8884/mqtt">HiveMQ (public)</option><option value="wss://broker.emqx.io:8084/mqtt">EMQX (public)</option><option value="wss://test.mosquitto.org:8081/mqtt">Mosquitto (public)</option></select></label>
+          <label>Subscribe to<input id="tSub" value="altro/device/+/telemetry"></label>
+          <button class="btn" id="tConnect" type="button">Connect</button>
+        </div>
+        <div class="form" style="margin-top:10px">
+          <label>Publish topic<input id="tPubTopic" value="altro/device/demo-1/telemetry"></label>
+          <label style="grid-column:span 2">Message<input id="tPubMsg" value='{"temp": 31.5, "hum": 60, "bat": 88}'></label>
+          <button class="btn ghost" id="tPublish" type="button">Publish</button>
+        </div>
+        <p class="note" id="tState">Not connected.</p>
+        <div class="log" id="tLog"></div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>More tools</h2>
+        <div class="tools">
+          <a href="/student/dev-tools" target="_blank" rel="noopener"><b>OTA updater</b><span>Push firmware to an ESP32 over MQTT</span></a>
+          <a href="/student/dev-tools" target="_blank" rel="noopener"><b>HTTP and WebSocket testers</b><span>Send requests, watch replies</span></a>
+          <a href="/student/dev-tools" target="_blank" rel="noopener"><b>BLE tester</b><span>Scan and connect to Bluetooth devices</span></a>
+          <a href="/automation/monitoring/" target="_blank" rel="noopener"><b>Water tanker monitor</b><span>Live tanker view, device log, vendor API</span></a>
+        </div>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>Connect a new device</h2>
+        <p class="note">After a device is added in Setup, its firmware publishes JSON every few seconds and listens for commands:</p>
+        <pre>Telemetry:  altro/device/&lt;device key&gt;/telemetry    {"temp": 31.5, "hum": 60, "bat": 88}
+Commands:   altro/device/&lt;device key&gt;/cmd          {"relay": 1}
+Brokers:    broker.hivemq.com, broker.emqx.io, test.mosquitto.org  (port 1883)
+Battery:    "bat" in percent, or "sb" in millivolts (Li-ion)
+Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
+      </div>
+    </div>
+
+    <div data-pane="setup" hidden>
+      <div class="card">
+        <h2>Clients</h2>
+        <form class="form" id="clientAdd">
+          <label>Client name<input id="cName" required placeholder="e.g. Bhopal Nagar Nigam"></label>
+          <label>Alert WhatsApp number<input id="cPhone" placeholder="10-digit number"></label>
+          <button class="btn" type="submit">Add client</button>
+        </form>
+        <div id="codeBox"></div>
+        <div class="scroll" style="margin-top:12px"><table id="clientTable"></table></div>
+        <p class="note">WhatsApp alerts stay off until you turn them on for a client. Plain WhatsApp text only reaches a number that messaged us in the last 24 hours, so an approved alert template is still needed for reliable delivery.</p>
+      </div>
+      <div class="card" style="margin-top:14px">
+        <h2>Add a device</h2>
+        <form class="form" id="devAdd">
+          <label>Device name<input id="dName" required placeholder="e.g. Press 3"></label>
+          <label>Type<select id="dType"></select></label>
+          <label>Key or IMEI<input id="dKey" placeholder="leave empty to make one"></label>
+          <label>Client<select id="dClient"></select></label>
+          <label>Alert when<input id="dRuleKey" placeholder="field, e.g. temp"></label>
+          <label>is above<input id="dRuleVal" inputmode="decimal" placeholder="e.g. 80"></label>
+          <button class="btn" type="submit">Add device</button>
+        </form>
+        <div id="devBox"></div>
+        <div class="err" id="setupErr"></div>
+        <div class="scroll" style="margin-top:12px"><table id="devTable"></table></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<dialog id="detail"><div class="dh"><h2 id="dTitle" style="margin:0">Device</h2><button class="btn ghost sm" type="button" id="dClose">Close</button></div><div class="db" id="dBody"></div></dialog>
+
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+(function () {
+  const API = 'https://edu.altrobytelab.com';
+  const P = API + '/automation/platform';
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+  let token = store.get('altro_auto_token'), me = null, types = {}, devices = [], clients = [], map = null, markers = [], timer = null;
+
+  async function call(path, opt) {
+    opt = opt || {};
+    const r = await fetch(P + path, { method: opt.method || 'GET', headers: Object.assign({ 'Content-Type': 'application/json' }, token ? { Authorization: 'Bearer ' + token } : {}),
+      body: opt.body ? JSON.stringify(opt.body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401 && path !== '/client-login') { logout(); throw new Error('Please log in again.'); }
+    if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'Something went wrong. Try again.');
+    return j;
+  }
+  function ago(s) { if (s == null) return 'never'; return s < 90 ? s + ' s ago' : s < 5400 ? Math.round(s / 60) + ' min ago' : s < 172800 ? (s / 3600).toFixed(1) + ' h ago' : Math.round(s / 86400) + ' days ago'; }
+  function fmt(v) { return typeof v === 'number' ? (Math.abs(v) >= 100 ? Math.round(v) : Math.round(v * 10) / 10) : esc(v); }
+  function batChip(b) { if (b == null) return ''; const c = b < 10 ? 'bad' : b <= 20 ? 'warn' : ''; return '<span class="chip ' + c + '">Battery ' + b + '%</span>'; }
+
+  // ── login ──
+  function showLogin() { $('appView').hidden = true; $('loginView').hidden = false; }
+  $('segClient').onclick = () => { $('clientForm').hidden = false; $('adminForm').hidden = true; $('segClient').className = 'btn'; $('segAdmin').className = 'btn ghost'; };
+  $('segAdmin').onclick = () => { $('clientForm').hidden = true; $('adminForm').hidden = false; $('segAdmin').className = 'btn'; $('segClient').className = 'btn ghost'; };
+  $('clientForm').onsubmit = async (e) => {
+    e.preventDefault(); $('loginErr').textContent = '';
+    try { const j = await call('/client-login', { method: 'POST', body: { code: $('code').value.trim() } }); token = j.token; store.set('altro_auto_token', token); start(); }
+    catch (err) { $('loginErr').textContent = err.message; }
+  };
+  $('adminForm').onsubmit = async (e) => {
+    e.preventDefault(); $('loginErr').textContent = '';
+    try {
+      const r = await fetch(API + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: $('email').value.trim(), password: $('pw').value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.jwt_token) throw new Error('Email or password is not right.');
+      token = j.jwt_token; store.set('altro_auto_token', token); start();
+    } catch (err) { $('loginErr').textContent = err.message; }
+  };
+  function logout() { token = null; store.set('altro_auto_token', null); clearInterval(timer); showLogin(); }
+  $('logout').onclick = logout;
+
+  // ── tabs ──
+  $('tabs').onclick = (e) => {
+    const b = e.target.closest('button[data-tab]'); if (!b) return;
+    document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
+    document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.tab; });
+    if (b.dataset.tab === 'map') drawMap();
+    if (b.dataset.tab === 'alerts') loadAlerts();
+    if (b.dataset.tab === 'setup') loadSetup();
+  };
+
+  // ── devices ──
+  function widget(d, w) {
+    const v = d.values || {};
+    if (w.kind === 'map') return '';
+    if (w.kind === 'battery') return '';
+    if (w.kind === 'tank_manual') return '<div class="wv" style="grid-column:1/-1"><small>Manual level' + (v.manual ? ' · on' : '') + '</small><div class="man">' +
+      [0, 25, 50, 75, 100].map((x) => '<button type="button" data-man="' + x + '" data-key="' + esc(d.key) + '">' + x + '%</button>').join('') +
+      '<button type="button" data-man="off" data-key="' + esc(d.key) + '">Stop</button></div></div>';
+    const x = v[w.key];
+    if (w.kind === 'switch') return '<div class="wv"><small>' + esc(w.label) + '</small><div class="sw">' +
+      '<button type="button" data-cmd="' + esc(w.key) + '" data-val="1" data-id="' + d.id + '" class="' + (x === 1 ? 'on' : '') + '">On</button> ' +
+      '<button type="button" data-cmd="' + esc(w.key) + '" data-val="0" data-id="' + d.id + '" class="' + (x === 0 ? 'on' : '') + '">Off</button></div></div>';
+    if (w.kind === 'state') return '<div class="wv"><small>' + esc(w.label) + '</small><b>' + (x == null ? '—' : x ? 'Yes' : 'No') + '</b></div>';
+    if (w.kind === 'gauge') return '<div class="wv"><small>' + esc(w.label) + '</small><b>' + (x == null ? '—' : fmt(x) + '<i>' + esc(w.unit || '') + '</i>') + '</b>' +
+      '<div class="gauge"><div style="width:' + (x == null ? 0 : Math.max(0, Math.min(100, x))) + '%"></div></div></div>';
+    return '<div class="wv"><small>' + esc(w.label) + '</small><b>' + (x == null ? '—' : fmt(x) + '<i>' + esc(w.unit || '') + '</i>') + '</b></div>';
+  }
+  function widgetsOf(d) {
+    const t = types[d.type] || { widgets: [] };
+    if (t.widgets.length) return t.widgets;
+    return Object.keys(d.values || {}).filter((k) => typeof d.values[k] === 'number').map((k) => ({ key: k, label: k, kind: 'value', chart: true }));
+  }
+  function renderDevices() {
+    const box = $('devList');
+    const on = devices.filter((d) => d.online).length, al = devices.reduce((n, d) => n + (d.alerts || []).length, 0);
+    $('summary').textContent = devices.length + ' devices · ' + on + ' online · ' + al + ' active alert' + (al === 1 ? '' : 's');
+    if (!devices.length) { box.innerHTML = '<div class="empty">' + (me && me.admin ? 'No devices yet. Add your first device in Setup.' : 'No devices are linked to your account yet. Altrobyte will add them for you.') + '</div>'; return; }
+    box.innerHTML = devices.map((d) => '<div class="card click" data-open="' + d.id + '">' +
+      '<div class="row"><div class="name"><span class="dot' + (d.online ? ' on' : '') + '"></span>' + esc(d.name) + '</div><span class="meta">' + esc(ago(d.seconds_since_reading)) + '</span></div>' +
+      '<div class="meta">' + esc(d.type_label) + (me.admin && d.client_name ? ' · ' + esc(d.client_name) : '') + '</div>' +
+      '<div class="chips">' + (d.online ? '<span class="chip ok">Online</span>' : '<span class="chip bad">Offline</span>') + batChip(d.battery_percent) +
+      (d.gps ? '<span class="chip">GPS</span>' : '') + '</div>' +
+      '<div class="w">' + widgetsOf(d).map((w) => widget(d, w)).join('') + '</div>' +
+      (d.alerts || []).map((a) => '<div class="alert">' + esc(a.message) + '</div>').join('') + '</div>').join('');
+  }
+  async function loadDevices() {
+    try { devices = (await call('/devices')).devices; renderDevices(); if (!$('map').closest('[data-pane]').hidden) drawMap(); }
+    catch (e) { $('summary').textContent = e.message; }
+  }
+  $('refresh').onclick = loadDevices;
+
+  $('devList').onclick = async (e) => {
+    const cmd = e.target.closest('button[data-cmd]'), man = e.target.closest('button[data-man]');
+    if (cmd) {
+      e.stopPropagation(); cmd.disabled = true;
+      try { await call('/devices/' + cmd.dataset.id + '/command', { method: 'POST', body: { payload: { [cmd.dataset.cmd]: Number(cmd.dataset.val) } } }); cmd.textContent = 'Sent'; }
+      catch (err) { alertBox(err.message); }
+      setTimeout(loadDevices, 1500); return;
+    }
+    if (man) {
+      e.stopPropagation(); man.disabled = true;
+      const lv = man.dataset.man === 'off' ? null : Number(man.dataset.man);
+      try {
+        const r = await fetch(API + '/automation/tankers/' + man.dataset.key + '/manual', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ level: lv }) });
+        if (!r.ok) throw new Error('The manual level could not be set.');
+        man.textContent = 'Set';
+      } catch (err) { alertBox(err.message); }
+      setTimeout(loadDevices, 6000); return;
+    }
+    const card = e.target.closest('[data-open]'); if (card) openDetail(Number(card.dataset.open));
+  };
+  function alertBox(msg) { $('summary').textContent = msg; }
+
+  // ── detail ──
+  function chart(rows, key, unit) {
+    const pts = rows.map((r) => [Date.parse(r.at), typeof r.values[key] === 'number' ? r.values[key] : null]).filter((p) => p[1] != null);
+    if (pts.length < 2) return '<p class="note">' + esc(key) + ': not enough readings in the last 24 hours for a chart.</p>';
+    const W = 700, H = 170, pad = 30, t0 = pts[0][0], t1 = pts[pts.length - 1][0];
+    let lo = Math.min(...pts.map((p) => p[1])), hi = Math.max(...pts.map((p) => p[1])); if (hi === lo) { hi += 1; lo -= 1; }
+    const X = (t) => pad + (W - 2 * pad) * (t - t0) / Math.max(1, t1 - t0), Y = (v) => H - pad + 10 - (H - 2 * pad) * (v - lo) / (hi - lo);
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join(' ');
+    const tl = (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return '<svg class="ch" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none"><path d="' + d + '" fill="none" stroke="#38BDF8" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
+      '<text x="6" y="16" fill="#9FB0C3" font-size="12">' + fmt(hi) + ' ' + esc(unit || '') + '</text><text x="6" y="' + (H - 6) + '" fill="#9FB0C3" font-size="12">' + fmt(lo) + ' ' + esc(unit || '') + '</text>' +
+      '<text x="' + (W - 6) + '" y="' + (H - 6) + '" fill="#9FB0C3" font-size="12" text-anchor="end">' + tl(t0) + ' – ' + tl(t1) + '</text></svg>';
+  }
+  async function openDetail(id) {
+    const d = devices.find((x) => x.id === id); if (!d) return;
+    $('dTitle').textContent = d.name; const body = $('dBody');
+    body.innerHTML = '<p class="note">Loading the last 24 hours…</p>';
+    const dl = $('detail'); if (dl.showModal && !dl.open) dl.showModal(); else dl.setAttribute('open', '');
+    const t = types[d.type] || {};
+    const info = '<p class="note">' + esc(d.type_label) + ' · key <code>' + esc(d.key) + '</code> · last message ' + esc(ago(d.seconds_since_reading)) + '</p>' +
+      (t.source === 'tanker' ? '' : '<pre>Telemetry: altro/device/' + esc(d.key) + '/telemetry\nCommands:  altro/device/' + esc(d.key) + '/cmd</pre>');
+    try {
+      const h = await call('/devices/' + id + '/history?hours=24');
+      const ws = widgetsOf(d).filter((w) => w.chart || w.kind === 'gauge');
+      const charts = ws.map((w) => '<h3 style="font-size:15px;margin:14px 0 6px">' + esc(w.label) + '</h3>' + chart(h.readings, w.key, w.unit)).join('');
+      const bat = h.readings.some((r) => r.battery_percent != null) ? '<h3 style="font-size:15px;margin:14px 0 6px">Battery</h3>' + chart(h.readings.map((r) => ({ at: r.at, values: { b: r.battery_percent } })), 'b', '%') : '';
+      const last = h.readings.length ? '<h3 style="font-size:15px;margin:14px 0 6px">Latest values</h3><pre>' + esc(JSON.stringify(d.values, null, 1)) + '</pre>' : '';
+      body.innerHTML = info + (charts + bat || '<p class="note">No readings in the last 24 hours.</p>') + last;
+    } catch (e) { body.innerHTML = info + '<p class="err">' + esc(e.message) + '</p>'; }
+  }
+  $('dClose').onclick = () => { const x = $('detail'); x.close ? x.close() : x.removeAttribute('open'); };
+
+  // ── map ──
+  function drawMap() {
+    if (typeof L === 'undefined') { $('map').innerHTML = '<div class="empty">The map could not load.</div>'; return; }
+    if (!map) { map = L.map('map').setView([23.2599, 77.4126], 5); L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map); }
+    setTimeout(() => map.invalidateSize(), 50);
+    markers.forEach((m) => m.remove()); markers = [];
+    const pts = devices.filter((d) => d.gps).map((d) => { const m = L.marker([d.gps.lat, d.gps.lon]).addTo(map).bindPopup('<b>' + esc(d.name) + '</b><br>' + esc(d.type_label) + '<br>' + esc(ago(d.seconds_since_reading))); markers.push(m); return [d.gps.lat, d.gps.lon]; });
+    if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 14 });
+  }
+
+  // ── alerts ──
+  async function loadAlerts() {
+    const t = $('alertTable');
+    try {
+      const a = (await call('/alerts')).alerts;
+      t.innerHTML = '<tr><th>When</th><th>Device</th><th>Alert</th><th>Status</th>' + (me.admin ? '<th>WhatsApp</th>' : '') + '</tr>' + (a.length ? a.map((x) =>
+        '<tr><td>' + new Date(x.created_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '</td><td>' + esc(x.device) + '</td><td>' + esc(x.message) + '</td><td>' +
+        (x.active ? '<span class="chip bad">Active</span>' : '<span class="chip ok">Cleared</span>') + '</td>' + (me.admin ? '<td>' + esc(x.whatsapp || '—') + '</td>' : '') + '</tr>').join('')
+        : '<tr><td colspan="5" class="note">No alerts yet.</td></tr>');
+    } catch (e) { t.innerHTML = '<tr><td class="err">' + esc(e.message) + '</td></tr>'; }
+  }
+
+  // ── setup (admin) ──
+  async function loadSetup() {
+    try {
+      clients = (await call('/clients')).clients;
+      $('clientTable').innerHTML = '<tr><th>Client</th><th>Devices</th><th>Alert number</th><th>WhatsApp alerts</th><th></th></tr>' + (clients.length ? clients.map((c) =>
+        '<tr><td>' + esc(c.name) + '</td><td>' + c.devices + '</td><td>' + esc(c.alert_phone || '—') + '</td><td><button class="btn sm ' + (c.alerts_on ? '' : 'ghost') + '" data-alerts="' + c.id + '" data-on="' + (c.alerts_on ? 1 : 0) + '" type="button">' + (c.alerts_on ? 'On' : 'Off') + '</button></td>' +
+        '<td><button class="btn ghost sm" data-newcode="' + c.id + '" type="button">New access code</button></td></tr>').join('') : '<tr><td colspan="5" class="note">No clients yet.</td></tr>');
+      $('dClient').innerHTML = '<option value="">Altrobyte (no client)</option>' + clients.map((c) => '<option value="' + c.id + '">' + esc(c.name) + '</option>').join('');
+      $('devTable').innerHTML = '<tr><th>Device</th><th>Type</th><th>Key</th><th>Client</th><th></th></tr>' + (devices.length ? devices.map((d) =>
+        '<tr><td>' + esc(d.name) + '</td><td>' + esc(d.type_label) + '</td><td><code>' + esc(d.key) + '</code></td><td><select data-assign="' + d.id + '"><option value="">Altrobyte (no client)</option>' +
+        clients.map((c) => '<option value="' + c.id + '"' + (c.id === d.client_id ? ' selected' : '') + '>' + esc(c.name) + '</option>').join('') + '</select></td>' +
+        '<td><button class="btn red sm" data-del="' + d.id + '" type="button">Remove</button></td></tr>').join('') : '<tr><td colspan="5" class="note">No devices yet.</td></tr>');
+    } catch (e) { $('setupErr').textContent = e.message; }
+  }
+  $('clientAdd').onsubmit = async (e) => {
+    e.preventDefault(); $('setupErr').textContent = '';
+    try {
+      const j = await call('/clients', { method: 'POST', body: { name: $('cName').value.trim(), alert_phone: $('cPhone').value.trim() } });
+      $('codeBox').innerHTML = '<div class="ok-box">Access code for <b>' + esc(j.name) + '</b>: <code style="font-size:16px">' + esc(j.code) + '</code><br><span class="note">Share it with the client with the link altrobytelab.com/automation. It is shown only now.</span></div>';
+      $('cName').value = ''; $('cPhone').value = ''; loadSetup();
+    } catch (err) { $('setupErr').textContent = err.message; }
+  };
+  $('devAdd').onsubmit = async (e) => {
+    e.preventDefault(); $('setupErr').textContent = '';
+    const rk = $('dRuleKey').value.trim(), rv = $('dRuleVal').value.trim();
+    try {
+      const j = await call('/devices', { method: 'POST', body: { name: $('dName').value.trim(), type: $('dType').value, key: $('dKey').value.trim(),
+        client_id: $('dClient').value ? Number($('dClient').value) : null, rules: rk && rv !== '' ? [{ key: rk, above: Number(rv) }] : [] } });
+      $('devBox').innerHTML = '<div class="ok-box">Added with key <code>' + esc(j.key) + '</code>.' + (j.topics && j.topics.telemetry ? '<br>Telemetry: <code>' + esc(j.topics.telemetry) + '</code><br>Commands: <code>' + esc(j.topics.command) + '</code>' : '') + '</div>';
+      ['dName', 'dKey', 'dRuleKey', 'dRuleVal'].forEach((k) => { $(k).value = ''; });
+      await loadDevices(); loadSetup();
+    } catch (err) { $('setupErr').textContent = err.message; }
+  };
+  document.querySelector('[data-pane="setup"]').addEventListener('click', async (e) => {
+    const a = e.target.closest('[data-alerts]'), n = e.target.closest('[data-newcode]'), del = e.target.closest('[data-del]');
+    try {
+      if (a) { await call('/clients/' + a.dataset.alerts, { method: 'PATCH', body: { alerts_on: a.dataset.on !== '1' } }); loadSetup(); }
+      if (n) {
+        if (n.dataset.sure !== '1') { n.dataset.sure = '1'; n.textContent = 'Tap again: old code stops working'; return; }
+        const j = await call('/clients/' + n.dataset.newcode, { method: 'PATCH', body: { new_code: true } });
+        $('codeBox').innerHTML = '<div class="ok-box">New access code: <code style="font-size:16px">' + esc(j.code) + '</code>. The old code no longer works.</div>'; loadSetup();
+      }
+      if (del) {
+        if (del.dataset.sure !== '1') { del.dataset.sure = '1'; del.textContent = 'Tap again to remove'; return; }
+        await call('/devices/' + del.dataset.del, { method: 'DELETE' }); await loadDevices(); loadSetup();
+      }
+    } catch (err) { $('setupErr').textContent = err.message; }
+  });
+  document.querySelector('[data-pane="setup"]').addEventListener('change', async (e) => {
+    const s = e.target.closest('[data-assign]'); if (!s) return;
+    try { await call('/devices/' + s.dataset.assign, { method: 'PATCH', body: s.value ? { client_id: Number(s.value) } : { clear_client: true } }); await loadDevices(); loadSetup(); }
+    catch (err) { $('setupErr').textContent = err.message; }
+  });
+
+  // ── MQTT tester ──
+  let mc = null;
+  const tlog = (s) => { const box = $('tLog'); const div = document.createElement('div'); div.textContent = new Date().toLocaleTimeString() + '  ' + s; box.prepend(div); while (box.children.length > 200) box.lastChild.remove(); };
+  $('tConnect').onclick = () => {
+    if (typeof mqtt === 'undefined') { $('tState').textContent = 'The MQTT library could not load.'; return; }
+    if (mc) { mc.end(true); mc = null; $('tConnect').textContent = 'Connect'; $('tState').textContent = 'Disconnected.'; return; }
+    $('tState').textContent = 'Connecting…';
+    mc = mqtt.connect($('tBroker').value, { clientId: 'altro_tool_' + Math.random().toString(16).slice(2, 10), reconnectPeriod: 4000, connectTimeout: 8000 });
+    mc.on('connect', () => { $('tState').textContent = 'Connected. Subscribed to ' + $('tSub').value; $('tConnect').textContent = 'Disconnect'; mc.subscribe($('tSub').value); });
+    mc.on('message', (topic, msg) => tlog(topic + '  ' + msg.toString().slice(0, 400)));
+    mc.on('error', () => { $('tState').textContent = 'Connection problem. Retrying…'; });
+  };
+  $('tPublish').onclick = () => { if (!mc || !mc.connected) { $('tState').textContent = 'Connect first.'; return; } mc.publish($('tPubTopic').value, $('tPubMsg').value); tlog('sent → ' + $('tPubTopic').value); };
+
+  // ── start ──
+  async function start() {
+    $('loginView').hidden = true; $('appView').hidden = false;
+    try {
+      me = await call('/me');
+      types = {}; (await call('/types')).types.forEach((t) => { types[t.key] = t; });
+      $('dType').innerHTML = Object.values(types).map((t) => '<option value="' + t.key + '">' + esc(t.label) + '</option>').join('');
+      $('who').textContent = me.admin ? 'All devices' : me.name || 'My devices';
+      $('setupTab').hidden = !me.admin;
+      await loadDevices();
+      clearInterval(timer); timer = setInterval(loadDevices, 15000);
+    } catch (e) { if (token) $('summary').textContent = e.message; }
+  }
+  token ? start() : showLogin();
+})();
+</script>
+</body>
+</html>
