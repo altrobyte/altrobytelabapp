@@ -304,8 +304,8 @@ class _SuccessDialogState extends State<_SuccessDialog> {
           const SizedBox(width: 9),
           Expanded(
             child: Text(
-                'We have your payment reference. Once we have checked it, your '
-                'seat is confirmed and the joining link comes to you on WhatsApp.',
+                'We will check your payment. Once it is confirmed, your seat is '
+                'booked and the joining link comes to you on WhatsApp.',
                 style: GoogleFonts.inter(
                     fontSize: 11.5, height: 1.45, color: Colors.white)),
           ),

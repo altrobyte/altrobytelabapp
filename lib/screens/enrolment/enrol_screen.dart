@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../constants/app_colors.dart';
 import '../../services/api_service.dart';
 import '../../widgets/auth_sheet.dart';
+import '../../widgets/registration_success_card.dart';
 import 'plan_pay.dart';
 
 /// The page behind an enrolment form's link (/enroll/<slug>). Public: anyone with the link can open it, and fills it
@@ -150,7 +151,20 @@ class _EnrolScreenState extends State<EnrolScreen> {
           checkout: checkout,
           onPaid: (reference) async {
             final r = await ApiService.enrolPaid(widget.slug, '', reference);
-            return '${r['message'] ?? 'Thank you! We have your payment reference.'}';
+            // 19 Dec 2026, founder: a card to download and share right after paying.
+            if (mounted) {
+              final plan = '${checkout['name'] ?? 'Altrobyte'}'.split(' (').first;
+              final college = _text['college']?.text.trim() ?? '';
+              final branch = _text['branch']?.text.trim() ?? '';
+              showRegistrationSuccessDialog(context,
+                  typeLabel: 'PROGRAM',
+                  title: 'Product Engineering Program · $plan',
+                  studentName: '${done['name'] ?? ''}'.trim().isEmpty ? null : '${done['name']}',
+                  affiliation: college.isEmpty ? null : college,
+                  branch: branch.isEmpty ? null : branch,
+                  claimedPaid: true);
+            }
+            return '${r['message'] ?? 'Thank you! We will confirm your seat on WhatsApp.'}';
           },
         ),
         const SizedBox(height: 14),

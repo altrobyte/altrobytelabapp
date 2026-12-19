@@ -175,12 +175,12 @@ class _PlanPaySectionState extends State<PlanPaySection> {
             ),
         ]),
         const SizedBox(height: 18),
-        Text('After paying, enter the reference from your receipt', style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13.5)),
+        Text('After paying, tap I have paid', style: GoogleFonts.inter(fontWeight: FontWeight.w700, fontSize: 13.5)),
         const SizedBox(height: 6),
         TextField(
           controller: _ref,
           decoration: InputDecoration(
-            labelText: 'UPI reference / UTR / transaction ID',
+            labelText: 'UTR / transaction ID (optional)',
             hintText: 'e.g. 412345678901',
             isDense: true,
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
@@ -194,7 +194,7 @@ class _PlanPaySectionState extends State<PlanPaySection> {
           child: Text(_busy ? 'Sending…' : 'I have paid', style: GoogleFonts.poppins(fontWeight: FontWeight.w700)),
         ),
         const SizedBox(height: 6),
-        Text('We check it against our bank and confirm your seat on WhatsApp.',
+        Text('We check the payment with our bank and confirm your seat on WhatsApp.',
             textAlign: TextAlign.center, style: GoogleFonts.inter(fontSize: 12, color: AppColors.textSecondary, height: 1.45)),
         if (widget.onWhatsApp != null) Center(child: TextButton(onPressed: widget.onWhatsApp, child: const Text('Need help paying? Ask on WhatsApp'))),
       ],
