@@ -74,6 +74,15 @@
   .man button { padding: 5px 10px; border-radius: 999px; border: 1px solid #2B3E5A; background: transparent; color: #E8EEF6; font: 600 12.5px Inter, system-ui, sans-serif; cursor: pointer; }
   .man button.on { background: #FF6A1A; border-color: #FF6A1A; color: #fff; }
   .chip.man-on { background: #FF6A1A; color: #fff; }
+  /* device log (14 Dec 2026) */
+  .logbtn { margin-top:10px; font:600 12.5px "Segoe UI", sans-serif; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--soft); cursor:pointer; }
+  .log { list-style:none; margin:12px 0 0; padding:0; }
+  .log li { display:grid; grid-template-columns:112px minmax(0,1fr); gap:12px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .log time { color:var(--mute); font-size:13px; }
+  .log b { display:block; } .log b.good { color:var(--good); } .log b.bad { color:var(--bad); } .log b.warn { color:var(--warn); }
+  .log span { color:#C9D4E2; font-size:13.5px; }
+  .now { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-top:14px; }
+  @media (max-width:520px) { .log li { grid-template-columns:minmax(0,1fr); gap:2px; } }
 </style>
 </head>
 <body>
@@ -102,6 +111,14 @@
   <p class="foot">Readings arrive live and are not stored on this page; reload and each tanker shows again at its next reading.</p>
 </div>
 
+<dialog id="logDlg">
+  <div class="dh">
+    <h2>Device log <span id="logId" class="ago"></span></h2>
+    <button class="btn ghost" type="button" id="logClose">Close</button>
+  </div>
+  <div class="db" id="logBody"></div>
+</dialog>
+
 <dialog id="api">
   <div class="dh">
     <h2>API details for vendors</h2>
@@ -128,8 +145,10 @@
   "sensor": 1,
   "mask": 3,
   "gps": { "fix": true, "lat": 26.9124, "lon": 75.7873, "speed": 0.0, "satellites": 8 },
+  "battery_mv": 3920,
+  "battery_percent": 68,
   "received_at": "2026-12-06T08:15:30+00:00",
-  "raw": { "id": "862287076339191", "sensor": 1, "level": 50, "mask": 3, "fault": 0, "gps": { "fix": 1, "lat": 26.9124, "lon": 75.7873, "spd": 0.0, "sats": 8 } }
+  "raw": { "id": "862287076339191", "sensor": 1, "level": 50, "mask": 3, "fault": 0, "gps": { "fix": 1, "lat": 26.9124, "lon": 75.7873, "spd": 0.0, "sats": 8 }, "d": { "sb": 3920 } }
 }</pre>
     <div class="scroll"><table>
       <tr><th>Field</th><th>Meaning</th></tr>
@@ -137,6 +156,7 @@
       <tr><td><code>level_percent</code></td><td>Water level in percent; <code>null</code> when the tanker sent no level reading</td></tr>
       <tr><td><code>fault</code></td><td><code>0</code> = no fault; any other number is a fault code</td></tr>
       <tr><td><code>gps.lat</code>, <code>gps.lon</code></td><td>Location; <code>null</code> when the tanker has no GPS fix</td></tr>
+      <tr><td><code>battery_mv</code>, <code>battery_percent</code></td><td>Sensor battery in millivolts and percent (Li-ion, 4.2 V full, 3.3 V empty); <code>null</code> when the tanker does not report it</td></tr>
       <tr><td><code>received_at</code></td><td>When the reading arrived, in UTC</td></tr>
       <tr><td><code>raw</code></td><td>The tanker's message exactly as it sent it</td></tr>
     </table></div>
@@ -282,6 +302,30 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
     return Math.floor(s / 3600) + ' h ago';
   }
 
+  // Sensor battery: d.sb in millivolts (Li-ion 1S). -1, 0 or missing = unknown. Same curve as the API.
+  const BAT = [[3300, 0], [3500, 10], [3600, 20], [3700, 40], [3800, 55], [3900, 65], [4000, 80], [4100, 90], [4200, 100]];
+  const lastBat = {};
+  function batPct(mv) {
+    if (mv >= 4200) return 100;
+    if (mv <= 3300) return 0;
+    for (let i = 1; i < BAT.length; i++) {
+      const [v0, p0] = BAT[i - 1], [v1, p1] = BAT[i];
+      if (mv <= v1) return Math.round(p0 + (p1 - p0) * (mv - v0) / (v1 - v0));
+    }
+    return 100;
+  }
+  function batChip(id, d) {
+    const mv = num(d.d && d.d.sb);
+    if (mv != null && mv > 0) lastBat[id] = Math.round(mv);
+    else if (!d.manual) delete lastBat[id];
+    const v = lastBat[id];
+    const icon = '<svg width="14" height="9" viewBox="0 0 14 9" style="vertical-align:-1px;margin-right:4px"><rect x=".5" y=".5" width="11" height="8" rx="1.5" fill="none" stroke="currentColor"/><rect x="12" y="3" width="1.5" height="3" fill="currentColor"/>' +
+      (v == null ? '' : '<rect x="2" y="2" width="' + (8 * batPct(v) / 100).toFixed(1) + '" height="5" fill="currentColor"/>') + '</svg>';
+    if (v == null) return '<span class="chip" title="Battery unknown">' + icon + '—</span>';
+    const p = batPct(v), cls = p < 10 ? ' bad' : p <= 20 ? ' warn' : '';
+    return '<span class="chip' + cls + '" title="Battery ' + (v / 1000).toFixed(2) + ' V">' + icon + p + '%</span>';
+  }
+
   function render() {
     const q = $('q').value.replace(/\D/g, '');
     const rows = [...tankers.entries()].filter(([id]) => !q || id.includes(q)).sort((a, b) => b[1].at - a[1].at);
@@ -294,7 +338,7 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
         const lv0 = num(d.level), lvl = lv0 == null || lv0 < 0 ? null : lv0, pct = lvl == null ? null : Math.min(100, lvl);
         const fault = num(d.fault);
         const fix = num(g.fix) === 1 && num(g.lat) != null && num(g.lon) != null;
-        const chips = [];
+        const chips = [batChip(id, d)];
         chips.push(fault == null ? '' : fault === 0 ? '<span class="chip ok">No fault</span>' : '<span class="chip bad">Fault ' + esc(fault) + '</span>');
         chips.push(fix ? '<span class="chip ok">GPS ' + num(g.lat).toFixed(5) + ', ' + num(g.lon).toFixed(5) + '</span>' : '<span class="chip warn">No GPS fix</span>');
         if (num(g.spd) != null) chips.push('<span class="chip">Speed ' + esc(num(g.spd)) + '</span>');
@@ -310,7 +354,8 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
           '<div class="chips">' + chips.join('') + '</div>' +
           '<div class="man"><span>Manual level:</span>' + [0, 25, 50, 75, 100].map((v) =>
             '<button type="button" data-man="' + v + '" class="' + (manual[id] === v ? 'on' : '') + '">' + v + '%</button>').join('') +
-          '<button type="button" data-man="off">Stop</button></div></div></div>';
+          '<button type="button" data-man="off">Stop</button></div>' +
+          '<button type="button" class="logbtn" data-log="1">Device log</button></div></div>';
       }).join('');
     }
     if (!map) return;
@@ -348,6 +393,7 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
     const mb = e.target.closest('button[data-man]');
     if (mb) { const card = mb.closest('.card'); if (card) setManual(card.dataset.id, mb.dataset.man); return; }
     const card = e.target.closest('.card'); if (!card) return;
+    if (e.target.closest('button[data-log]')) { openLog(card.dataset.id); return; }
     selected = card.dataset.id;
     const m = markers.get(selected);
     if (m && map) { map.setView(m.getLatLng(), 15); m.openPopup(); }
@@ -356,6 +402,78 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
   $('q').addEventListener('input', render);
   setInterval(() => { document.querySelectorAll('.ago[data-at]').forEach((el) => { el.textContent = ago(+el.dataset.at) + el.textContent.slice(el.textContent.indexOf(' · ')); }); }, 5000);
   setInterval(render, 60000);
+
+  // ── Device log: built from the stored history; "d" is the device's own health report ──
+  /*LOG-START*/
+  function dur(s) { s = Math.round(s); return s < 90 ? s + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1) + ' h'; }
+  function noLevelWhy(d) {
+    if (!d) return 'Cause not known: this device firmware does not report its health.';
+    if (d.bt === 0 || d.bt === 3) return 'The cab unit\'s Bluetooth is not running. It restarts by itself after 3 minutes.';
+    if (d.ba === -1) return 'The cab unit is on and listening, but has heard nothing from the tank unit since it started. Check the tank unit\'s cells, switch and distance.';
+    return 'The cab unit\'s Bluetooth reports it is running, but the tank unit is not heard. Likely: cells empty, switched off, or too far away.';
+  }
+  // rows: oldest first, as the history API returns them. Result: events, oldest first.
+  function buildLog(rows, nowMs) {
+    const GAP = 120, out = [];
+    const add = (t, kind, title, text) => out.push({ t, kind, title, text: text || '' });
+    let prev = null, man = null, downAt = null, lastManT = 0;
+    const endMan = () => { if (man) { add(lastManT, 'warn', 'Manual level ended', 'Set by hand for ' + dur((lastManT - man) / 1000) + '.'); man = null; } };
+    for (const r of rows) {
+      const t = Date.parse(r.received_at), raw = r.raw || {}, d = raw.d && typeof raw.d === 'object' ? raw.d : null;
+      if (man && t - lastManT > GAP * 1000) endMan();
+      if (raw.manual) {
+        if (!man) { man = t; add(t, 'warn', 'Manual level started', 'Levels shown from here are set by hand, not measured.'); }
+        lastManT = t; continue;
+      }
+      const ok = r.sensor === 1 && r.level_percent != null;
+      if (prev) {
+        const gap = (t - prev.t) / 1000, restarted = d && prev.d && d.up < prev.d.up;
+        const self = prev.d && prev.d.ev === 'ec_restart';
+        if (restarted && self) add(t, 'warn', 'Cab unit restarted itself', 'It had no level reading, so it restarted to recover. Offline for ' + dur(gap) + '.');
+        else if (gap > GAP || restarted) {
+          const why = restarted || (d && d.up < gap) ? 'It restarted: power was cut, the reset was pressed, or it crashed.'
+            : d && prev.d ? 'It stayed powered the whole time, so the mobile network or internet was lost.'
+            : 'Power cut or network loss; this device firmware does not say which.';
+          if (gap > GAP) add(prev.t, 'bad', 'Cab unit went offline', 'No message for ' + dur(gap) + '. ' + why);
+          add(t, 'good', restarted && gap <= GAP ? 'Cab unit restarted' : 'Cab unit is back online', restarted && gap <= GAP ? why : '');
+        }
+        if (prev.ok && !ok) { downAt = prev.t; add(prev.t, 'bad', 'Level reading stopped', noLevelWhy(d)); }
+        else if (!prev.ok && ok) { add(t, 'good', 'Level reading is back', downAt ? 'It was missing for ' + dur((t - downAt) / 1000) + '.' : ''); downAt = null; }
+        if (ok && prev.ok && num(r.fault) && !num(prev.fault)) add(t, 'bad', 'Level sensor fault', 'An upper electrode reads wet while a lower one reads dry. Check the probe wiring.');
+        else if (ok && num(prev.fault) && !num(r.fault)) add(t, 'good', 'Level sensor fault cleared');
+      } else if (!ok) { add(t, 'bad', 'No level reading at the start of this log', noLevelWhy(d)); downAt = t; }
+      if (d && d.ev === 'bt_restart') add(t, 'warn', 'Bluetooth restarted automatically', 'No level reading for ' + (d.ba >= 0 ? dur(d.ba) : 'a while') + '.');
+      prev = { t, ok, d, fault: r.fault };
+    }
+    if (man && nowMs - lastManT > GAP * 1000) endMan();
+    if (prev && (nowMs - prev.t) / 1000 > GAP) add(prev.t, 'bad', 'Cab unit is offline', 'Last message ' + dur((nowMs - prev.t) / 1000) + ' ago. Power is cut or there is no network; the log says which once it is back.');
+    return { events: out, last: prev, manual: !!man };
+  }
+  /*LOG-END*/
+  function openLog(id) {
+    const dl = $('logDlg'), body = $('logBody');
+    $('logId').textContent = id; body.innerHTML = '<p>Loading the last 24 hours…</p>';
+    if (dl.showModal) { if (!dl.open) dl.showModal(); } else dl.setAttribute('open', '');
+    fetch(API + encodeURIComponent(id) + '/history?hours=24&limit=5000').then((r) => r.ok ? r.json() : Promise.reject(r)).then((j) => {
+      if ($('logId').textContent !== id) return;
+      const rows = (j.readings || []).slice().reverse();
+      if (!rows.length) { body.innerHTML = '<p>No messages from this tanker in the last 24 hours.</p>'; return; }
+      const L = buildLog(rows, Date.now()), d = L.last && L.last.d, age = L.last ? (Date.now() - L.last.t) / 1000 : null;
+      const bt = { 0: 'starting', 1: 'on', 2: 'on', 3: 'error' };
+      const now = age == null ? 'Only manual levels in this period.' : (age > 120 ? 'Cab unit offline, last message ' + dur(age) + ' ago' : 'Cab unit online') + ' · ' +
+        (L.last.ok ? 'level reading OK' : 'no level reading') + (L.manual ? ' · manual level is on' : '') +
+        (d ? '<br><span style="color:var(--mute);font-size:13px">Running for ' + esc(dur(d.up)) + ' · mobile signal ' + (d.csq > 31 ? 'unknown' : esc(d.csq) + '/31') +
+          ' · Bluetooth ' + esc(bt[d.bt] || 'unknown') + (d.ba >= 0 ? ' · last heard the tank unit ' + esc(dur(d.ba)) + ' before that message' : '') + '</span>'
+          : '<br><span style="color:var(--mute);font-size:13px">This device firmware sends no health report, so causes are limited.</span>');
+      const t0 = Date.parse(rows[0].received_at);
+      body.innerHTML = '<div class="now">' + now + '</div><ul class="log">' + (L.events.length ? L.events.sort((a, b) => b.t - a.t).slice(0, 200).map((e) =>
+        '<li><time>' + new Date(e.t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + '</time><div><b class="' + e.kind + '">' + esc(e.title) + '</b>' +
+        (e.text ? '<span>' + esc(e.text) + '</span>' : '') + '</div></li>').join('') : '<li><time></time><div>No problems in this period.</div></li>') + '</ul>' +
+        '<p style="font-size:13px;color:var(--mute)">Covers messages since ' + new Date(t0).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) + '.</p>';
+    }).catch(() => { if ($('logId').textContent === id) body.innerHTML = '<p>The log could not load. Close it and try again.</p>'; });
+  }
+  $('logClose').addEventListener('click', () => { const x = $('logDlg'); if (x.close) x.close(); else x.removeAttribute('open'); });
+  $('logDlg').addEventListener('click', (e) => { if (e.target === $('logDlg') && $('logDlg').close) $('logDlg').close(); });
 
   // ── API panel ──
   const dlg = $('api');
