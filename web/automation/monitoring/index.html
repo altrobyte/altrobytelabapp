@@ -74,6 +74,11 @@
   .man button { padding: 5px 10px; border-radius: 999px; border: 1px solid #2B3E5A; background: transparent; color: #E8EEF6; font: 600 12.5px Inter, system-ui, sans-serif; cursor: pointer; }
   .man button.on { background: #FF6A1A; border-color: #FF6A1A; color: #fff; }
   .chip.man-on { background: #FF6A1A; color: #fff; }
+  /* config mode (20 Dec 2026) */
+  .svcbtn { margin-top:10px; margin-right:6px; font:600 12.5px "Segoe UI", sans-serif; padding:6px 12px; border-radius:8px; border:1px solid #2A9D8F; background:transparent; color:#7FE0D3; cursor:pointer; }
+  .svcbtn:disabled { border-color:var(--line); color:var(--mute); cursor:not-allowed; }
+  .svc { margin-top:8px; padding:8px 10px; border-radius:10px; font-size:13px; line-height:1.45; background:rgba(42,157,143,.14); color:#CFF5EF; }
+  .svc.bad { background:rgba(239,125,109,.14); color:#ffd3cc; }
   /* device log (14 Dec 2026) */
   .logbtn { margin-top:10px; font:600 12.5px "Segoe UI", sans-serif; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--soft); cursor:pointer; }
   .log { list-style:none; margin:12px 0 0; padding:0; }
@@ -152,7 +157,9 @@
 }</pre>
     <div class="scroll"><table>
       <tr><th>Field</th><th>Meaning</th></tr>
-      <tr><td><code>online</code></td><td><code>true</code> if the tanker sent a reading in the last 5 minutes</td></tr>
+      <tr><td><code>online</code></td><td><code>true</code> if the tanker sent a reading in the last max(120, 2 × <code>sensor_interval_s</code> + 30) seconds</td></tr>
+      <tr><td><code>service_status</code></td><td>Config mode: <code>0</code> none, <code>1</code> waiting for the sensor, <code>3</code> sensor in config mode, <code>4</code> expired (sensor not found in 30 min); <code>null</code> = old firmware</td></tr>
+      <tr><td><code>sensor_interval_s</code></td><td>The sensor's report interval in seconds (<code>0</code> = old sensor)</td></tr>
       <tr><td><code>level_percent</code></td><td>Water level in percent; <code>null</code> when the tanker sent no level reading</td></tr>
       <tr><td><code>fault</code></td><td><code>0</code> = no fault; any other number is a fault code</td></tr>
       <tr><td><code>gps.lat</code>, <code>gps.lon</code></td><td>Location; <code>null</code> when the tanker has no GPS fix</td></tr>
@@ -253,7 +260,6 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
     { name: 'Mosquitto', url: 'wss://test.mosquitto.org:8081/mqtt' },
   ];
   const TOPIC = 'altro/watertanker/+/telemetry';
-  const STALE_MS = 3 * 60 * 1000;
   const params = new URLSearchParams(location.search);
   const tankers = new Map();   // imei -> {d, at, via}
   let selected = params.get('id') || '';
@@ -346,7 +352,7 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
         if (d.manual) chips.push('<span class="chip man-on">MANUAL</span>');
         if (d.sensor != null) chips.push('<span class="chip">Sensor ' + esc(d.sensor) + '</span>');
         if (d.mask != null) chips.push('<span class="chip">Mask ' + esc(d.mask) + '</span>');
-        const stale = Date.now() - t.at > STALE_MS;
+        const stale = Date.now() - t.at > staleMs(d);
         return '<div class="card' + (stale ? ' stale' : '') + (id === selected ? ' sel' : '') + '" data-id="' + esc(id) + '">' +
           '<div class="tank"><div class="w" style="height:' + (pct == null ? 0 : pct) + '%"></div><div class="p">' + (pct == null ? '–' : Math.round(lvl) + '%') + '</div></div>' +
           '<div style="min-width:0"><div class="top"><span class="imei">' + esc(id) + '</span><span class="ago" data-at="' + t.at + '">' + ago(t.at) + ' · ' + esc(t.via) + '</span></div>' +
@@ -355,7 +361,8 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
           '<div class="man"><span>Manual level:</span>' + [0, 25, 50, 75, 100].map((v) =>
             '<button type="button" data-man="' + v + '" class="' + (manual[id] === v ? 'on' : '') + '">' + v + '%</button>').join('') +
           '<button type="button" data-man="off">Stop</button></div>' +
-          '<button type="button" class="logbtn" data-log="1">Device log</button></div></div>';
+          svcStatus(id, t) +
+          svcButton(d) + '<button type="button" class="logbtn" data-log="1">Device log</button></div></div>';
       }).join('');
     }
     if (!map) return;
@@ -389,7 +396,44 @@ mosquitto_sub -h broker.hivemq.com -p 1883 -q 1 -v -t "altro/watertanker/+/telem
   const seenManual = new Set();
   setInterval(() => { for (const id of tankers.keys()) if (!seenManual.has(id)) { seenManual.add(id); loadManual(id); } }, 2000);
 
+  // ── Config mode (20 Dec 2026): POST /service sends "svc" to the tanker; the device reports progress in d.sv ──
+  // KNOWN GAP: public broker, no auth on the command. Later: command signing or a private broker.
+  const SVC_SHOW_MS = 35 * 60 * 1000;
+  const svcAt = {};
+  function staleMs(d) { const sp = num(d.d && d.d.sp) || 0; return Math.max(120, 2 * sp + 30) * 1000; }
+  function svcButton(d) {
+    const ok = d.d && typeof d.d === 'object' && 'sv' in d.d;
+    return '<button type="button" class="svcbtn" data-svc="1"' + (ok ? '' : ' disabled title="This tanker\'s firmware does not support config mode yet"') + '>Config mode</button>';
+  }
+  function svcStatus(id, t) {
+    const at = svcAt[id];
+    if (!at || Date.now() - at > SVC_SHOW_MS) return '';
+    const sv = num(t.d.d && t.d.d.sv);
+    if (t.at < at || sv == null || sv === 0) return '<div class="svc">Config request sent. Waiting for the tanker to reply…</div>';
+    if (sv === 1) return '<div class="svc">Waiting for the sensor… (up to 1 minute)</div>';
+    if (sv === 3) return '<div class="svc"><b>Sensor is in config mode.</b> Near the tanker, connect your phone to the WiFi <b>ALTRO-SNS-xxxx</b> and open <b>192.168.4.1</b> in the browser. (If no phone connects it closes in 2 minutes; 30 minutes at most.)</div>';
+    if (sv === 4) return '<div class="svc bad">Sensor not found. Try again.</div>';
+    return '';
+  }
+  function loadSvc() {
+    fetch(API.slice(0, -1)).then((r) => r.json()).then((j) => {
+      (j.tankers || []).forEach((x) => { if (x.svc_requested_at) svcAt[x.imei] = Date.parse(x.svc_requested_at); });
+      render();
+    }).catch(() => {});
+  }
+  loadSvc(); setInterval(loadSvc, 60000);
+  function requestSvc(id, btn) {
+    if (!confirm('Put the sensor of tanker ' + id + ' in config mode?\n\nThe sensor will open its setup WiFi for up to 30 minutes.')) return;
+    btn.disabled = true; btn.textContent = 'Sending…';
+    fetch(API + encodeURIComponent(id) + '/service', { method: 'POST' })
+      .then((r) => r.json().then((j) => (r.ok ? j : Promise.reject(j))))
+      .then((j) => { svcAt[id] = Date.parse(j.svc_requested_at) || Date.now(); render(); })
+      .catch((j) => { alert((j && j.detail) || 'Could not send the config command. Try again.'); render(); });
+  }
+
   $('list').addEventListener('click', (e) => {
+    const sb = e.target.closest('button[data-svc]');
+    if (sb) { const card = sb.closest('.card'); if (card && !sb.disabled) requestSvc(card.dataset.id, sb); return; }
     const mb = e.target.closest('button[data-man]');
     if (mb) { const card = mb.closest('.card'); if (card) setManual(card.dataset.id, mb.dataset.man); return; }
     const card = e.target.closest('.card'); if (!card) return;
