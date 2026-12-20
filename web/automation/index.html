@@ -62,6 +62,12 @@
   pre { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:12px; overflow-x:auto; white-space:pre-wrap; word-break:break-all; }
   .form { display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; align-items:end; }
   .note { font-size:13px; color:var(--mute); }
+  .cal { border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin:4px 0 14px; background:var(--panel2); }
+  .cal h3 { margin:0 0 8px; font-size:16px; } .cal .kv { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:8px; }
+  .cal .kv div { font-size:13px; color:var(--mute); } .cal .kv b { display:block; font-size:17px; color:var(--soft); }
+  .cal .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; } .cal .btn:disabled { opacity:.45; cursor:not-allowed; }
+  .cal .msg { margin-top:10px; font-size:14px; } .cal .msg.ok { color:#7FE0A0; } .cal .msg.bad { color:var(--bad); }
+  .cal details { margin-top:12px; font-size:13px; } .cal input { width:110px; padding:7px 9px; border-radius:8px; border:1px solid var(--line); background:transparent; color:inherit; font:14px Consolas, monospace; }
   .ok-box { background:rgba(74,222,128,.1); border:1px solid rgba(74,222,128,.35); border-radius:12px; padding:12px; margin-top:12px; }
   .err { color:var(--bad); font-size:13.5px; min-height:1em; margin-top:8px; }
   .login { max-width:420px; margin:60px auto; }
@@ -69,7 +75,8 @@
   dialog { background:var(--panel); color:#fff; border:1px solid var(--line); border-radius:18px; padding:0; width:min(760px, calc(100vw - 24px)); max-height:88vh; }
   dialog::backdrop { background:rgba(3,8,18,.7); }
   .dh { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:14px 16px; border-bottom:1px solid var(--line); }
-  .db { padding:16px; overflow:auto; max-height:calc(88vh - 64px); }
+  .dh { justify-content:flex-start; }
+  .dlive { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-bottom:14px; }
   .spark { margin-top:10px; } .spark small { color:var(--muted,#9FB0C3); font-size:12px; } .spark svg { width:100%; height:64px; display:block; background:var(--panel2); border-radius:10px; border:1px solid var(--line); margin-top:4px; }
   svg.ch { width:100%; height:170px; display:block; background:var(--panel2); border-radius:12px; border:1px solid var(--line); }
   .log { max-height:260px; overflow:auto; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:8px 10px; font:12.5px Consolas, monospace; }
@@ -111,6 +118,7 @@
     </nav>
 
     <div data-pane="devices"><div class="grid" id="devList"></div></div>
+    <div data-pane="device" id="detail" hidden><div class="dh" style="padding:0 0 12px;border:0"><button class="btn ghost sm" type="button" id="dClose">← All devices</button><h2 id="dTitle" style="margin:0;flex:1">Device</h2></div><div id="dBody"></div></div>
     <div data-pane="map" hidden><div id="map"></div><p class="note">Devices that send a GPS position show on the map.</p></div>
     <div data-pane="alerts" hidden><div class="card scroll"><table id="alertTable"></table></div>
       <p class="note">An alert opens when a problem starts (battery under 20%, tank at 10% or less, offline over 10 minutes, or a device's own limit) and clears by itself when it ends.</p></div>
@@ -183,7 +191,6 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
   </section>
 </div>
 
-<dialog id="detail"><div class="dh"><h2 id="dTitle" style="margin:0">Device</h2><button class="btn ghost sm" type="button" id="dClose">Close</button></div><div class="db" id="dBody"></div></dialog>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -244,6 +251,7 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
     const b = e.target.closest('button[data-tab]'); if (!b) return;
     document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x === b));
     document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.tab; });
+    detailId = null; clearInterval(calTimer);
     if (b.dataset.tab === 'map') drawMap();
     if (b.dataset.tab === 'alerts') loadAlerts();
     if (b.dataset.tab === 'setup') loadSetup();
@@ -319,12 +327,12 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
     }));
   }
   async function loadDevices() {
-    try { devices = (await call('/devices')).devices; renderDevices(); loadSparks(); if (!$('map').closest('[data-pane]').hidden) drawMap(); }
+    try { devices = (await call('/devices')).devices; renderDevices(); refreshDetail(); loadSparks(); if (!$('map').closest('[data-pane]').hidden) drawMap(); }
     catch (e) { $('summary').textContent = e.message; }
   }
   $('refresh').onclick = loadDevices;
 
-  $('devList').onclick = async (e) => {
+  async function act(e) {
     const cmd = e.target.closest('button[data-cmd]'), man = e.target.closest('button[data-man]');
     if (cmd) {
       e.stopPropagation(); cmd.disabled = true;
@@ -343,7 +351,9 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
       setTimeout(loadDevices, 6000); return;
     }
     const card = e.target.closest('[data-open]'); if (card) openDetail(Number(card.dataset.open));
-  };
+  }
+  $('devList').onclick = act;
+  $('dBody').addEventListener('click', act);
   function alertBox(msg) { $('summary').textContent = msg; }
 
   // ── detail ──
@@ -363,7 +373,10 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
     const d = devices.find((x) => x.id === id); if (!d) return;
     $('dTitle').textContent = d.name; const body = $('dBody');
     body.innerHTML = '<p class="note">Loading the last 24 hours…</p>';
-    const dl = $('detail'); if (dl.showModal && !dl.open) dl.showModal(); else dl.setAttribute('open', '');
+    if (location.hash !== '#device-' + id) history.pushState(null, '', '#device-' + id);
+    $('tabs').hidden = true; document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== 'device'; });
+    detailId = id; window.scrollTo(0, 0);
+    const tank = d.type === 'water_tank';
     const t = types[d.type] || {};
     const info = '<p class="note">' + esc(d.type_label) + ' · key <code>' + esc(d.key) + '</code> · last message ' + esc(ago(d.seconds_since_reading)) + '</p>' +
       (t.source === 'tanker' ? '' : '<pre>Telemetry: altro/device/' + esc(d.key) + '/telemetry\nCommands:  altro/device/' + esc(d.key) + '/cmd</pre>');
@@ -373,10 +386,121 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
       const charts = ws.map((w) => '<h3 style="font-size:15px;margin:14px 0 6px">' + esc(w.label) + '</h3>' + chart(h.readings, w.key, w.unit)).join('');
       const bat = h.readings.some((r) => r.battery_percent != null) ? '<h3 style="font-size:15px;margin:14px 0 6px">Battery</h3>' + chart(h.readings.map((r) => ({ at: r.at, values: { b: r.battery_percent } })), 'b', '%') : '';
       const last = h.readings.length ? '<h3 style="font-size:15px;margin:14px 0 6px">Latest values</h3><pre>' + esc(JSON.stringify(d.values, null, 1)) + '</pre>' : '';
-      body.innerHTML = info + (charts + bat || '<p class="note">No readings in the last 24 hours.</p>') + last;
+      body.innerHTML = '<div class="dlive" id="dLive">' + liveHtml(d) + '</div>' + (me.admin && tank ? svcSkeleton() + calSkeleton() : '') + info + (charts + bat || '<p class="note">No readings in the last 24 hours.</p>') + last;
+      if (me.admin && d.type === 'water_tank') startCal(id);
     } catch (e) { body.innerHTML = info + '<p class="err">' + esc(e.message) + '</p>'; }
   }
-  $('dClose').onclick = () => { const x = $('detail'); x.close ? x.close() : x.removeAttribute('open'); };
+  // ── Device page (20 Dec 2026, founder: tap a tanker -> its own page with all details and settings) ──
+  let detailId = null;
+  function liveHtml(d) {
+    return '<div class="card"><div class="chips" style="margin-top:0">' + (d.online ? '<span class="chip ok">Online</span>' : '<span class="chip bad">Offline</span>') + batChip(d.battery_percent) +
+      (d.gps ? '<span class="chip">GPS</span>' : '') + '</div><div class="meta" style="margin-top:6px">' + esc(d.type_label) + (d.client_name ? ' · ' + esc(d.client_name) : '') + ' · last message ' + esc(ago(d.seconds_since_reading)) + '</div>' +
+      (d.alerts || []).map((a) => '<div class="alert">' + esc(a.message) + '</div>').join('') + '</div>' +
+      '<div class="card"><div class="w" style="margin-top:0">' + widgetsOf(d).map((w) => widget(d, w)).join('') + '</div></div>';
+  }
+  function refreshDetail() {
+    if (detailId == null || !$('dLive')) return;
+    const d = devices.find((x) => x.id === detailId); if (d) $('dLive').innerHTML = liveHtml(d);
+  }
+  function closeDetail(push) {
+    detailId = null; clearInterval(calTimer); $('tabs').hidden = false;
+    document.querySelectorAll('#tabs button').forEach((x) => x.classList.toggle('on', x.dataset.tab === 'devices'));
+    document.querySelectorAll('[data-pane]').forEach((p) => { p.hidden = p.dataset.pane !== 'devices'; });
+    if (push && location.hash) history.pushState(null, '', location.pathname);
+  }
+  function routeHash() {
+    const m = /^#device-(\d+)$/.exec(location.hash);
+    if (m && devices.some((x) => x.id === Number(m[1]))) openDetail(Number(m[1]));
+    else if (detailId != null) closeDetail(false);
+  }
+  window.addEventListener('popstate', routeHash);
+
+  // Config mode (sensor setup WiFi), same command as the tanker monitor: POST /automation/tankers/<imei>/service
+  function svcSkeleton() {
+    return '<div class="cal" id="svcBox"><h3>कॉन्फ़िग मोड (सेंसर WiFi सेटअप)</h3><div class="btns" style="margin-top:0"><button class="btn sm" type="button" id="svcBtn" disabled>कॉन्फ़िग मोड चालू करें</button></div><div class="msg" id="svcMsg"></div></div>';
+  }
+  function showSvc(t) {
+    if (!$('svcBox')) return;
+    const ok = t.service_status != null, btn = $('svcBtn');
+    if (!btn.dataset.busy) btn.disabled = !ok;
+    let m = ok ? '' : 'इस टैंकर का फ़र्मवेयर कॉन्फ़िग मोड नहीं जानता।', cls = ok ? '' : 'bad';
+    if (ok && t.svc_active) {
+      const replied = t.received_at && t.svc_requested_at && Date.parse(t.received_at) > Date.parse(t.svc_requested_at);
+      if (!replied || t.service_status === 0) m = 'भेजा गया, टैंकर के जवाब का इंतज़ार…';
+      else if (t.service_status === 1) m = 'सेंसर का इंतज़ार… (1 मिनट तक)';
+      else if (t.service_status === 3) { m = 'सेंसर कॉन्फ़िग मोड में। टैंकर के पास मोबाइल को WiFi ALTRO-SNS-xxxx से जोड़ें, ब्राउज़र में 192.168.4.1 खोलें। (फ़ोन न जुड़े तो 2 मिनट में बंद, अधिकतम 30 मिनट)'; cls = 'ok'; }
+      else if (t.service_status === 4) { m = 'सेंसर नहीं मिला, दोबारा कोशिश करें'; cls = 'bad'; }
+    }
+    $('svcMsg').className = 'msg ' + cls; $('svcMsg').textContent = m;
+  }
+  async function loadSvc(key) { try { const r = await fetch(API + '/automation/tankers/' + encodeURIComponent(key)); if (r.ok) showSvc(await r.json()); } catch (e) { /* page still works */ } }
+  $('dBody').addEventListener('click', async (e) => {
+    const b = e.target.closest('#svcBtn'); if (!b || b.disabled) return;
+    const d = devices.find((x) => x.id === detailId); if (!d) return;
+    if (!confirm('टैंकर ' + d.name + ' का सेंसर कॉन्फ़िग मोड में डालें? सेंसर 30 मिनट तक अपना सेटअप WiFi खोलेगा।')) return;
+    b.dataset.busy = '1'; b.disabled = true;
+    try {
+      const r = await fetch(API + '/automation/tankers/' + encodeURIComponent(d.key) + '/service', { method: 'POST' });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'कमांड नहीं भेज पाए। दोबारा कोशिश करें।');
+      await loadSvc(d.key);
+    } catch (err) { $('svcMsg').className = 'msg bad'; $('svcMsg').textContent = err.message; }
+    finally { delete b.dataset.busy; b.disabled = false; }
+  });
+
+  // ── Remote calibration (20 Dec 2026): admin only; the EC200 keeps the values, the server sends "cal ..." over MQTT ──
+  let calTimer = null, calDev = null;
+  const hiAgo = (s) => s == null ? '—' : s < 90 ? s + ' सेकंड पहले' : s < 5400 ? Math.round(s / 60) + ' मिनट पहले' : (s / 3600).toFixed(1) + ' घंटे पहले';
+  function calSkeleton() {
+    return '<div class="cal" id="cal"><h3>कैलिब्रेशन</h3><div class="kv">' +
+      '<div>अभी का लेवल<b id="cLv">—</b></div><div>Raw<b id="cRaw">—</b></div><div>आखिरी रिपोर्ट<b id="cAge">—</b></div><div>कैलिब्रेशन<b id="cCur">—</b></div></div>' +
+      '<div class="btns"><button class="btn sm" type="button" data-cal="e">खाली सेट करें</button><button class="btn sm" type="button" data-cal="f">भरा सेट करें</button>' +
+      '<button class="btn red sm" type="button" data-cal="off">कैलिब्रेशन बंद करें</button></div>' +
+      '<div class="msg" id="cMsg"></div>' +
+      '<details><summary>टेक्नीशियन</summary><p class="note">दोनों raw वैल्यू सीधे सेट करें (µs)। खाली 0 से बड़ा, भरा खाली से कम से कम 10 ज़्यादा और 10000 से कम।</p>' +
+      'खाली raw <input id="cE" type="number" min="1" max="9989" inputmode="numeric"> भरा raw <input id="cF" type="number" min="11" max="9999" inputmode="numeric"> ' +
+      '<button class="btn sm" type="button" data-cal="set">भेजें</button><div class="note" id="cLog" style="margin-top:10px"></div></details></div>';
+  }
+  function calMsg(last) {
+    if (!last) return ['', ''];
+    const c = last.command, when = ' (' + new Date(last.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ')';
+    if (last.state === 'pending') return ['', 'भेजा गया, पुष्टि का इंतज़ार…' + when];
+    if (last.state === 'failed') return ['bad', 'पुष्टि नहीं मिली, दोबारा भेजें' + when];
+    if (last.state === 'saved_half') return ['ok', (c === 'cal e' ? 'खाली सेव हुआ, अब भरा सेट करें' : 'भरा सेव हुआ, अब खाली सेट करें') + when];
+    return ['ok', (c === 'cal e' ? '✓ खाली सेट हो गया' : c === 'cal f' ? '✓ भरा सेट हो गया' : c === 'cal off' ? '✓ बंद' : '✓ खाली और भरा सेट हो गए') + when];
+  }
+  let calFilled = false;
+  function showCal(v) {
+    if (!$('cal')) return;
+    $('cLv').textContent = v.level == null ? '—' : fmt(v.level) + '%';
+    $('cRaw').textContent = v.raw == null ? '—' : fmt(v.raw) + ' µs';
+    $('cAge').textContent = hiAgo(v.report_age_s);
+    $('cCur').textContent = v.calibration_on ? 'खाली = ' + fmt(v.ce) + ' µs, भरा = ' + fmt(v.cf) + ' µs' : 'बंद (सेंसर का अपना)';
+    document.querySelectorAll('#cal button[data-cal]').forEach((b) => { if (!b.dataset.busy) b.disabled = !v.fresh; });
+    const m = v.fresh ? calMsg(v.last) : ['bad', 'सेंसर की ताज़ा रिपोर्ट नहीं है, रुकें'];
+    $('cMsg').className = 'msg ' + m[0]; $('cMsg').textContent = m[1];
+    if (!calFilled && v.calibration_on) { $('cE').value = Math.round(v.ce); $('cF').value = Math.round(v.cf); calFilled = true; }
+    if (v.log) $('cLog').innerHTML = v.log.length ? '<b>पिछली कमांड</b><br>' + v.log.map((r) => esc(new Date(r.at).toLocaleString()) + ' · ' + esc(r.command) + ' · raw ' + (r.raw_at_send == null ? '—' : fmt(r.raw_at_send)) + ' · ' + esc(r.by)).join('<br>') : '';
+  }
+  async function loadCal() { const dv = devices.find((x) => x.id === calDev); if (dv && $('svcBox')) loadSvc(dv.key); try { showCal(await call('/devices/' + calDev + '/calibration')); } catch (e) { if ($('cMsg')) { $('cMsg').className = 'msg bad'; $('cMsg').textContent = e.message; } } }
+  function startCal(id) { calDev = id; calFilled = false; clearInterval(calTimer); loadCal(); calTimer = setInterval(loadCal, 10000); }
+  const CAL_ASK = { e: 'टैंकर पूरा खाली है? भरने/खाली करने के बाद 2 मिनट रुके?', f: 'टैंकर पूरा भरा है? भरने/खाली करने के बाद 2 मिनट रुके?', off: 'कैलिब्रेशन बंद करें? लेवल फिर सेंसर का अपना दिखेगा।' };
+  $('dBody').addEventListener('click', async (e) => {
+    const b = e.target.closest('#cal button[data-cal]'); if (!b || b.disabled) return;
+    const cmd = b.dataset.cal, body = { cmd };
+    if (cmd === 'set') {
+      const ev = Number($('cE').value), fv = Number($('cF').value);
+      if (!(Number.isInteger(ev) && Number.isInteger(fv) && ev > 0 && fv >= ev + 10 && fv < 10000)) { $('cMsg').className = 'msg bad'; $('cMsg').textContent = 'खाली raw 0 से बड़ा हो, भरा raw खाली से कम से कम 10 ज़्यादा और 10000 से कम हो।'; return; }
+      if (!confirm('खाली = ' + ev + ' µs, भरा = ' + fv + ' µs भेजें?')) return;
+      body.e = ev; body.f = fv;
+    } else if (!confirm(CAL_ASK[cmd])) return;
+    b.dataset.busy = '1'; b.disabled = true;
+    try { const v = await call('/devices/' + calDev + '/calibration', { method: 'POST', body }); showCal(v); loadCal(); }
+    catch (err) { $('cMsg').className = 'msg bad'; $('cMsg').textContent = err.message; }
+    finally { delete b.dataset.busy; b.disabled = false; }
+  });
+
+  $('dClose').onclick = () => closeDetail(true);
 
   // ── map ──
   function drawMap() {
@@ -483,7 +607,7 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
       $('dType').innerHTML = Object.values(types).map((t) => '<option value="' + t.key + '">' + esc(t.label) + '</option>').join('');
       $('who').textContent = me.admin ? 'All projects' : me.name || 'My devices';
       $('setupTab').hidden = !me.admin;
-      await loadDevices();
+      await loadDevices(); routeHash();
       clearInterval(timer); timer = setInterval(loadDevices, 15000);
     } catch (e) { if (token) $('summary').textContent = e.message; }
   }
