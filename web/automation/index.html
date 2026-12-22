@@ -410,19 +410,19 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
     ht.textContent = fmt(best[1]) + (c.unit ? ' ' + c.unit : '') + ' · ' + new Date(best[0]).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const right = px > c.W / 2; ht.setAttribute('x', right ? px - 8 : px + 8); ht.setAttribute('text-anchor', right ? 'end' : 'start'); ht.setAttribute('visibility', 'visible');
   }
-  const RANGES = [[24, '24 घंटे'], [168, '7 दिन'], [720, '30 दिन']];
+  const RANGES = [[24, '24 hours'], [168, '7 days'], [720, '30 days']];
   let chartHours = 24;
   async function loadCharts(id) {
     const d = devices.find((x) => x.id === id), box = $('dCharts'); if (!d || !box) return;
     $('dRange').innerHTML = RANGES.map(([h, l]) => '<button type="button" class="btn sm ' + (h === chartHours ? '' : 'ghost') + '" data-hours="' + h + '">' + l + '</button>').join(' ');
-    box.innerHTML = '<p class="note">लोड हो रहा है…</p>';
+    box.innerHTML = '<p class="note">Loading…</p>';
     try {
       const h = await call('/devices/' + id + '/history?hours=' + chartHours);
       chartPts.length = 0;
       const ws = widgetsOf(d).filter((w) => w.chart || w.kind === 'gauge');
       const charts = ws.map((w) => '<h3 style="font-size:15px;margin:14px 0 6px">' + esc(w.label) + '</h3>' + chart(h.readings, w.key, w.unit, h.from, h.to, h.bucket_s)).join('');
       const bat = h.readings.some((r) => r.battery_percent != null) ? '<h3 style="font-size:15px;margin:14px 0 6px">Battery</h3>' + chart(h.readings.map((r) => ({ at: r.at, values: { b: r.battery_percent } })), 'b', '%', h.from, h.to, h.bucket_s) : '';
-      box.innerHTML = charts + bat || '<p class="note">इस अवधि में कोई रीडिंग नहीं।</p>';
+      box.innerHTML = charts + bat || '<p class="note">No readings in this period.</p>';
     } catch (e) { box.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
   }
   async function openDetail(id) {
@@ -471,19 +471,19 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
 
   // Config mode (sensor setup WiFi), same command as the tanker monitor: POST /automation/tankers/<imei>/service
   function svcSkeleton() {
-    return '<div class="cal" id="svcBox"><h3>कॉन्फ़िग मोड (सेंसर WiFi सेटअप)</h3><div class="btns" style="margin-top:0"><button class="btn sm" type="button" id="svcBtn" disabled>कॉन्फ़िग मोड चालू करें</button></div><div class="msg" id="svcMsg"></div></div>';
+    return '<div class="cal" id="svcBox"><h3>Config mode (sensor WiFi setup)</h3><div class="btns" style="margin-top:0"><button class="btn sm" type="button" id="svcBtn" disabled>Start config mode</button></div><div class="msg" id="svcMsg"></div></div>';
   }
   function showSvc(t) {
     if (!$('svcBox')) return;
     const ok = t.service_status != null, btn = $('svcBtn');
     if (!btn.dataset.busy) btn.disabled = !ok;
-    let m = ok ? '' : 'इस टैंकर का फ़र्मवेयर कॉन्फ़िग मोड नहीं जानता।', cls = ok ? '' : 'bad';
+    let m = ok ? '' : 'This tanker firmware does not support config mode.', cls = ok ? '' : 'bad';
     if (ok && t.svc_active) {
       const replied = t.received_at && t.svc_requested_at && Date.parse(t.received_at) > Date.parse(t.svc_requested_at);
-      if (!replied || t.service_status === 0) m = 'भेजा गया, टैंकर के जवाब का इंतज़ार…';
-      else if (t.service_status === 1) m = 'सेंसर का इंतज़ार… (1 मिनट तक)';
-      else if (t.service_status === 3) { m = 'सेंसर कॉन्फ़िग मोड में। टैंकर के पास मोबाइल को WiFi ALTRO-SNS-xxxx से जोड़ें, ब्राउज़र में 192.168.4.1 खोलें। (फ़ोन न जुड़े तो 2 मिनट में बंद, अधिकतम 30 मिनट)'; cls = 'ok'; }
-      else if (t.service_status === 4) { m = 'सेंसर नहीं मिला, दोबारा कोशिश करें'; cls = 'bad'; }
+      if (!replied || t.service_status === 0) m = 'Sent, waiting for the tanker to reply…';
+      else if (t.service_status === 1) m = 'Waiting for the sensor… (up to 1 minute)';
+      else if (t.service_status === 3) { m = 'Sensor is in config mode. Near the tanker, connect your phone to WiFi ALTRO-SNS-xxxx and open 192.168.4.1 in the browser. (Closes in 2 minutes if no phone connects; 30 minutes max.)'; cls = 'ok'; }
+      else if (t.service_status === 4) { m = 'Sensor not found, please try again'; cls = 'bad'; }
     }
     $('svcMsg').className = 'msg ' + cls; $('svcMsg').textContent = m;
   }
@@ -491,12 +491,12 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
   $('dBody').addEventListener('click', async (e) => {
     const b = e.target.closest('#svcBtn'); if (!b || b.disabled) return;
     const d = devices.find((x) => x.id === detailId); if (!d) return;
-    if (!confirm('टैंकर ' + d.name + ' का सेंसर कॉन्फ़िग मोड में डालें? सेंसर 30 मिनट तक अपना सेटअप WiFi खोलेगा।')) return;
+    if (!confirm('Put the sensor of ' + d.name + ' into config mode? It will open its setup WiFi for up to 30 minutes.')) return;
     b.dataset.busy = '1'; b.disabled = true;
     try {
       const r = await fetch(API + '/automation/tankers/' + encodeURIComponent(d.key) + '/service', { method: 'POST' });
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'कमांड नहीं भेज पाए। दोबारा कोशिश करें।');
+      if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'Could not send the command. Please try again.');
       await loadSvc(d.key);
     } catch (err) { $('svcMsg').className = 'msg bad'; $('svcMsg').textContent = err.message; }
     finally { delete b.dataset.busy; b.disabled = false; }
@@ -504,24 +504,24 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
 
   // ── Remote calibration (20 Dec 2026): admin only; the EC200 keeps the values, the server sends "cal ..." over MQTT ──
   let calTimer = null, calDev = null;
-  const hiAgo = (s) => s == null ? '—' : s < 90 ? s + ' सेकंड पहले' : s < 5400 ? Math.round(s / 60) + ' मिनट पहले' : (s / 3600).toFixed(1) + ' घंटे पहले';
+  const hiAgo = (s) => s == null ? '—' : s < 90 ? s + ' s ago' : s < 5400 ? Math.round(s / 60) + ' min ago' : (s / 3600).toFixed(1) + ' h ago';
   function calSkeleton() {
-    return '<div class="cal" id="cal"><h3>कैलिब्रेशन</h3><div class="kv">' +
-      '<div>अभी का लेवल<b id="cLv">—</b></div><div>Raw<b id="cRaw">—</b></div><div>आखिरी रिपोर्ट<b id="cAge">—</b></div><div>कैलिब्रेशन<b id="cCur">—</b></div></div>' +
-      '<div class="btns"><button class="btn sm" type="button" data-cal="e">खाली सेट करें</button><button class="btn sm" type="button" data-cal="f">भरा सेट करें</button>' +
-      '<button class="btn red sm" type="button" data-cal="off">कैलिब्रेशन बंद करें</button></div>' +
+    return '<div class="cal" id="cal"><h3>Calibration</h3><div class="kv">' +
+      '<div>Current level<b id="cLv">—</b></div><div>Raw<b id="cRaw">—</b></div><div>Last report<b id="cAge">—</b></div><div>Calibration<b id="cCur">—</b></div></div>' +
+      '<div class="btns"><button class="btn sm" type="button" data-cal="e">Set empty</button><button class="btn sm" type="button" data-cal="f">Set full</button>' +
+      '<button class="btn red sm" type="button" data-cal="off">Turn calibration off</button></div>' +
       '<div class="msg" id="cMsg"></div>' +
-      '<details><summary>टेक्नीशियन</summary><p class="note">दोनों raw वैल्यू सीधे सेट करें (µs)। खाली 0 से बड़ा, भरा खाली से कम से कम 10 ज़्यादा और 10000 से कम।</p>' +
-      'खाली raw <input id="cE" type="number" min="1" max="9989" inputmode="numeric"> भरा raw <input id="cF" type="number" min="11" max="9999" inputmode="numeric"> ' +
-      '<button class="btn sm" type="button" data-cal="set">भेजें</button><div class="note" id="cLog" style="margin-top:10px"></div></details></div>';
+      '<details><summary>Technician</summary><p class="note">Set both raw values directly (µs). Empty must be above 0; full must be at least 10 above empty and below 10000.</p>' +
+      'Empty raw <input id="cE" type="number" min="1" max="9989" inputmode="numeric"> Full raw <input id="cF" type="number" min="11" max="9999" inputmode="numeric"> ' +
+      '<button class="btn sm" type="button" data-cal="set">Send</button><div class="note" id="cLog" style="margin-top:10px"></div></details></div>';
   }
   function calMsg(last) {
     if (!last) return ['', ''];
     const c = last.command, when = ' (' + new Date(last.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ')';
-    if (last.state === 'pending') return ['', 'भेजा गया, पुष्टि का इंतज़ार…' + when];
-    if (last.state === 'failed') return ['bad', 'पुष्टि नहीं मिली, दोबारा भेजें' + when];
-    if (last.state === 'saved_half') return ['ok', (c === 'cal e' ? 'खाली सेव हुआ, अब भरा सेट करें' : 'भरा सेव हुआ, अब खाली सेट करें') + when];
-    return ['ok', (c === 'cal e' ? '✓ खाली सेट हो गया' : c === 'cal f' ? '✓ भरा सेट हो गया' : c === 'cal off' ? '✓ बंद' : '✓ खाली और भरा सेट हो गए') + when];
+    if (last.state === 'pending') return ['', 'Sent, waiting for confirmation…' + when];
+    if (last.state === 'failed') return ['bad', 'No confirmation received, please send again' + when];
+    if (last.state === 'saved_half') return ['ok', (c === 'cal e' ? 'Empty saved, now set full' : 'Full saved, now set empty') + when];
+    return ['ok', (c === 'cal e' ? '✓ Empty set' : c === 'cal f' ? '✓ Full set' : c === 'cal off' ? '✓ Off' : '✓ Empty and full set') + when];
   }
   let calFilled = false;
   function showCal(v) {
@@ -529,23 +529,23 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
     $('cLv').textContent = v.level == null ? '—' : fmt(v.level) + '%';
     $('cRaw').textContent = v.raw == null ? '—' : fmt(v.raw) + ' µs';
     $('cAge').textContent = hiAgo(v.report_age_s);
-    $('cCur').textContent = v.calibration_on ? 'खाली = ' + fmt(v.ce) + ' µs, भरा = ' + fmt(v.cf) + ' µs' : 'बंद (सेंसर का अपना)';
+    $('cCur').textContent = v.calibration_on ? 'Empty = ' + fmt(v.ce) + ' µs, Full = ' + fmt(v.cf) + ' µs' : 'Off (sensor default)';
     document.querySelectorAll('#cal button[data-cal]').forEach((b) => { if (!b.dataset.busy) b.disabled = !v.fresh; });
-    const m = v.fresh ? calMsg(v.last) : ['bad', 'सेंसर की ताज़ा रिपोर्ट नहीं है, रुकें'];
+    const m = v.fresh ? calMsg(v.last) : ['bad', 'No recent sensor report, please wait'];
     $('cMsg').className = 'msg ' + m[0]; $('cMsg').textContent = m[1];
     if (!calFilled && v.calibration_on) { $('cE').value = Math.round(v.ce); $('cF').value = Math.round(v.cf); calFilled = true; }
-    if (v.log) $('cLog').innerHTML = v.log.length ? '<b>पिछली कमांड</b><br>' + v.log.map((r) => esc(new Date(r.at).toLocaleString()) + ' · ' + esc(r.command) + ' · raw ' + (r.raw_at_send == null ? '—' : fmt(r.raw_at_send)) + ' · ' + esc(r.by)).join('<br>') : '';
+    if (v.log) $('cLog').innerHTML = v.log.length ? '<b>Recent commands</b><br>' + v.log.map((r) => esc(new Date(r.at).toLocaleString()) + ' · ' + esc(r.command) + ' · raw ' + (r.raw_at_send == null ? '—' : fmt(r.raw_at_send)) + ' · ' + esc(r.by)).join('<br>') : '';
   }
   async function loadCal() { const dv = devices.find((x) => x.id === calDev); if (dv && $('svcBox')) loadSvc(dv.key); try { showCal(await call('/devices/' + calDev + '/calibration')); } catch (e) { if ($('cMsg')) { $('cMsg').className = 'msg bad'; $('cMsg').textContent = e.message; } } }
   function startCal(id) { calDev = id; calFilled = false; clearInterval(calTimer); loadCal(); calTimer = setInterval(loadCal, 10000); }
-  const CAL_ASK = { e: 'टैंकर पूरा खाली है? भरने/खाली करने के बाद 2 मिनट रुके?', f: 'टैंकर पूरा भरा है? भरने/खाली करने के बाद 2 मिनट रुके?', off: 'कैलिब्रेशन बंद करें? लेवल फिर सेंसर का अपना दिखेगा।' };
+  const CAL_ASK = { e: 'Is the tanker completely empty, and have you waited 2 minutes after emptying?', f: 'Is the tanker completely full, and have you waited 2 minutes after filling?', off: 'Turn calibration off? The level will go back to the sensor default.' };
   $('dBody').addEventListener('click', async (e) => {
     const b = e.target.closest('#cal button[data-cal]'); if (!b || b.disabled) return;
     const cmd = b.dataset.cal, body = { cmd };
     if (cmd === 'set') {
       const ev = Number($('cE').value), fv = Number($('cF').value);
-      if (!(Number.isInteger(ev) && Number.isInteger(fv) && ev > 0 && fv >= ev + 10 && fv < 10000)) { $('cMsg').className = 'msg bad'; $('cMsg').textContent = 'खाली raw 0 से बड़ा हो, भरा raw खाली से कम से कम 10 ज़्यादा और 10000 से कम हो।'; return; }
-      if (!confirm('खाली = ' + ev + ' µs, भरा = ' + fv + ' µs भेजें?')) return;
+      if (!(Number.isInteger(ev) && Number.isInteger(fv) && ev > 0 && fv >= ev + 10 && fv < 10000)) { $('cMsg').className = 'msg bad'; $('cMsg').textContent = 'Empty raw must be above 0; full raw must be at least 10 above empty and below 10000.'; return; }
+      if (!confirm('Send empty = ' + ev + ' µs, full = ' + fv + ' µs?')) return;
       body.e = ev; body.f = fv;
     } else if (!confirm(CAL_ASK[cmd])) return;
     b.dataset.busy = '1'; b.disabled = true;
