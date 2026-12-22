@@ -508,12 +508,12 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
   function calSkeleton() {
     return '<div class="cal" id="cal"><h3>Calibration</h3><div class="kv">' +
       '<div>Current level<b id="cLv">—</b></div><div>Raw<b id="cRaw">—</b></div><div>Last report<b id="cAge">—</b></div><div>Calibration<b id="cCur">—</b></div></div>' +
-      '<div class="btns"><button class="btn sm" type="button" data-cal="e">Set empty</button><button class="btn sm" type="button" data-cal="f">Set full</button>' +
-      '<button class="btn red sm" type="button" data-cal="off">Turn calibration off</button></div>' +
-      '<div class="msg" id="cMsg"></div>' +
+      '<div class="btns"><button class="btn sm" type="button" data-cal="e">Set empty</button><button class="btn sm" type="button" data-cal="f">Set full</button></div>' +
+      '<div class="msg ok" id="cHalf" hidden></div><div class="msg" id="cMsg"></div>' +
       '<details><summary>Technician</summary><p class="note">Set both raw values directly (µs). Empty must be above 0; full must be at least 10 above empty and below 10000.</p>' +
       'Empty raw <input id="cE" type="number" min="1" max="9989" inputmode="numeric"> Full raw <input id="cF" type="number" min="11" max="9999" inputmode="numeric"> ' +
-      '<button class="btn sm" type="button" data-cal="set">Send</button><div class="note" id="cLog" style="margin-top:10px"></div></details></div>';
+      '<button class="btn sm" type="button" data-cal="set">Send</button>' +
+      '<div class="btns"><button class="btn red sm" type="button" data-cal="off">Turn calibration off</button></div><div class="note" id="cLog" style="margin-top:10px"></div></details></div>';
   }
   function calMsg(last) {
     if (!last) return ['', ''];
@@ -523,22 +523,34 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
     if (last.state === 'saved_half') return ['ok', (c === 'cal e' ? 'Empty saved, now set full' : 'Full saved, now set empty') + when];
     return ['ok', (c === 'cal e' ? '✓ Empty set' : c === 'cal f' ? '✓ Full set' : c === 'cal off' ? '✓ Off' : '✓ Empty and full set') + when];
   }
-  let calFilled = false;
+  let calFilled = false, calV = null;
+  function fullBlock(v) {   // same rule as the server: the EC200 needs full - empty >= 10 µs
+    if (!v || v.raw == null) return '';
+    const empty = v.empty_saved ? v.empty_saved.raw : v.calibration_on ? v.ce : null;
+    if (empty == null) return '';
+    if (v.raw < empty) return 'Empty looks wrong. Set empty again first.';
+    if (v.raw - empty < 10) return 'Raw is still close to empty (' + Math.round(v.raw) + ' µs). Dip the cable fully with the core in water and wait 1 minute.';
+    return '';
+  }
   function showCal(v) {
     if (!$('cal')) return;
-    $('cLv').textContent = v.level == null ? '—' : fmt(v.level) + '%';
+    calV = v;
+    $('cLv').textContent = v.above_full ? 'Above full, check sensor' : v.level == null ? '—' : fmt(Math.min(100, Math.max(0, v.level))) + '%';
     $('cRaw').textContent = v.raw == null ? '—' : fmt(v.raw) + ' µs';
     $('cAge').textContent = hiAgo(v.report_age_s);
-    $('cCur').textContent = v.calibration_on ? 'Empty = ' + fmt(v.ce) + ' µs, Full = ' + fmt(v.cf) + ' µs' : 'Off (sensor default)';
+    const es = v.calibration_on ? null : v.empty_saved;
+    $('cCur').textContent = v.calibration_on ? 'On: empty ' + fmt(v.ce) + ' µs, full ' + fmt(v.cf) + ' µs' : es ? 'Half done: empty saved' : "Off (sensor's own)";
+    $('cHalf').hidden = !es;
+    if (es) $('cHalf').textContent = 'Empty saved (raw ' + fmt(es.raw) + '). Now fill the tank and press Set full. Level shows 0% until then.';
     document.querySelectorAll('#cal button[data-cal]').forEach((b) => { if (!b.dataset.busy) b.disabled = !v.fresh; });
-    const m = v.fresh ? calMsg(v.last) : ['bad', 'No recent sensor report, please wait'];
+    const m = !v.fresh ? ['bad', 'No recent sensor report, please wait'] : es && v.last && v.last.command === 'cal e' && v.last.state !== 'failed' ? ['', ''] : calMsg(v.last);
     $('cMsg').className = 'msg ' + m[0]; $('cMsg').textContent = m[1];
     if (!calFilled && v.calibration_on) { $('cE').value = Math.round(v.ce); $('cF').value = Math.round(v.cf); calFilled = true; }
     if (v.log) $('cLog').innerHTML = v.log.length ? '<b>Recent commands</b><br>' + v.log.map((r) => esc(new Date(r.at).toLocaleString()) + ' · ' + esc(r.command) + ' · raw ' + (r.raw_at_send == null ? '—' : fmt(r.raw_at_send)) + ' · ' + esc(r.by)).join('<br>') : '';
   }
   async function loadCal() { const dv = devices.find((x) => x.id === calDev); if (dv && $('svcBox')) loadSvc(dv.key); try { showCal(await call('/devices/' + calDev + '/calibration')); } catch (e) { if ($('cMsg')) { $('cMsg').className = 'msg bad'; $('cMsg').textContent = e.message; } } }
   function startCal(id) { calDev = id; calFilled = false; clearInterval(calTimer); loadCal(); calTimer = setInterval(loadCal, 10000); }
-  const CAL_ASK = { e: 'Is the tanker completely empty, and have you waited 2 minutes after emptying?', f: 'Is the tanker completely full, and have you waited 2 minutes after filling?', off: 'Turn calibration off? The level will go back to the sensor default.' };
+  const CAL_ASK = { e: 'Is the tanker completely empty, and have you waited 2 minutes after emptying?', f: 'Is the tanker completely full, and have you waited 2 minutes after filling?', off: 'This removes the calibration and the level may be wrong. Continue?' };
   $('dBody').addEventListener('click', async (e) => {
     const b = e.target.closest('#cal button[data-cal]'); if (!b || b.disabled) return;
     const cmd = b.dataset.cal, body = { cmd };
@@ -547,7 +559,11 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
       if (!(Number.isInteger(ev) && Number.isInteger(fv) && ev > 0 && fv >= ev + 10 && fv < 10000)) { $('cMsg').className = 'msg bad'; $('cMsg').textContent = 'Empty raw must be above 0; full raw must be at least 10 above empty and below 10000.'; return; }
       if (!confirm('Send empty = ' + ev + ' µs, full = ' + fv + ' µs?')) return;
       body.e = ev; body.f = fv;
-    } else if (!confirm(CAL_ASK[cmd])) return;
+    } else {
+      const why = cmd === 'f' ? fullBlock(calV) : '';
+      if (why) { $('cMsg').className = 'msg bad'; $('cMsg').textContent = why; return; }
+      if (!confirm(CAL_ASK[cmd])) return;
+    }
     b.dataset.busy = '1'; b.disabled = true;
     try { const v = await call('/devices/' + calDev + '/calibration', { method: 'POST', body }); showCal(v); loadCal(); }
     catch (err) { $('cMsg').className = 'msg bad'; $('cMsg').textContent = err.message; }
