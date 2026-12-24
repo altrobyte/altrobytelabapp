@@ -70,7 +70,7 @@
   .cal details { margin-top:12px; font-size:13px; } .cal input { width:110px; padding:7px 9px; border-radius:8px; border:1px solid var(--line); background:transparent; color:inherit; font:14px Consolas, monospace; }
   .ok-box { background:rgba(74,222,128,.1); border:1px solid rgba(74,222,128,.35); border-radius:12px; padding:12px; margin-top:12px; }
   .err { color:var(--bad); font-size:13.5px; min-height:1em; margin-top:8px; }
-  .login { max-width:980px; margin:36px auto; } .login #otpForm, .login #loginErr { max-width:440px; }
+  .login { max-width:none; margin:28px 0; } .login #otpForm, .login #loginErr { max-width:440px; }
   .seg { display:flex; gap:6px; margin:16px 0; } .seg button { flex:1; }
   dialog { background:var(--panel); color:#fff; border:1px solid var(--line); border-radius:18px; padding:0; width:min(760px, calc(100vw - 24px)); max-height:88vh; }
   dialog::backdrop { background:rgba(3,8,18,.7); }
@@ -94,26 +94,42 @@
   .prod .price { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:13.5px; color:var(--soft); margin-bottom:14px; }
   .prod .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; }
   .prod a.btn { text-decoration:none; display:inline-block; }
+  .topnav { display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding:4px 0 18px; margin-bottom:8px; border-bottom:1px solid var(--line); }
+  .topnav .brand { display:flex; align-items:center; gap:10px; color:#fff; text-decoration:none; font-weight:700; }
+  .sectabs { display:flex; gap:6px; margin-left:auto; background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:4px; }
+  .sectabs button { font:700 14px "Segoe UI",sans-serif; border:0; background:transparent; color:var(--mute); padding:9px 14px; border-radius:10px; cursor:pointer; }
+  .sectabs button.on { background:var(--gold); color:var(--ink); }
+  @media (max-width:560px) { .sectabs { margin-left:0; width:100%; } .sectabs button { flex:1; padding:9px 6px; } }
+  #bizView { margin-top:28px; }
   .soon { font-size:11px; font-weight:700; color:var(--ink); background:var(--soft); border-radius:6px; padding:1px 6px; margin-left:4px; }
 </style>
 </head>
 <body>
 <div class="wrap">
 
-  <section id="loginView" class="login" hidden>
-    <div class="tag">ALTROBYTE AUTOMATION</div>
-    <h1>Automation for business and industry</h1>
-    <p class="sub">Two products from Altrobyte Automation, Indore.</p>
+  <!-- Two sections in a top bar (24 Dec 2026, founder): Industrial Automation / Business Automation -->
+  <nav class="topnav">
+    <a class="brand" href="/"><img src="/brand/altrobyte-mark-white.svg" alt="" height="26"><span>Altrobyte Automation</span></a>
+    <div class="sectabs" role="tablist">
+      <button type="button" data-sec="industrial" class="on">Industrial Automation</button>
+      <button type="button" data-sec="business">Business Automation</button>
+    </div>
+  </nav>
+
+  <section id="bizView" hidden>
+    <div class="tag">BUSINESS AUTOMATION</div>
+    <h1>AI that sells and supports for your business</h1>
+    <p class="sub">Altron AI, powered by Altrobyte Automation.</p>
     <div class="prods">
-      <article class="prod" id="business">
-        <div class="k">BUSINESS AUTOMATION</div>
+      <article class="prod">
+        <div class="k">WHATSAPP AI AGENT</div>
         <h2>Altron AI</h2>
-        <p class="sub">An AI assistant that answers and follows up with your customers on WhatsApp, 24/7.</p>
+        <p class="sub">Answers and follows up with your customers on WhatsApp, 24/7.</p>
         <ul>
           <li>AI replies trained on your products, prices and FAQs</li>
           <li>Automatic follow-ups, broadcasts and templates</li>
           <li>Shared inbox, leads and team access</li>
-          <li>Jarvis voice assistant on Android <span class="soon">SOON</span></li>
+          <li>Install it on your phone as an app</li>
         </ul>
         <div class="price">No monthly fee · ₹990 one-time setup · wallet from ₹1,000 · AI ₹0.50 per conversation</div>
         <div class="acts">
@@ -121,22 +137,83 @@
           <a class="btn ghost" href="https://wa.me/917222977927?text=Hi%2C%20I%20want%20Altron%20AI%20WhatsApp%20automation%20for%20my%20business." target="_blank" rel="noopener">Talk on WhatsApp</a>
         </div>
       </article>
-      <article class="prod" id="industrial">
-        <div class="k">INDUSTRIAL AUTOMATION</div>
-        <h2>Device monitoring platform</h2>
-        <p class="sub">Your machines, tanks and vehicles: live readings, controls and alerts in one place.</p>
+      <article class="prod">
+        <div class="k">VOICE ASSISTANT <span class="soon">SOON</span></div>
+        <h2>Jarvis</h2>
+        <p class="sub">A voice assistant on your Android phone that works with your calls, leads and tasks.</p>
         <ul>
-          <li>Live dashboard with day, week and month graphs</li>
-          <li>Alerts, map and remote commands</li>
-          <li>Water tanker monitoring with remote calibration</li>
-          <li>Fleet, plant automation and industrial IoT projects</li>
+          <li>Talk to it to add notes, tasks and follow-ups</li>
+          <li>Linked to your Altron AI leads and inbox</li>
+          <li>Android app</li>
         </ul>
         <div class="acts">
-          <a class="btn ghost" href="/industrial">See industrial solutions</a>
+          <a class="btn ghost" href="https://wa.me/917222977927?text=Hi%2C%20please%20tell%20me%20when%20Jarvis%20is%20available." target="_blank" rel="noopener">Notify me</a>
+        </div>
+      </article>
+      <article class="prod">
+        <div class="k">CUSTOM</div>
+        <h2>CRM and workflows</h2>
+        <p class="sub">A CRM, dashboard or automation built around how your business works.</p>
+        <ul>
+          <li>Lead and customer management</li>
+          <li>Payments, invoices and reports</li>
+          <li>Connected to WhatsApp and your existing tools</li>
+        </ul>
+        <div class="acts">
+          <a class="btn ghost" href="https://wa.me/917222977927?text=Hi%2C%20I%20want%20a%20custom%20CRM%20or%20automation%20for%20my%20business." target="_blank" rel="noopener">Discuss your project</a>
         </div>
       </article>
     </div>
-    <h2 style="margin:28px 0 0">Log in to your dashboard</h2>
+  </section>
+
+  <div id="indView">
+  <section id="loginView" class="login" hidden>
+    <div class="tag">INDUSTRIAL AUTOMATION</div>
+    <h1>Monitor and control your machines, tanks and fleet</h1>
+    <p class="sub">Products and projects from Altrobyte Automation, Indore.</p>
+    <div class="prods">
+      <article class="prod">
+        <div class="k">PLATFORM</div>
+        <h2>Device monitoring platform</h2>
+        <p class="sub">Live readings, controls and alerts for all your devices in one place.</p>
+        <ul>
+          <li>Live dashboard with day, week and month graphs</li>
+          <li>Alerts, map and remote commands</li>
+        </ul>
+        <div class="acts"><a class="btn" href="#login">Log in below</a></div>
+      </article>
+      <article class="prod">
+        <div class="k">WATER</div>
+        <h2>Water monitoring</h2>
+        <p class="sub">Tank and tanker levels with battery health and remote calibration.</p>
+        <div class="acts"><a class="btn ghost" href="/industrial#water-monitoring">Details</a></div>
+      </article>
+      <article class="prod">
+        <div class="k">FLEET</div>
+        <h2>Fleet monitoring</h2>
+        <p class="sub">Live GPS, fuel or tank level, alerts and data feeds for portals.</p>
+        <div class="acts"><a class="btn ghost" href="/industrial#fleet">Details</a></div>
+      </article>
+      <article class="prod">
+        <div class="k">AI</div>
+        <h2>Predictive maintenance</h2>
+        <p class="sub">Vibration, temperature and current sensing with early warnings.</p>
+        <div class="acts"><a class="btn ghost" href="/industrial#predictive-maintenance">Details</a></div>
+      </article>
+      <article class="prod">
+        <div class="k">AUTOMATION</div>
+        <h2>Plant automation and setup</h2>
+        <p class="sub">PLC, control panels, HMI/SCADA, commissioning.</p>
+        <div class="acts"><a class="btn ghost" href="/industrial#plant-automation">Details</a></div>
+      </article>
+      <article class="prod">
+        <div class="k">IIoT</div>
+        <h2>Industrial IoT</h2>
+        <p class="sub">Data loggers, gateways, Modbus and 4–20 mA, custom hardware.</p>
+        <div class="acts"><a class="btn ghost" href="/industrial#industrial-iot">Details</a></div>
+      </article>
+    </div>
+    <h2 id="login" style="margin:28px 0 0">Log in to your dashboard</h2>
     <form id="otpForm" class="card" style="display:grid;gap:12px;margin-top:12px">
       <label>WhatsApp number<input id="phone" inputmode="numeric" autocomplete="tel" placeholder="10-digit number" required></label>
       <label id="nameRow" hidden>Your name<input id="uname" autocomplete="name"></label>
@@ -232,6 +309,7 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
       </div>
     </div>
   </section>
+  </div>
 </div>
 
 
@@ -724,6 +802,14 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
       clearInterval(timer); timer = setInterval(loadDevices, 15000);
     } catch (e) { if (token) $('summary').textContent = e.message; }
   }
+  // Top bar: Industrial (login / dashboard) or Business (Altron AI). #business opens Business directly.
+  function showSec(sec, push) {
+    $('bizView').hidden = sec !== 'business'; $('indView').hidden = sec === 'business';
+    document.querySelectorAll('.sectabs button').forEach((b) => b.classList.toggle('on', b.dataset.sec === sec));
+    if (push) history.replaceState(null, '', sec === 'business' ? '#business' : location.pathname);
+  }
+  document.querySelectorAll('.sectabs button').forEach((b) => { b.onclick = () => showSec(b.dataset.sec, true); });
+  showSec(location.hash === '#business' ? 'business' : 'industrial', false);
   token ? start() : showLogin();
 })();
 </script>
