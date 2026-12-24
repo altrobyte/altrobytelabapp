@@ -70,7 +70,7 @@
   .cal details { margin-top:12px; font-size:13px; } .cal input { width:110px; padding:7px 9px; border-radius:8px; border:1px solid var(--line); background:transparent; color:inherit; font:14px Consolas, monospace; }
   .ok-box { background:rgba(74,222,128,.1); border:1px solid rgba(74,222,128,.35); border-radius:12px; padding:12px; margin-top:12px; }
   .err { color:var(--bad); font-size:13.5px; min-height:1em; margin-top:8px; }
-  .login { max-width:420px; margin:60px auto; }
+  .login { max-width:980px; margin:36px auto; } .login #otpForm, .login #loginErr { max-width:440px; }
   .seg { display:flex; gap:6px; margin:16px 0; } .seg button { flex:1; }
   dialog { background:var(--panel); color:#fff; border:1px solid var(--line); border-radius:18px; padding:0; width:min(760px, calc(100vw - 24px)); max-height:88vh; }
   dialog::backdrop { background:rgba(3,8,18,.7); }
@@ -85,6 +85,16 @@
   .tools a { display:block; text-decoration:none; color:#fff; background:var(--panel2); border:1px solid var(--line); border-radius:14px; padding:14px; }
   .tools a b { display:block; color:var(--soft); } .tools a span { color:var(--mute); font-size:13px; }
   [hidden] { display:none !important; }
+  /* two products (24 Dec 2026, founder): Business Automation (Altron AI) + Industrial Automation */
+  .prods { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px; margin-top:20px; }
+  .prod { background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:22px; display:flex; flex-direction:column; min-width:0; }
+  .prod .k { font:700 11.5px "Segoe UI",sans-serif; letter-spacing:2px; color:var(--gold); }
+  .prod h2 { font-size:22px; margin:6px 0 4px; }
+  .prod ul { margin:12px 0 14px; padding-left:18px; color:#d6e0ec; font-size:14px; } .prod li { margin:4px 0; }
+  .prod .price { background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:13.5px; color:var(--soft); margin-bottom:14px; }
+  .prod .acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:auto; }
+  .prod a.btn { text-decoration:none; display:inline-block; }
+  .soon { font-size:11px; font-weight:700; color:var(--ink); background:var(--soft); border-radius:6px; padding:1px 6px; margin-left:4px; }
 </style>
 </head>
 <body>
@@ -92,9 +102,42 @@
 
   <section id="loginView" class="login" hidden>
     <div class="tag">ALTROBYTE AUTOMATION</div>
-    <h1>Log in</h1>
-    <p class="sub">Your devices, live readings, controls and alerts in one place.</p>
-    <form id="otpForm" class="card" style="display:grid;gap:12px;margin-top:16px">
+    <h1>Automation for business and industry</h1>
+    <p class="sub">Two products from Altrobyte Automation, Indore.</p>
+    <div class="prods">
+      <article class="prod" id="business">
+        <div class="k">BUSINESS AUTOMATION</div>
+        <h2>Altron AI</h2>
+        <p class="sub">An AI assistant that answers and follows up with your customers on WhatsApp, 24/7.</p>
+        <ul>
+          <li>AI replies trained on your products, prices and FAQs</li>
+          <li>Automatic follow-ups, broadcasts and templates</li>
+          <li>Shared inbox, leads and team access</li>
+          <li>Jarvis voice assistant on Android <span class="soon">SOON</span></li>
+        </ul>
+        <div class="price">No monthly fee · ₹990 one-time setup · wallet from ₹1,000 · AI ₹0.50 per conversation</div>
+        <div class="acts">
+          <a class="btn" href="https://dhantrack-29b4c.web.app" target="_blank" rel="noopener">Open Altron AI</a>
+          <a class="btn ghost" href="https://wa.me/917222977927?text=Hi%2C%20I%20want%20Altron%20AI%20WhatsApp%20automation%20for%20my%20business." target="_blank" rel="noopener">Talk on WhatsApp</a>
+        </div>
+      </article>
+      <article class="prod" id="industrial">
+        <div class="k">INDUSTRIAL AUTOMATION</div>
+        <h2>Device monitoring platform</h2>
+        <p class="sub">Your machines, tanks and vehicles: live readings, controls and alerts in one place.</p>
+        <ul>
+          <li>Live dashboard with day, week and month graphs</li>
+          <li>Alerts, map and remote commands</li>
+          <li>Water tanker monitoring with remote calibration</li>
+          <li>Fleet, plant automation and industrial IoT projects</li>
+        </ul>
+        <div class="acts">
+          <a class="btn ghost" href="/industrial">See industrial solutions</a>
+        </div>
+      </article>
+    </div>
+    <h2 style="margin:28px 0 0">Log in to your dashboard</h2>
+    <form id="otpForm" class="card" style="display:grid;gap:12px;margin-top:12px">
       <label>WhatsApp number<input id="phone" inputmode="numeric" autocomplete="tel" placeholder="10-digit number" required></label>
       <label id="nameRow" hidden>Your name<input id="uname" autocomplete="name"></label>
       <label id="otpRow" hidden>Code sent on WhatsApp<input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
@@ -107,7 +150,7 @@
   <section id="appView" hidden>
     <div class="top">
       <div><div class="tag">ALTROBYTE AUTOMATION</div><h1 id="who">Dashboard</h1><p class="sub" id="summary">Loading…</p></div>
-      <div style="display:flex;gap:8px"><button class="btn ghost sm" id="refresh" type="button">Refresh</button><button class="btn ghost sm" id="logout" type="button">Log out</button></div>
+      <div style="display:flex;gap:8px"><a class="btn ghost sm" href="https://dhantrack-29b4c.web.app" target="_blank" rel="noopener" style="text-decoration:none">Altron AI ↗</a><button class="btn ghost sm" id="refresh" type="button">Refresh</button><button class="btn ghost sm" id="logout" type="button">Log out</button></div>
     </div>
     <nav class="tabs" id="tabs">
       <button data-tab="devices" class="on" type="button">Devices</button>
