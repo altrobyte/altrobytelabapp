@@ -3,8 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Live classes · Altrobyte Lab</title>
+<title>Free Embedded &amp; IoT Demo Class, Live Every Weekend · Altrobyte Lab</title>
 <meta name="description" content="Live workshops and classes on embedded systems, PCB design, IoT and AI, taught by engineers who ship real products.">
+<script>/* one file serves every page under /live-sessions, so each address names itself */(function () { var l = document.createElement('link'); l.rel = 'canonical'; l.href = 'https://altrobytelab.com' + location.pathname.replace(/[/]+$/, ''); document.head.appendChild(l); })();</script>
 <link rel="icon" href="/favicon.png?v=2">
 <link rel="preconnect" href="https://edu.altrobytelab.com" crossorigin>
 <!-- The live classes, as a plain page (30 Oct 2026, founder: every page of the app took too long; a WhatsApp link to a
@@ -110,7 +111,7 @@
   if (!m) {
     fetch(API + '/live-sessions').then(function (r) { return r.json(); }).then(function (d) {
       var all = d.sessions || [], up = all.filter(function (s) { return !past(s, true); }), done = all.filter(function (s) { return past(s, true); }).reverse();
-      document.title = 'Live classes · Altrobyte Lab';
+      document.title = 'Free Embedded & IoT Demo Class, Live Every Weekend · Altrobyte Lab';
       app.innerHTML = '<div style="padding:28px 0 6px"><h1>Live classes and workshops</h1><p class="muted">Build along with engineers who ship real products.</p></div>' +
         '<h2 class="sec">Open for registration</h2>' + (up.length ? '<div class="grid">' + up.map(card).join('') + '</div>' :
           '<p class="muted" style="margin:8px 0 10px">The next class is being scheduled. Get the date on WhatsApp the moment it opens.</p><div class="cta"><a class="btn btn-main" href="https://wa.me/917222977927?text=Please%20tell%20me%20when%20the%20next%20Altrobyte%20live%20class%20opens.">Tell me on WhatsApp</a><a class="btn btn-ghost" href="/class">Try a free class with Altron</a></div>') +

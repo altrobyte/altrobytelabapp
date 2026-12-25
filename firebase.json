@@ -64,6 +64,15 @@
         "destination": "/pricing/index.html"
       },
       {
+        "//": "Static About and Contact (25 Dec 2026, site review): the app routes showed only the splash to Google.",
+        "source": "/about",
+        "destination": "/about/index.html"
+      },
+      {
+        "source": "/contact",
+        "destination": "/contact/index.html"
+      },
+      {
         "//": "Industrial solutions: services page (23 Dec 2026, founder).",
         "source": "/industrial",
         "destination": "/industrial/index.html"

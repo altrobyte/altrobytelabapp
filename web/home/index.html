@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Altrobyte · Industrial IoT products, automation and embedded training</title>
-<meta name="description" content="Altrobyte Automation builds industrial IoT products, monitoring systems and plant automation, and trains engineers through Altrobyte Lab: live embedded, PCB, IoT and AI training, online and at our Indore lab.">
+<title>Altrobyte · Embedded &amp; IoT Training in Indore, Industrial IoT Products</title>
+<meta name="description" content="Live embedded systems, PCB design, IoT and edge AI training in Indore and online, by engineers who build industrial IoT products. Free demo class every weekend.">
 <meta property="og:title" content="Altrobyte · We build industrial IoT products and train the engineers who build them">
 <meta property="og:description" content="Data loggers, conveyor monitoring, plant automation and custom electronics for industry. Altrobyte Lab, our education wing, teaches the same work live.">
 <meta property="og:image" content="https://altrobytelab.com/og-program.jpg?v=3">
 <meta property="og:url" content="https://altrobytelab.com/">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://altrobytelab.com/">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "EducationalOrganization", "@id": "https://altrobytelab.com/#org", "name": "Altrobyte Lab", "url": "https://altrobytelab.com/", "logo": "https://altrobytelab.com/icons/Icon-192.png", "telephone": "+91-72229-77927", "email": "pawan@altrobytelab.com", "parentOrganization": {"@type": "Organization", "name": "Altrobyte Automation Pvt. Ltd."}, "address": {"@type": "PostalAddress", "streetAddress": "5th Floor, Gravity Mall, Mechanic Nagar", "addressLocality": "Indore", "addressRegion": "Madhya Pradesh", "postalCode": "452010", "addressCountry": "IN"}}</script>
 <link rel="icon" href="/favicon.png?v=2">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -192,6 +194,15 @@
   .ribbon { align-self: flex-start; font-size: 11.5px; font-weight: 800; letter-spacing: .1em; color: var(--ink); background: var(--orange2); padding: 4px 10px; border-radius: 999px; margin-bottom: 12px; }
   @media (max-width: 900px) { .plans { grid-template-columns: 1fr; } }
 
+  /* audience chooser (25 Dec 2026, site review): students and company buyers land on the same page */
+  .aud { background: var(--ink2); border-bottom: 1px solid var(--line); }
+  .aud .wrap { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding-top:12px; padding-bottom:12px; }
+  .aud b { color: var(--soft); font-size: 13.5px; font-weight:600; margin-right:4px; }
+  .aud a { flex: 1 1 220px; text-align:center; padding: 11px 14px; border-radius: 10px; border:1px solid var(--line); color:#fff; font-weight:600; font-size:14.5px; text-decoration:none; background: rgba(255,255,255,.03); }
+  .aud a:hover { border-color: var(--orange2); }
+  .aud a.learn { background: linear-gradient(135deg, var(--orange), var(--orange2)); border-color: transparent; }
+  footer .addr { color: var(--soft); font-size: 13.5px; line-height: 1.7; margin-top: 6px; }
+  footer .addr a { color: var(--soft); }
   .indstrip { display:block; background: repeating-linear-gradient(-45deg, rgba(245,180,0,.10) 0 14px, transparent 14px 28px), #0E141C; border-top: 3px solid #F5B400; border-bottom: 1px solid var(--line); }
   .indstrip .wrap { display:flex; flex-wrap:wrap; align-items:center; gap:8px 10px; padding-top:14px; padding-bottom:14px; }
   .indstrip span { font-size:13.5px; color:#d7dee8; padding:5px 11px; border:1px solid var(--line); border-radius:6px; background:rgba(0,0,0,.25); }
@@ -311,6 +322,7 @@
 </script>
 
 <div id="whatsnew" hidden></div>
+<div class="aud"><div class="wrap"><b>You are here to:</b><a class="learn" href="#roadmap">🎓 I want to learn</a><a href="/industrial">🏭 For my company, college or plant</a></div></div>
 <header class="hero">
   <div class="wrap">
     <div>
@@ -326,7 +338,7 @@
       <div class="proof">
         <div><b>60+</b>colleges and companies our learners come from</div>
         <div><b>40+</b>cities</div>
-        <div><b data-count="74">0</b>learners in live workshops</div>
+        <div><b>1,000+</b>engineers and students trained</div>
       </div>
     </div>
     <div class="board" id="board">
@@ -529,8 +541,8 @@
   <div class="wrap">
     <div class="reveal" style="text-align:center;max-width:720px;margin:0 auto">
       <div class="kicker">Professional training &amp; internship · fees</div>
-      <h2>Simple monthly fees. Join any week.</h2>
-      <p class="lead" style="margin:0 auto">Pro is per month. Premium and Elite are one full payment, with a free lab kit. All prices + 18% GST.</p>
+      <h2>Clear fees. Join any week.</h2>
+      <p class="lead" style="margin:0 auto">Pro is per month. Premium and Elite: pay in full (free lab kit) or ₹10,000 a month in instalments. All prices + 18% GST.</p>
     </div>
     <!-- the same three plans as /pricing (15 Nov 2026, founder); the home page said "Contact for pricing" until 29 Nov 2026 -->
     <div class="plans">
@@ -541,12 +553,12 @@
       </div>
       <div class="plan best reveal">
         <span class="ribbon">MOST PICKED</span>
-        <h3>Premium · live training</h3><div class="price">₹29,000</div><div class="note" style="margin-top:-4px">₹10,000/month · + GST · 🎁 free lab kit with full payment</div><div class="note">Live classes with engineers who build for industry, online or in Indore.</div>
+        <h3>Premium · live training</h3><div class="price">₹29,000</div><div class="note" style="margin-top:-4px">+ GST · or ₹10,000/month in instalments · 🎁 free lab kit with full payment</div><div class="note">Live classes with engineers who build for industry, online or in Indore.</div>
         <ul><li>Everything in Pro</li><li>Live classes: Embedded → Advanced → IIoT → AIoT</li><li>Live projects, doubt support and mentor reviews</li><li>Placement assistance</li></ul>
         <a class="btn btn-main" data-join="premium" href="https://wa.me/917222977927?text=Hi%2C%20I%20want%20to%20join%20the%20Premium%20plan%20now%20(%E2%82%B929%2C000%20%2B%20GST).%20Please%20send%20the%20payment%20link.">Join now · ₹29,000</a><span style="color:var(--soft);font-size:13px;margin-top:8px;text-align:center">or <a href="/enroll/program-enrolment?plan=token" style="color:var(--orange2)">book a seat for ₹999</a></span>
       </div>
       <div class="plan reveal">
-        <h3>Elite · with internship</h3><div class="price">₹48,000</div><div class="note" style="margin-top:-4px">₹10,000/month · + GST · 🎁 free lab kit with full payment</div><div class="note">For a job or a career switch, with the most personal help.</div>
+        <h3>Elite · with internship</h3><div class="price">₹48,000</div><div class="note" style="margin-top:-4px">+ GST · or ₹10,000/month in instalments · 🎁 free lab kit with full payment</div><div class="note">For a job or a career switch, with the most personal help.</div>
         <ul><li>Everything in Premium</li><li>Edge AI: computer vision, object detection</li><li>6-month internship certificate</li></ul>
         <a class="btn btn-ghost" data-join="elite" href="https://wa.me/917222977927?text=Hi%2C%20I%20want%20to%20join%20the%20Elite%20plan%20now%20(%E2%82%B948%2C000%20%2B%20GST).%20Please%20send%20the%20payment%20link.">Join now · ₹48,000</a><span style="color:var(--soft);font-size:13px;margin-top:8px;text-align:center">or <a href="/enroll/program-enrolment?plan=token" style="color:var(--orange2)">book a seat for ₹999</a></span>
       </div>
@@ -555,7 +567,7 @@
       <h3 style="text-align:center;font-size:20px;margin-bottom:16px">How to join, in 3 steps</h3>
       <div class="plans" style="margin-top:0">
         <div class="plan" style="padding:20px"><b style="color:var(--orange2)">1 · Pick your plan</b><span style="color:var(--soft);font-size:14px;margin-top:6px">Want to see a class first? <a href="/live-sessions" style="color:var(--orange2)">Free demo class →</a> Ready now? Skip it.</span></div>
-        <div class="plan" style="padding:20px"><b style="color:var(--orange2)">2 · Join now and pay by UPI</b><span style="color:var(--soft);font-size:14px;margin-top:6px">Tap Join now, fill the short form and pay the first month. Or hold a seat for ₹999, adjusted in your fee.</span></div>
+        <div class="plan" style="padding:20px"><b style="color:var(--orange2)">2 · Join now and pay by UPI</b><span style="color:var(--soft);font-size:14px;margin-top:6px">Tap Join now, fill the short form and pay the fee. Or hold a seat for ₹999, adjusted in your fee.</span></div>
         <div class="plan" style="padding:20px"><b style="color:var(--orange2)">3 · Start this week</b><span style="color:var(--soft);font-size:14px;margin-top:6px">You get the GST invoice and class details on WhatsApp, and join the live class running now.</span></div>
       </div>
     </div>
@@ -628,7 +640,7 @@
     <div class="reveal"><div class="kicker">Questions</div><h2>Before you start</h2></div>
     <details><summary>Do I need to know electronics already?</summary><p>No. The Beginner level starts from what a voltage is. Classes are in simple Hindi or English, and you can ask a doubt any time.</p></details>
     <details><summary>Is it really free to start?</summary><p>Yes. The weekend demo class is free and live, and 4 lessons are free when you sign in with your WhatsApp number.</p></details>
-    <details><summary>Do I need hardware?</summary><p>The plans include a mini lab set-up kit for the products you build. You can also get a <a href="/kits" style="color:var(--orange2);font-weight:600">ready lab kit</a> on its own. Many lessons also have simulators in the page.</p></details>
+    <details><summary>Do I need hardware?</summary><p>Premium and Elite include a free lab kit with full payment. You can also get a <a href="/kits" style="color:var(--orange2);font-weight:600">ready lab kit</a> on its own. Many lessons also have simulators in the page.</p></details>
     <details><summary>Online or in person?</summary><p>Both. Join live classes online, or at our lab in Gravity Mall, Indore. Every class is recorded.</p></details>
   </div>
 </section>
@@ -645,7 +657,8 @@
 
 <footer>
   <div class="wrap">
-    <div>© Altrobyte Automation Pvt. Ltd., Indore</div>
+    <div>© Altrobyte Automation Pvt. Ltd., Indore
+      <div class="addr">📍 5th Floor, Gravity Mall, Mechanic Nagar, Indore 452010<br>📞 <a href="tel:+917222977927">+91 72229 77927</a> · ✉️ <a href="mailto:pawan@altrobytelab.com">pawan@altrobytelab.com</a></div></div>
     <div style="display:flex;gap:18px;flex-wrap:wrap"><a href="/program">Program</a><a href="/live-sessions">Live classes</a><a href="/about">About</a><a href="/careers">Careers</a><a href="/contact">Contact</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a></div>
   </div>
 </footer>
@@ -715,5 +728,6 @@ fetch('https://edu.altrobytelab.com/live-sessions').then(function (r) { return r
 </script>
 <script src="/home/whatsnew.js?v=2" defer></script>
 <script src="/home/activity.js?v=5" defer></script>
+<script src="/home/track.js?v=1" defer></script>
 </body>
 </html>

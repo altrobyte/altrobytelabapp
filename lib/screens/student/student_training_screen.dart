@@ -133,11 +133,6 @@ class _StudentTrainingScreenState extends State<StudentTrainingScreen> {
                   onRefresh: _loadModules,
                   child: LayoutBuilder(
                     builder: (context, constraints) {
-                      final crossAxisCount = constraints.maxWidth >= 1100
-                          ? 3
-                          : constraints.maxWidth >= 700
-                              ? 2
-                              : 1;
                       return CustomScrollView(
                         slivers: [
                           SliverPadding(
@@ -195,28 +190,53 @@ class _StudentTrainingScreenState extends State<StudentTrainingScreen> {
                               ),
                             ),
                           ),
+                          // 25 Dec 2026 (founder: "the order is confusing, when should a student open which one"):
+                          // a numbered roadmap list in the course order instead of a grid, with the next one marked.
                           SliverPadding(
                             padding: const EdgeInsets.all(16),
-                            sliver: SliverGrid(
-                              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: crossAxisCount,
-                                mainAxisSpacing: 12,
-                                crossAxisSpacing: 12,
-                                mainAxisExtent: 210,
-                              ),
+                            sliver: SliverList(
                               delegate: SliverChildBuilderDelegate(
                                 (context, index) {
                                   final module = modules[index];
-                                  return _ModuleCard(
-                                    module: module,
-                                    progress: _getProgress(provider, module),
-                                    completedCount: provider
-                                            .getProgress(module.id)
-                                            ?.completedCount ??
-                                        0,
-                                    color: _parseColor(module.color),
-                                    icon: _parseIcon(module.iconName),
-                                    onTap: () => _openModule(module),
+                                  final progress = _getProgress(provider, module);
+                                  final nextIndex = modules.indexWhere((m) => _getProgress(provider, m) < 1.0);
+                                  final color = _parseColor(module.color);
+                                  return Center(
+                                    child: ConstrainedBox(
+                                      constraints: const BoxConstraints(maxWidth: 760),
+                                      child: Row(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          _StepRail(
+                                            step: index + 1,
+                                            done: progress >= 1.0,
+                                            isNext: index == nextIndex,
+                                            first: index == 0,
+                                            last: index == modules.length - 1,
+                                            color: color,
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: Padding(
+                                              padding: const EdgeInsets.only(bottom: 14),
+                                              child: SizedBox(
+                                                height: 212,
+                                                child: _ModuleCard(
+                                                  module: module,
+                                                  step: index + 1,
+                                                  isNext: index == nextIndex,
+                                                  progress: progress,
+                                                  completedCount: provider.getProgress(module.id)?.completedCount ?? 0,
+                                                  color: color,
+                                                  icon: _parseIcon(module.iconName),
+                                                  onTap: () => _openModule(module),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   );
                                 },
                                 childCount: modules.length,
@@ -232,8 +252,49 @@ class _StudentTrainingScreenState extends State<StudentTrainingScreen> {
   }
 }
 
+/// The left rail of the roadmap: step number (a tick when done), joined by a line to the steps before and after.
+class _StepRail extends StatelessWidget {
+  final int step;
+  final bool done, isNext, first, last;
+  final Color color;
+  const _StepRail({required this.step, required this.done, required this.isNext, required this.first,
+      required this.last, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Colors.grey.withValues(alpha: 0.3);
+    final fill = done ? AppColors.success : (isNext ? color : Colors.white);
+    return SizedBox(
+      width: 36,
+      height: 226,
+      child: Column(children: [
+        Container(width: 2, height: 18, color: first ? Colors.transparent : line),
+        Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: fill,
+            border: Border.all(color: done ? AppColors.success : color, width: 2),
+          ),
+          child: Center(
+            child: done
+                ? const Icon(Icons.check_rounded, color: Colors.white, size: 18)
+                : Text('$step',
+                    style: GoogleFonts.poppins(
+                        fontSize: 13, fontWeight: FontWeight.w700, color: isNext ? Colors.white : color)),
+          ),
+        ),
+        Expanded(child: Container(width: 2, color: last ? Colors.transparent : line)),
+      ]),
+    );
+  }
+}
+
 class _ModuleCard extends StatelessWidget {
   final TrainingModule module;
+  final int step;
+  final bool isNext;
   final double progress;
   final int completedCount;
   final Color color;
@@ -242,6 +303,8 @@ class _ModuleCard extends StatelessWidget {
 
   const _ModuleCard({
     required this.module,
+    required this.step,
+    required this.isNext,
     required this.progress,
     required this.completedCount,
     required this.color,
@@ -272,6 +335,19 @@ class _ModuleCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Row(children: [
+                Text('STEP $step',
+                    style: GoogleFonts.inter(fontSize: 10.5, fontWeight: FontWeight.w800, letterSpacing: 1, color: color)),
+                if (isNext) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                    decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(20)),
+                    child: Text('Up next', style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w700, color: Colors.white)),
+                  ),
+                ],
+              ]),
+              const SizedBox(height: 6),
               Row(
                 children: [
                   Container(

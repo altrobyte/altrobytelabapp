@@ -24,7 +24,7 @@ class _Offer {
 
 const _premium = [
   _Offer('Product engineer: programme, lab and Jarvis', '₹98,000',
-      'The live programme with the complete Iron Man 3 lab, Jarvis and Altron at home.', Icons.auto_awesome_rounded),
+      'The live programme with the complete lab with a voice assistant and Altron at home.', Icons.auto_awesome_rounded),
   _Offer('Placement programme with lab (6 months)', '₹58,000', 'Premium internship, lab setup and placement support.',
       Icons.work_rounded),
   _Offer('Live product engineering programme', '₹29,000',
@@ -45,9 +45,9 @@ const _budget = [
 const _labs = [
   _Offer('Mini lab', '₹4,800', 'The starter kit for the beginner levels.', Icons.memory_rounded),
   _Offer('Developer lab', '₹8,800', 'Sensors, displays and boards for the full IoT track.', Icons.developer_board_rounded),
-  _Offer('Iron Man 1', '₹28,000', 'Advanced lab for industrial projects.', Icons.precision_manufacturing_rounded),
-  _Offer('Iron Man 3 with Jarvis', '₹48,000', 'The advanced lab with the Jarvis voice assistant.', Icons.smart_toy_rounded),
-  _Offer('Iron Man 3 with Jarvis and Altron', '₹98,000', 'The complete lab, with Jarvis and Altron, our AI trainer.',
+  _Offer('Advanced Industrial Lab', '₹28,000', 'Advanced lab for industrial projects.', Icons.precision_manufacturing_rounded),
+  _Offer('Advanced Lab with Voice Assistant', '₹48,000', 'The advanced lab with a voice assistant built in.', Icons.smart_toy_rounded),
+  _Offer('Complete Lab with Voice Assistant and AI Trainer', '₹98,000', 'The complete lab, with a voice assistant and Altron, our AI trainer.',
       Icons.auto_awesome_rounded),
 ];
 
