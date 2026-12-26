@@ -242,7 +242,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final d = dayKey(DateTime.now());
     for (final e in s.entries) {
       final x = e['data'] as Map;
-      if (e['type'] != 'col' || e['synced'] == true || x['day'] != d || x['deleted'] == true) continue;
+      if (e['type'] != 'col' || e['synced'] == true || !s.mine(e) || x['day'] != d || x['deleted'] == true) continue;
       _today!['liters'] = numOf(_today!['liters']) + numOf(x['liters']);
       _today!['amount'] = numOf(_today!['amount']) + numOf(x['amount']);
     }

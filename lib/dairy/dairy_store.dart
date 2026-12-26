@@ -80,7 +80,10 @@ class DairyStore {
   bool on(String f) => features[f] == true;
   Map get centre => (me['centre'] as Map?) ?? {};
   bool get admin => me['admin'] == true;
-  int get pending => entries.where((e) => e['synced'] != true).length;
+  int get pending => entries.where((e) => e['synced'] != true && mine(e)).length;
+
+  /// Entries made on this phone for the dairy now signed in (a phone can be used by two dairies, one after another).
+  bool mine(Map e) => e['cid'] == null || e['cid'] == centre['id'];
 
   /// A free demo dairy may add only a few entries (server says how many in /me 'limit'); null means no limit.
   Map? get limit => me['limit'] as Map?;
@@ -137,6 +140,9 @@ class DairyStore {
       }
       me = {};
       farmers = [];
+      // Sent entries belong to the dairy that signed out; only unsent ones stay (they go when it signs in again).
+      entries.removeWhere((e) => e['synced'] == true);
+      await p.setString('dairy_entries', jsonEncode(entries));
     } else {
       await p.setString('dairy_token', t);
     }
@@ -210,7 +216,7 @@ class DairyStore {
     if (l != null) {
       // Entries still on this phone are not counted by the server yet.
       l['used'] = ((l['used'] as num?) ?? 0) +
-          entries.where((e) => e['synced'] != true && e['data']['deleted'] != true).length;
+          entries.where((e) => e['synced'] != true && mine(e) && e['data']['deleted'] != true).length;
     }
     final b = await api('GET', '/bootstrap');
     _applyBoot(b as Map);
@@ -224,7 +230,7 @@ class DairyStore {
   /// Send what is waiting. Returns how many are still waiting.
   Future<int> sync() async {
     if (_syncing || token.isEmpty) return pending;
-    final wait = entries.where((e) => e['synced'] != true).take(400).toList();
+    final wait = entries.where((e) => e['synced'] != true && mine(e)).take(400).toList();
     if (wait.isEmpty) return 0;
     _syncing = true;
     try {
@@ -265,7 +271,7 @@ class DairyStore {
       'liters': liters, 'fat': fat, 'snf': snf, 'rate': rate,
       'amount': double.parse((rate * liters).toStringAsFixed(2)),
     };
-    entries.add({'type': 'col', 'data': data, 'synced': false});
+    entries.add({'type': 'col', 'data': data, 'synced': false, 'cid': centre['id']});
     await _saveEntries();
     unawaited(sync());
     return data;
@@ -274,7 +280,7 @@ class DairyStore {
   Future<void> removeCollection(Map<String, dynamic> data) async {
     final d = Map<String, dynamic>.from(data)..['deleted'] = true;
     entries.removeWhere((e) => e['data']['uid'] == data['uid']);
-    entries.add({'type': 'col', 'data': d, 'synced': false});
+    entries.add({'type': 'col', 'data': d, 'synced': false, 'cid': centre['id']});
     await _saveEntries();
     unawaited(sync());
   }
@@ -288,7 +294,7 @@ class DairyStore {
       'uid': uidNew(), 'customer_id': farmer.id, 'day': day, 'kind': kind, 'note': note, 'qty': qty,
       'rate': rate, 'amount': amount,
     };
-    entries.add({'type': 'led', 'data': data, 'synced': false});
+    entries.add({'type': 'led', 'data': data, 'synced': false, 'cid': centre['id']});
     await _saveEntries();
     unawaited(sync());
     return data;
@@ -306,7 +312,7 @@ class DairyStore {
       }
     } catch (_) {}
     for (final e in entries) {
-      if (e['type'] != 'col') continue;
+      if (e['type'] != 'col' || !mine(e)) continue;
       final d = Map<String, dynamic>.from(e['data'] as Map);
       if (d['day'] != day || d['shift'] != shift) continue;
       if (d['deleted'] == true) {

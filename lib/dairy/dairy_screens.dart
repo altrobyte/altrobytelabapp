@@ -444,7 +444,7 @@ class _RateScreenState extends State<RateScreen> {
   }
 
   Widget _f(String k, String label) => Expanded(child: TextField(controller: _c[k],
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [_decimal],
       decoration: InputDecoration(labelText: label), onChanged: (_) => setState(() {})));
 
   @override
@@ -512,7 +512,7 @@ class _LedgerScreenState extends State<LedgerScreen> {
       final r = await _s.api('GET', '/ledger');
       _recent = ((r['items'] as List)).map((x) => Map<String, dynamic>.from(x as Map)).toList();
     } catch (_) {}
-    final pend = [for (final e in _s.entries) if (e['type'] == 'led' && e['synced'] != true) Map<String, dynamic>.from(e['data'] as Map)..['pending'] = true];
+    final pend = [for (final e in _s.entries) if (e['type'] == 'led' && e['synced'] != true && _s.mine(e)) Map<String, dynamic>.from(e['data'] as Map)..['pending'] = true];
     if (mounted) setState(() => _recent = [...pend, ..._recent]);
   }
 
@@ -560,9 +560,9 @@ class _LedgerScreenState extends State<LedgerScreen> {
             items: [for (final p in _s.products) DropdownMenuItem(value: p, child: Text('${p['name']}  ·  ${money(numOf(p['price']))}'))],
             onChanged: (v) => setState(() => _product = v)),
           const SizedBox(height: 10),
-          TextField(controller: _qty, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Quantity'), onChanged: (_) => setState(() {})),
+          TextField(controller: _qty, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [_decimal], decoration: const InputDecoration(labelText: 'Quantity'), onChanged: (_) => setState(() {})),
         ] else ...[
-          TextField(controller: _amt, keyboardType: const TextInputType.numberWithOptions(decimal: true), decoration: const InputDecoration(labelText: 'Amount ₹'), onChanged: (_) => setState(() {})),
+          TextField(controller: _amt, keyboardType: const TextInputType.numberWithOptions(decimal: true), inputFormatters: [_decimal], decoration: const InputDecoration(labelText: 'Amount ₹'), onChanged: (_) => setState(() {})),
           const SizedBox(height: 10),
           TextField(controller: _note, decoration: const InputDecoration(labelText: 'Note (optional)')),
         ],
