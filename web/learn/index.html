@@ -232,6 +232,13 @@
   .tp .items { padding: 4px 8px 10px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); column-gap: 12px; border-top: 1px solid var(--line); }
   .tp.x .items { display: grid; }
   .tp .items .subt { grid-column: 1 / -1; padding: 10px 10px 4px; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #8a9bb3; }
+  /* 26 Dec 2026, founder: modules and lessons as a numbered list, not a grid, so the order is clear */
+  .topics { grid-template-columns: 1fr; max-width: 860px; counter-reset: tpn; }
+  .tp .tt2::before { counter-increment: tpn; content: counter(tpn); flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--panel2); color: var(--orange); border: 1px solid var(--line); }
+  .tp .cn, .tp .pv, .tp .mini { margin-left: 34px; }
+  .tp .items { grid-template-columns: 1fr; }
+  @media (min-width: 601px) { .tp > button { padding-bottom: 14px; padding-right: 110px; } .tpgo { top: 50%; bottom: auto; transform: translateY(-50%); }
+    .tp.x .tpgo { top: 12px; transform: none; } .tp .pv { -webkit-line-clamp: 1; } }
   .rm-foot { margin-top: 36px; font-size: 13px; color: var(--soft); }
   .rm-foot a { text-decoration: underline; }
   /* Below the roadmap (8 Nov 2026, founder): why learn here, who teaches, what learners say and build, the kit, the
