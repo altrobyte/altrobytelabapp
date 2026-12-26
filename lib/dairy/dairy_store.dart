@@ -29,7 +29,27 @@ String uidNew() {
 String dayKey(DateTime d) =>
     '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
-String money(num v) => '₹${v.toStringAsFixed(2)}';
+/// ₹1,23,456.50 (Indian grouping); a negative amount reads -₹3,300.00.
+String money(num v) {
+  final neg = v < 0;
+  final p = v.abs().toStringAsFixed(2).split('.');
+  var w = p[0];
+  if (w.length > 3) {
+    final last3 = w.substring(w.length - 3);
+    var rest = w.substring(0, w.length - 3);
+    final parts = <String>[];
+    while (rest.length > 2) {
+      parts.insert(0, rest.substring(rest.length - 2));
+      rest = rest.substring(0, rest.length - 2);
+    }
+    if (rest.isNotEmpty) parts.insert(0, rest);
+    w = '${parts.join(',')},$last3';
+  }
+  return '${neg ? '-' : ''}₹$w.${p[1]}';
+}
+
+/// "1 entry", "2 entries".
+String count(int n, String one, String many) => '$n ${n == 1 ? one : many}';
 
 double numOf(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
 
@@ -131,11 +151,22 @@ class DairyStore {
     } catch (_) {}
   }
 
+  /// Today's totals from the server, kept so the home screen is right without internet.
+  Future<void> keepToday(Map r) async => (await _p).setString('dairy_today', jsonEncode(r));
+  Future<Map<String, dynamic>?> lastToday() async {
+    try {
+      final v = (await _p).getString('dairy_today');
+      return v == null ? null : Map<String, dynamic>.from(jsonDecode(v) as Map);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> setToken(String t) async {
     token = t;
     final p = await _p;
     if (t.isEmpty) {
-      for (final k in ['dairy_token', 'dairy_boot', 'dairy_me']) {
+      for (final k in ['dairy_token', 'dairy_boot', 'dairy_me', 'dairy_today']) {
         await p.remove(k);
       }
       me = {};
@@ -226,9 +257,18 @@ class DairyStore {
   }
 
   bool _syncing = false;
+  Future<int>? _running;
 
   /// Send what is waiting. Returns how many are still waiting.
-  Future<int> sync() async {
+  Future<int> sync() {
+    if (_running != null) return _running!;
+    final f = _sync();
+    _running = f;
+    f.whenComplete(() => _running = null);
+    return f;
+  }
+
+  Future<int> _sync() async {
     if (_syncing || token.isEmpty) return pending;
     final wait = entries.where((e) => e['synced'] != true && mine(e)).take(400).toList();
     if (wait.isEmpty) return 0;
@@ -326,8 +366,9 @@ class DairyStore {
   }
 
   Future<void> addFarmer(String name, String phone, String animal, int? code) async {
-    await api('POST', '/customers', {'name': name, 'phone': phone, 'animal': animal, if (code != null) 'code': code});
-    await refresh();
+    final r = await api('POST', '/customers', {'name': name, 'phone': phone, 'animal': animal, if (code != null) 'code': code});
+    if (r is Map && r['id'] is int) farmers = [...farmers, Farmer.from(r)]..sort((a, b) => a.code.compareTo(b.code));
+    unawaited(refresh().catchError((_) {}));
   }
 
   Future<void> editFarmer(int id, Map<String, dynamic> patch) async {

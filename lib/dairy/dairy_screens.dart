@@ -21,6 +21,20 @@ void toast(BuildContext c, String m, {bool bad = false}) => ScaffoldMessenger.of
   ..hideCurrentSnackBar()
   ..showSnackBar(SnackBar(content: Text(m), backgroundColor: bad ? kRed : kInk, behavior: SnackBarBehavior.floating));
 
+/// Runs a save with a "Saving…" box over the screen, so nobody taps Save twice while the server answers.
+Future<T> busy<T>(BuildContext c, Future<T> f) async {
+  showDialog<void>(context: c, barrierDismissible: false, builder: (_) => const PopScope(canPop: false, child: Center(
+      child: Card(child: Padding(padding: EdgeInsets.all(22), child: Row(mainAxisSize: MainAxisSize.min, children: [
+        SizedBox(width: 24, height: 24, child: CircularProgressIndicator(strokeWidth: 3)), SizedBox(width: 16),
+        Text('Saving…', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+      ]))))));
+  try {
+    return await f;
+  } finally {
+    if (c.mounted) Navigator.of(c, rootNavigator: true).pop();
+  }
+}
+
 String niceDay(String d) {
   final p = d.split('-');
   return p.length == 3 ? '${p[2]}/${p[1]}/${p[0]}' : d;
@@ -205,7 +219,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
           ActionChip(avatar: const Icon(Icons.calendar_month, size: 18), label: Text(niceDay(dayKey(_day))),
               onPressed: () async { final d = await pickDay(context, _day); if (d != null) { setState(() => _day = d); _reload(); } }),
           const SizedBox(width: 8),
-          Expanded(child: _seg([('M', '☀ Morning'), ('E', '🌙 Evening')], _shift, (v) { setState(() => _shift = v); _reload(); })),
+          Expanded(child: _seg([('M', 'Morning'), ('E', 'Evening')], _shift, (v) { setState(() => _shift = v); _reload(); })),
         ]),
         const SizedBox(height: 10),
         _seg([('cow', 'Cow  गाय'), ('buffalo', 'Buffalo  भैंस')], _animal, (v) => setState(() => _animal = v)),
@@ -251,7 +265,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
         FilledButton.icon(onPressed: _saving ? null : _save, icon: const Icon(Icons.check_circle), label: const Text('Save  ·  सेव करें')),
         const SizedBox(height: 20),
         Row(children: [
-          Text('${_list.length} entries', style: const TextStyle(fontWeight: FontWeight.w700, color: kInk)),
+          Text(count(_list.length, 'entry', 'entries'), style: const TextStyle(fontWeight: FontWeight.w700, color: kInk)),
           if (_list.isNotEmpty) const Text('  · long-press to delete', style: TextStyle(color: kSoft, fontSize: 12)),
           const Spacer(),
           Text('${tl.toStringAsFixed(1)} L  ·  ${money(ta)}', style: const TextStyle(fontWeight: FontWeight.w700, color: kTeal)),
@@ -352,13 +366,12 @@ class _FarmersScreenState extends State<FarmersScreen> {
         FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Save')),
       ]),
     )));
-    if (ok != true || name.text.trim().isEmpty) return;
+    if (ok != true || !mounted) return;
+    if (name.text.trim().isEmpty) return toast(context, 'Enter the farmer\'s name.', bad: true);
     try {
-      if (f == null) {
-        await _s.addFarmer(name.text.trim(), phone.text.trim(), animal, int.tryParse(code.text.trim()));
-      } else {
-        await _s.editFarmer(f.id, {'name': name.text.trim(), 'phone': phone.text.trim(), 'animal': animal, 'active': active});
-      }
+      await busy(context, f == null
+          ? _s.addFarmer(name.text.trim(), phone.text.trim(), animal, int.tryParse(code.text.trim()))
+          : _s.editFarmer(f.id, {'name': name.text.trim(), 'phone': phone.text.trim(), 'animal': animal, 'active': active}));
       if (mounted) { setState(() {}); toast(context, 'Saved'); }
     } on DairyError catch (e) {
       if (mounted) toast(context, e.message, bad: true);
@@ -436,7 +449,7 @@ class _RateScreenState extends State<RateScreen> {
     final r = _draft;
     if (r == null) return toast(context, 'Fill every box with a number.', bad: true);
     try {
-      await _s.saveRate(_animal, r);
+      await busy(context, _s.saveRate(_animal, r));
       if (mounted) toast(context, 'Rate saved. New entries use it.');
     } on DairyError catch (e) {
       if (mounted) toast(context, e.message, bad: true);
@@ -462,7 +475,7 @@ class _RateScreenState extends State<RateScreen> {
         const SizedBox(height: 12),
         Row(children: [_f('base', 'Base rate ₹'), const SizedBox(width: 8), _f('fat', 'Base FAT'), const SizedBox(width: 8), _f('snf', 'Base SNF')]),
         const SizedBox(height: 10),
-        Row(children: [_f('fs', '₹ per 0.1 FAT'), const SizedBox(width: 8), _f('ss', '₹ per 0.1 SNF'), const SizedBox(width: 8), _f('min', 'Lowest ₹')]),
+        Row(children: [_f('fs', 'FAT step ₹'), const SizedBox(width: 8), _f('ss', 'SNF step ₹'), const SizedBox(width: 8), _f('min', 'Lowest ₹')]),
         const SizedBox(height: 12),
         FilledButton(onPressed: _save, child: const Text('Save rate')),
         const SizedBox(height: 18),
@@ -485,7 +498,7 @@ class _RateScreenState extends State<RateScreen> {
 
 // ── Feed, advance, deduction, payment ──────────────────────────────────────────
 
-const _kinds = [('feed', 'Feed', 'पशु आहार'), ('advance', 'Advance', 'एडवांस'), ('deduction', 'Deduction', 'कटौती'), ('payment', 'Paid', 'भुगतान')];
+const _kinds = [('feed', 'Feed', 'पशु आहार'), ('advance', 'Advance', 'एडवांस'), ('deduction', 'Cut', 'कटौती'), ('payment', 'Paid', 'भुगतान')];
 
 class LedgerScreen extends StatefulWidget {
   const LedgerScreen({super.key});
@@ -635,7 +648,7 @@ class _BillsScreenState extends State<BillsScreen> {
           _mini('Litres', numOf(t['liters']).toStringAsFixed(1)),
           _mini('Milk', money(numOf(t['milk']))),
           _mini('Cut', money(numOf(t['cut']))),
-          _mini('To pay', money(numOf(t['net'])), c: kGreen),
+          _mini('To pay', money(numOf(t['net'])), c: numOf(t['net']) < 0 ? kRed : kGreen),
         ]))),
         const SizedBox(height: 10),
         for (final x in items)
@@ -690,7 +703,7 @@ class _BillScreenState extends State<BillScreen> {
     return '${(b['centre'] as Map)['name']} - Milk bill\n${c['code']} ${c['name']}\n${niceDay('${b['start']}')} to ${niceDay('${b['end']}')}\n'
         'Milk: ${numOf(b['liters']).toStringAsFixed(2)} L = ${money(numOf(b['milk_amount']))}\n'
         'Feed: ${money(numOf(b['feed']))}\nAdvance: ${money(numOf(b['advance']))}\nDeduction: ${money(numOf(b['deduction']))}\n'
-        'Paid: ${money(numOf(b['paid']))}\nTo pay: ${money(numOf(b['net']))}';
+        'Paid: ${money(numOf(b['paid']))}\n${numOf(b['net']) < 0 ? 'Farmer owes' : 'To pay'}: ${money(numOf(b['net']).abs())}';
   }
 
   Future<Uint8List> _pdf() async {
@@ -722,8 +735,8 @@ class _BillScreenState extends State<BillScreen> {
       ]) pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [pw.Text(x.$1), pw.Text(x.$2)]),
       pw.Divider(),
       pw.Row(mainAxisAlignment: pw.MainAxisAlignment.spaceBetween, children: [
-        pw.Text('To pay', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
-        pw.Text(rs(b['net']), style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold))]),
+        pw.Text(numOf(b['net']) < 0 ? 'Farmer owes' : 'To pay', style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold)),
+        pw.Text(rs(numOf(b['net']).abs()), style: pw.TextStyle(fontSize: 16, fontWeight: pw.FontWeight.bold))]),
       pw.SizedBox(height: 24),
       pw.Text('Made with Altrobyte Dairy', style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey600)),
     ]));
@@ -749,8 +762,8 @@ class _BillScreenState extends State<BillScreen> {
                 ]) Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: Row(children: [
                   Expanded(child: Text(x.$1)), Text(x.$2, style: TextStyle(fontWeight: FontWeight.w700, color: x.$3))])),
                 const Divider(height: 22),
-                Row(children: [const Expanded(child: Text('To pay', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
-                  Text(money(numOf(b['net'])), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: numOf(b['net']) < 0 ? kRed : kGreen))]),
+                Row(children: [Expanded(child: Text(numOf(b['net']) < 0 ? 'Farmer owes' : 'To pay', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+                  Text(money(numOf(b['net']).abs()), style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: numOf(b['net']) < 0 ? kRed : kGreen))]),
               ]))),
               const SizedBox(height: 12),
               Row(children: [
@@ -842,7 +855,7 @@ class _ReportScreenState extends State<ReportScreen> {
           Padding(padding: const EdgeInsets.only(bottom: 8), child: Card(child: ListTile(
             title: Text('${niceDay('${r['day']}')} ${r['shift'] == 'M' ? '☀ Morning' : '🌙 Evening'} · ${r['animal'] == 'cow' ? 'Cow' : 'Buffalo'}',
                 style: const TextStyle(fontWeight: FontWeight.w700)),
-            subtitle: Text('${r['farmers']} farmers · FAT ${r['fat']} · SNF ${r['snf']}'),
+            subtitle: Text('${count((r['farmers'] as num? ?? 0).toInt(), 'farmer', 'farmers')} · FAT ${r['fat']} · SNF ${r['snf']}'),
             trailing: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.end, children: [
               Text('${numOf(r['liters']).toStringAsFixed(1)} L', style: const TextStyle(fontWeight: FontWeight.w800)),
               Text(money(numOf(r['amount'])), style: const TextStyle(color: kGreen)),
@@ -873,8 +886,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _toggle(String k, bool v) async {
     try {
-      await _s.api('PATCH', '/centres/${_s.centre['id']}', {'features': {k: v}});
-      await _s.refresh();
+      await busy(context, () async {
+        await _s.api('PATCH', '/centres/${_s.centre['id']}', {'features': {k: v}});
+        await _s.refresh();
+      }());
       if (mounted) setState(() {});
     } on DairyError catch (e) {
       if (mounted) toast(context, e.message, bad: true);

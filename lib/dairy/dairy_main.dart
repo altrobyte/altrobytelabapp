@@ -235,8 +235,11 @@ class _HomeScreenState extends State<HomeScreen> {
       final d = dayKey(DateTime.now());
       final r = await s.api('GET', '/report?start=$d&end=$d');
       _today = Map<String, dynamic>.from(r as Map);
+      await s.keepToday({..._today!, 'day': d});
     } catch (_) {
-      _today = {'liters': 0, 'amount': 0, 'rows': []};
+      // No internet: the last totals fetched today, so sent entries still count.
+      final last = await s.lastToday();
+      _today = last != null && last['day'] == dayKey(DateTime.now()) ? last : {'liters': 0, 'amount': 0, 'rows': []};
     }
     // Entries on this phone not sent yet are part of today too (no internet must not show 0).
     final d = dayKey(DateTime.now());
