@@ -68,6 +68,11 @@ android {
             minSdk = 26
         }
         // Altrobyte Industrial on a plant's tablet: lib/industrial/industrial_main.dart, manifest in src/industrial.
+        create("dairy") {
+            dimension = "app"
+            applicationId = "com.altrobyte.dairy"
+            minSdk = 24
+        }
         create("industrial") {
             dimension = "app"
             applicationId = "com.altrobyte.industrial"
