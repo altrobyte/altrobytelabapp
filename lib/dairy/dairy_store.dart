@@ -82,6 +82,23 @@ class DairyStore {
   bool get admin => me['admin'] == true;
   int get pending => entries.where((e) => e['synced'] != true).length;
 
+  /// A free demo dairy may add only a few entries (server says how many in /me 'limit'); null means no limit.
+  Map? get limit => me['limit'] as Map?;
+  String limitMessage = '';
+  bool get limitReached {
+    final l = limit;
+    return l != null && ((l['used'] as num?) ?? 0) >= ((l['max'] as num?) ?? 0);
+  }
+
+  /// Called before a new entry is saved: stop at the limit, else count it.
+  Future<void> _useEntry() async {
+    final l = limit;
+    if (l == null) return;
+    if (limitReached) throw DairyError('${l['message'] ?? 'Free demo limit reached. Contact Altrobyte to subscribe.'}');
+    l['used'] = ((l['used'] as num?) ?? 0) + 1;
+    (await _p).setString('dairy_me', jsonEncode(me));
+  }
+
   Farmer? byCode(int code) {
     for (final f in farmers) {
       if (f.code == code) return f;
@@ -189,6 +206,12 @@ class DairyStore {
   Future<void> refresh() async {
     final m = await api('GET', '/me');
     me = Map<String, dynamic>.from(m as Map);
+    final l = limit;
+    if (l != null) {
+      // Entries still on this phone are not counted by the server yet.
+      l['used'] = ((l['used'] as num?) ?? 0) +
+          entries.where((e) => e['synced'] != true && e['data']['deleted'] != true).length;
+    }
     final b = await api('GET', '/bootstrap');
     _applyBoot(b as Map);
     final p = await _p;
@@ -213,6 +236,14 @@ class DairyStore {
       for (final e in entries) {
         if (done.contains(e['data']['uid'])) e['synced'] = true;
       }
+      // Over the free demo limit: the server did not keep these, so they leave this phone too.
+      final limited = {...((r['limited'] as List?) ?? [])};
+      if (limited.isNotEmpty) {
+        entries.removeWhere((e) => limited.contains(e['data']['uid']));
+        limitMessage = '${r['limit_message'] ?? ''}';
+        final l = limit;
+        if (l != null) l['used'] = l['max'];
+      }
       await _saveEntries();
     } catch (_) {
     } finally {
@@ -227,6 +258,7 @@ class DairyStore {
   }) async {
     final r = rates[animal];
     if (r == null) throw DairyError('Set the $animal rate first (Rate chart).');
+    await _useEntry();
     final rate = r.of(fat, snf);
     final data = {
       'uid': uidNew(), 'customer_id': farmer.id, 'day': day, 'shift': shift, 'animal': animal,
@@ -251,6 +283,7 @@ class DairyStore {
     required Farmer farmer, required String day, required String kind, String note = '',
     double qty = 1, double rate = 0, required double amount,
   }) async {
+    await _useEntry();
     final data = {
       'uid': uidNew(), 'customer_id': farmer.id, 'day': day, 'kind': kind, 'note': note, 'qty': qty,
       'rate': rate, 'amount': amount,

@@ -120,8 +120,8 @@ class SignIn extends StatefulWidget {
 }
 
 class _SignInState extends State<SignIn> {
-  final _phone = TextEditingController(), _otp = TextEditingController();
-  bool _sent = false, _busy = false;
+  final _phone = TextEditingController(), _otp = TextEditingController(), _name = TextEditingController();
+  bool _sent = false, _busy = false, _needName = false;
   String _error = '';
 
   String get _digits {
@@ -133,6 +133,8 @@ class _SignInState extends State<SignIn> {
     final r = await http.post(Uri.parse('${ApiConstants.baseUrl}$path'),
         headers: {'Content-Type': 'application/json'}, body: jsonEncode(body)).timeout(const Duration(seconds: 20));
     final data = jsonDecode(utf8.decode(r.bodyBytes));
+    // A first-time number: the server wants a name before it makes the account (the code stays valid).
+    if (r.statusCode == 422 && path.endsWith('verify-otp')) throw _NeedName();
     if (r.statusCode >= 400) throw DairyError(data is Map && data['detail'] is String ? data['detail'] : 'Could not sign in.');
     if (data is Map && data['token'] is String) await DairyStore.i.setToken(data['token']);
   }
@@ -146,9 +148,12 @@ class _SignInState extends State<SignIn> {
         setState(() => _sent = true);
       } else {
         if (_otp.text.trim().isEmpty) throw DairyError('Enter the code we sent on WhatsApp.');
-        await _post('/student/standalone/verify-otp', {'phone': _digits, 'otp': _otp.text.trim(), 'name': ''});
+        if (_needName && _name.text.trim().length < 2) throw DairyError('Enter your name to finish.');
+        await _post('/student/standalone/verify-otp', {'phone': _digits, 'otp': _otp.text.trim(), 'name': _name.text.trim()});
         widget.onDone();
       }
+    } on _NeedName {
+      setState(() { _needName = true; _error = 'Welcome! You are new here. Enter your name and tap Sign in.'; });
     } on DairyError catch (e) {
       setState(() => _error = e.message);
     } catch (_) {
@@ -176,8 +181,14 @@ class _SignInState extends State<SignIn> {
               const SizedBox(height: 14),
               TextField(controller: _otp, autofocus: true, keyboardType: TextInputType.number, style: const TextStyle(fontSize: 18),
                   decoration: const InputDecoration(labelText: 'Code from WhatsApp'), onSubmitted: (_) => _go()),
+              if (_needName) ...[
+                const SizedBox(height: 14),
+                TextField(controller: _name, autofocus: true, textCapitalization: TextCapitalization.words,
+                    style: const TextStyle(fontSize: 18),
+                    decoration: const InputDecoration(labelText: 'Your name'), onSubmitted: (_) => _go()),
+              ],
               Align(alignment: Alignment.centerLeft,
-                  child: TextButton(onPressed: _busy ? null : () => setState(() { _sent = false; _otp.clear(); }), child: const Text('Change number'))),
+                  child: TextButton(onPressed: _busy ? null : () => setState(() { _sent = false; _needName = false; _error = ''; _otp.clear(); }), child: const Text('Change number'))),
             ],
             if (_error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error, style: const TextStyle(color: kRed))),
             const SizedBox(height: 20),
@@ -190,6 +201,8 @@ class _SignInState extends State<SignIn> {
         ),
       );
 }
+
+class _NeedName implements Exception {}
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback onSignOut;
@@ -269,7 +282,19 @@ class _HomeScreenState extends State<HomeScreen> {
             if (s.centre['is_demo'] == true)
               Container(margin: const EdgeInsets.only(top: 10), padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                   decoration: BoxDecoration(color: const Color(0xFFFFF4D6), borderRadius: BorderRadius.circular(10)),
-                  child: const Text('Demo dairy with sample farmers. Try anything.', style: TextStyle(color: Color(0xFF7A5A00)))),
+                  child: Row(children: [
+                    Expanded(child: Text(
+                        s.limit == null
+                            ? 'Altrobyte demo dairy with sample farmers. Try anything.'
+                            : s.limitReached
+                                ? 'Free demo over: ${s.limit!['max']} entries used. Subscribe to keep adding.'
+                                : 'Altrobyte free demo: ${s.limit!['used']} of ${s.limit!['max']} entries used.',
+                        style: const TextStyle(color: Color(0xFF7A5A00)))),
+                    if (s.limit != null)
+                      TextButton(
+                          onPressed: () => openWhatsApp(context, '7222977927', 'Hi Altrobyte, I want to subscribe to the Altrobyte Dairy app.'),
+                          child: const Text('Subscribe')),
+                  ])),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(18),

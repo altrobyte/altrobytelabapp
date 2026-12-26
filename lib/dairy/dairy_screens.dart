@@ -525,9 +525,14 @@ class _LedgerScreenState extends State<LedgerScreen> {
     if (f == null) return toast(context, 'Enter the farmer code.', bad: true);
     if (_amount <= 0) return toast(context, 'Enter the amount.', bad: true);
     final feed = _kind == 'feed' && _product != null;
-    await _s.addLedger(farmer: f, day: dayKey(DateTime.now()), kind: _kind,
-        note: feed ? '${_product!['name']}' : _note.text.trim(),
-        qty: feed ? (double.tryParse(_qty.text) ?? 1) : 1, rate: feed ? numOf(_product!['price']) : _amount, amount: _amount);
+    try {
+      await _s.addLedger(farmer: f, day: dayKey(DateTime.now()), kind: _kind,
+          note: feed ? '${_product!['name']}' : _note.text.trim(),
+          qty: feed ? (double.tryParse(_qty.text) ?? 1) : 1, rate: feed ? numOf(_product!['price']) : _amount, amount: _amount);
+    } on DairyError catch (e) {
+      if (mounted) toast(context, e.message, bad: true);
+      return;
+    }
     if (!mounted) return;
     toast(context, 'Saved: ${f.name}  ${money(_amount)}');
     setState(() { _farmer = null; _code.clear(); _amt.clear(); _note.clear(); _qty.text = '1'; });
