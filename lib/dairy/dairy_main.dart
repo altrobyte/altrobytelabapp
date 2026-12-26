@@ -222,7 +222,17 @@ class _HomeScreenState extends State<HomeScreen> {
       final d = dayKey(DateTime.now());
       final r = await s.api('GET', '/report?start=$d&end=$d');
       _today = Map<String, dynamic>.from(r as Map);
-    } catch (_) {}
+    } catch (_) {
+      _today = {'liters': 0, 'amount': 0, 'rows': []};
+    }
+    // Entries on this phone not sent yet are part of today too (no internet must not show 0).
+    final d = dayKey(DateTime.now());
+    for (final e in s.entries) {
+      final x = e['data'] as Map;
+      if (e['type'] != 'col' || e['synced'] == true || x['day'] != d || x['deleted'] == true) continue;
+      _today!['liters'] = numOf(_today!['liters']) + numOf(x['liters']);
+      _today!['amount'] = numOf(_today!['amount']) + numOf(x['amount']);
+    }
     if (mounted) setState(() {});
   }
 

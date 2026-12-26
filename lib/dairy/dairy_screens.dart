@@ -26,6 +26,13 @@ String niceDay(String d) {
   return p.length == 3 ? '${p[2]}/${p[1]}/${p[0]}' : d;
 }
 
+/// Numbers like 10, 10.5 or 3,8 (some keyboards type a comma for the decimal point); the comma becomes a point.
+final _decimal = TextInputFormatter.withFunction((old, nu) {
+  final t = nu.text.replaceAll(',', '.');
+  if (!RegExp(r'^\d{0,4}(\.\d{0,2})?$').hasMatch(t)) return old;
+  return nu.copyWith(text: t);
+});
+
 final _tts = FlutterTts();
 final _player = AudioPlayer();
 final _clips = <String, Uint8List>{};
@@ -136,6 +143,14 @@ class _CollectionScreenState extends State<CollectionScreen> {
     if (f == null) return toast(context, 'Enter the farmer code first.', bad: true);
     if (_liters <= 0) return toast(context, 'Enter the litres.', bad: true);
     if (_fat <= 0 || _fat > 15 || _snf <= 0 || _snf > 15) return toast(context, 'Check FAT and SNF.', bad: true);
+    if (_list.any((x) => x['customer_id'] == f.id && x['animal'] == _animal)) {
+      final again = await showDialog<bool>(context: context, builder: (c) => AlertDialog(
+          title: const Text('Already entered'),
+          content: Text('${f.name} already has a ${_animal == 'cow' ? 'cow' : 'buffalo'} entry in this shift. Add another?'),
+          actions: [TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('No')),
+            FilledButton(onPressed: () => Navigator.pop(c, true), style: FilledButton.styleFrom(minimumSize: const Size(80, 44)), child: const Text('Add'))]));
+      if (again != true || !mounted) return;
+    }
     setState(() => _saving = true);
     try {
       final e = await _s.addCollection(farmer: f, day: dayKey(_day), shift: _shift, animal: _animal,
@@ -170,7 +185,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
         child: TextField(
           controller: c, focusNode: fn, textAlign: TextAlign.center,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}'))],
+          inputFormatters: [_decimal],
           style: TextStyle(fontSize: big ? 26 : 24, fontWeight: FontWeight.w700, color: kInk),
           decoration: InputDecoration(labelText: label, contentPadding: const EdgeInsets.symmetric(vertical: 16)),
           textInputAction: next == null ? TextInputAction.done : TextInputAction.next,
@@ -215,19 +230,6 @@ class _CollectionScreenState extends State<CollectionScreen> {
               ])),
           )),
         ]),
-        if (_s.on('bluetooth') || _s.on('usb')) ...[
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: const Color(0xFFEAF5F4), borderRadius: BorderRadius.circular(12)),
-            child: Row(children: [
-              Icon(_s.on('bluetooth') ? Icons.bluetooth : Icons.usb, color: kTeal),
-              const SizedBox(width: 8),
-              const Expanded(child: Text('Analyzer and scale: not connected yet. Altrobyte sets up your machine; then litres, FAT and SNF fill in by themselves.',
-                  style: TextStyle(fontSize: 13, color: kInk))),
-            ]),
-          ),
-        ],
         const SizedBox(height: 14),
         Row(children: [
           _box('Litres', _l, _lFocus, _fFocus, big: true), const SizedBox(width: 8),
@@ -250,6 +252,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
         const SizedBox(height: 20),
         Row(children: [
           Text('${_list.length} entries', style: const TextStyle(fontWeight: FontWeight.w700, color: kInk)),
+          if (_list.isNotEmpty) const Text('  · long-press to delete', style: TextStyle(color: kSoft, fontSize: 12)),
           const Spacer(),
           Text('${tl.toStringAsFixed(1)} L  ·  ${money(ta)}', style: const TextStyle(fontWeight: FontWeight.w700, color: kTeal)),
         ]),
@@ -892,6 +895,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             SwitchListTile(
               secondary: Icon(e.value.$2, color: kTeal),
               title: Text(e.value.$1),
+              subtitle: e.key == 'bluetooth' || e.key == 'usb' ? const Text('Turn on only after Altrobyte connects your machine') : null,
               value: _s.on(e.key),
               onChanged: _s.admin ? (v) => _toggle(e.key, v) : null,
             ),
