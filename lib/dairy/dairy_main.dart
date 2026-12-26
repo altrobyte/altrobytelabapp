@@ -162,8 +162,8 @@ class _SignInState extends State<SignIn> {
   Widget build(BuildContext context) => Scaffold(
         body: SafeArea(
           child: ListView(padding: const EdgeInsets.fromLTRB(24, 48, 24, 24), children: [
-            Container(width: 64, height: 64, decoration: BoxDecoration(color: kTeal, borderRadius: BorderRadius.circular(18)),
-                child: const Icon(Icons.water_drop_rounded, color: Colors.white, size: 36)),
+            Align(alignment: Alignment.centerLeft, child: Container(width: 64, height: 64, decoration: BoxDecoration(color: kTeal, borderRadius: BorderRadius.circular(18)),
+                child: const Icon(Icons.water_drop_rounded, color: Colors.white, size: 36))),
             const SizedBox(height: 20),
             const Text('Altrobyte Dairy', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: kInk)),
             const SizedBox(height: 4),
