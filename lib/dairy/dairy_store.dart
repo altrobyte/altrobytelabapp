@@ -174,6 +174,18 @@ class DairyStore {
     return data;
   }
 
+  /// One piece of an entry in the natural voice (wav), or null when the cloud cannot answer in time.
+  Future<List<int>?> speech(String text) async {
+    try {
+      final r = await http.post(Uri.parse('${ApiConstants.baseUrl}/dairy/speech'),
+          headers: {'Authorization': 'Bearer $token', 'Content-Type': 'application/json'},
+          body: jsonEncode({'text': text})).timeout(const Duration(seconds: 6));
+      return r.statusCode == 200 ? r.bodyBytes : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> refresh() async {
     final m = await api('GET', '/me');
     me = Map<String, dynamic>.from(m as Map);

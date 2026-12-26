@@ -3,6 +3,7 @@
 
 import 'dart:async';
 
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tts/flutter_tts.dart';
@@ -26,13 +27,37 @@ String niceDay(String d) {
 }
 
 final _tts = FlutterTts();
-Future<void> say(String text) async {
+final _player = AudioPlayer();
+final _clips = <String, Uint8List>{};
+
+/// Speak an entry. Jarvis's natural voice from the cloud, piece by piece (each piece is made once and kept, on the
+/// server and here); the phone's own voice when offline or when the cloud is slow.
+Future<void> say(List<String> pieces) async {
   if (!_s.on('voice')) return;
   try {
-    await _tts.setLanguage('hi-IN');
-    await _tts.setSpeechRate(0.5);
-    await _tts.speak(text);
-  } catch (_) {}
+    final audio = <Uint8List>[];
+    for (final p in pieces) {
+      var b = _clips[p];
+      if (b == null) {
+        final got = await _s.speech(p);
+        if (got == null) throw 'offline';
+        b = Uint8List.fromList(got);
+        if (_clips.length > 400) _clips.remove(_clips.keys.first);
+        _clips[p] = b;
+      }
+      audio.add(b);
+    }
+    for (final b in audio) {
+      await _player.play(BytesSource(b, mimeType: 'audio/wav'));
+      await _player.onPlayerComplete.first.timeout(const Duration(seconds: 8));
+    }
+  } catch (_) {
+    try {
+      await _tts.setLanguage('hi-IN');
+      await _tts.setSpeechRate(0.5);
+      await _tts.speak(pieces.join(', '));
+    } catch (_) {}
+  }
 }
 
 Future<void> openWhatsApp(BuildContext context, String phone, String text) async {
@@ -116,7 +141,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
       final e = await _s.addCollection(farmer: f, day: dayKey(_day), shift: _shift, animal: _animal,
           liters: _liters, fat: _fat, snf: _snf);
       HapticFeedback.mediumImpact();
-      say('${f.name}, ${_liters.toStringAsFixed(1)} लीटर, ${numOf(e['amount']).round()} रुपये');
+      say([f.name, '${_liters.toStringAsFixed(1)} लीटर', '${numOf(e['amount']).round()} रुपये']);
       if (!mounted) return;
       final slip = '${_s.centre['name']}\n${niceDay(dayKey(_day))} ${_shift == 'M' ? 'Morning' : 'Evening'}\n'
           '${f.code} ${f.name}\n${_animal == 'cow' ? 'Cow' : 'Buffalo'}: ${_liters.toStringAsFixed(2)} L, FAT ${_fat.toStringAsFixed(1)}, SNF ${_snf.toStringAsFixed(1)}\n'
