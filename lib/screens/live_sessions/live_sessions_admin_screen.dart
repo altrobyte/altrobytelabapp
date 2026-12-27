@@ -11,6 +11,7 @@ import '../../constants/app_colors.dart';
 import '../../widgets/registration_success_card.dart';
 import '../../services/api_service.dart';
 import '../../widgets/image_upload_field.dart';
+import '../class_batches/class_batches_admin_screen.dart';
 
 /// Super-admin CRUD for Live Sessions / Workshops + attendee list/CSV
 /// export. `is_featured` controls whether it's spotlighted on the
@@ -627,6 +628,12 @@ class _LiveSessionsAdminScreenState extends State<LiveSessionsAdminScreen> {
         iconTheme: const IconThemeData(color: Colors.white),
         title: Text('Live Sessions — Admin', style: GoogleFonts.poppins(color: Colors.white, fontWeight: FontWeight.w600)),
         actions: [
+          // The current batch, its students and the class reminders (27 Dec 2026).
+          TextButton.icon(
+            icon: const Icon(Icons.groups_rounded, color: Colors.white),
+            label: const Text('Batches', style: TextStyle(color: Colors.white)),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ClassBatchesAdminScreen())),
+          ),
           IconButton(icon: const Icon(Icons.add_rounded, color: Colors.white), onPressed: () => _openForm()),
         ],
       ),
