@@ -328,7 +328,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final tiles = <(IconData, String, Color, Widget)>[
       (Icons.groups_rounded, tr('Farmers', 'किसान'), const Color(0xFF2F6FDB), const FarmersScreen()),
       (Icons.grid_on_rounded, tr('Rate chart', 'रेट चार्ट'), const Color(0xFF8A4FD1), const RateScreen()),
-      (Icons.inventory_2_rounded, tr('Feed & advance', 'पशु आहार / एडवांस'), const Color(0xFFD9822B), const LedgerScreen()),
+      (Icons.inventory_2_rounded, tr('Feed & advance', 'आहार / एडवांस'), const Color(0xFFD9822B), const LedgerScreen()),
       (Icons.receipt_long_rounded, tr('Bills', 'बिल'), kGreen, const BillsScreen()),
       (Icons.insights_rounded, tr('Reports', 'रिपोर्ट'), kTeal, const ReportScreen()),
       (Icons.tune_rounded, tr('Settings', 'सेटिंग'), const Color(0xFF5B6B7F), SettingsScreen(onSignOut: widget.onSignOut)),
@@ -379,7 +379,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 Positioned(right: -24, bottom: -30, child: Icon(Icons.water_drop_rounded, size: 170, color: Colors.white.withValues(alpha: .07))),
                 Padding(padding: const EdgeInsets.fromLTRB(20, 18, 20, 20), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Row(children: [
-                    Text(tr('TODAY', 'आज'), style: const TextStyle(color: Colors.white70, letterSpacing: 1.6, fontSize: 13, fontWeight: FontWeight.w800)),
+                    Text(tr('TODAY', 'आज'), style: TextStyle(color: Colors.white70, letterSpacing: s.hi ? 0 : 1.6, fontSize: 13, fontWeight: FontWeight.w800)),
                     const Spacer(),
                     Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                         decoration: BoxDecoration(color: kGold.withValues(alpha: .25), borderRadius: BorderRadius.circular(20),
@@ -406,15 +406,17 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             const SizedBox(height: 16),
             // Main action
-            Material(
-              color: Colors.transparent,
+            Container(
+              decoration: BoxDecoration(borderRadius: BorderRadius.circular(22),
+                  boxShadow: [BoxShadow(color: kTeal.withValues(alpha: .35), blurRadius: 16, offset: const Offset(0, 8))]),
+              child: Material(
+              color: kTeal,
+              borderRadius: BorderRadius.circular(22),
+              clipBehavior: Clip.antiAlias,
               child: InkWell(
-                borderRadius: BorderRadius.circular(22),
                 onTap: () => _open(const CollectionScreen()),
-                child: Ink(
+                child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(22), color: kTeal,
-                      boxShadow: [BoxShadow(color: kTeal.withValues(alpha: .35), blurRadius: 16, offset: const Offset(0, 8))]),
                   child: Row(children: [
                     Container(width: 50, height: 50, decoration: BoxDecoration(color: Colors.white.withValues(alpha: .18), borderRadius: BorderRadius.circular(15)),
                         child: const Icon(Icons.add_rounded, color: Colors.white, size: 32)),
@@ -427,7 +429,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ]),
                 ),
               ),
-            ),
+            )),
             const SizedBox(height: 16),
             GridView.count(
               crossAxisCount: 2, shrinkWrap: true, physics: const NeverScrollableScrollPhysics(),

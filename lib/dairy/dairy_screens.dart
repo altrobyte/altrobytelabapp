@@ -1105,7 +1105,7 @@ class _AdsScreenState extends State<AdsScreen> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(color: const Color(0xFFE7F6E9), borderRadius: BorderRadius.circular(16)),
-            child: Text('${_s.centre['name']}\n27/12/2026 ${shiftName('M')}\n1 Ramesh\n${animalName('cow')}: 10.00 L, FAT 4.0, SNF 8.5\n'
+            child: Text('${_s.centre['name']}\n${niceDay(dayKey(DateTime.now()))} ${shiftName('M')}\n1 Ramesh\n${animalName('cow')}: 10.00 L, FAT 4.0, SNF 8.5\n'
                 '${tr('Rate', 'रेट')} ₹31.50 = ₹315.00${_s.adText(sample)}', style: const TextStyle(fontSize: 13.5, height: 1.35)),
           ),
           const SizedBox(height: 6),
