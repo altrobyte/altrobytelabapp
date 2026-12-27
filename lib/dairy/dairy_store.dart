@@ -8,10 +8,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../constants/api_constants.dart';
+
+/// The app's words in the language picked in Settings (Hindi by default: most dairy operators read Hindi first).
+String tr(String en, String hi) => DairyStore.i.hi ? hi : en;
 
 class DairyError implements Exception {
   final String message;
@@ -48,7 +52,7 @@ String money(num v) {
   return '${neg ? '-' : ''}₹$w.${p[1]}';
 }
 
-/// "1 entry", "2 entries".
+/// "1 entry", "2 entries" (Hindi words do not change: "2 एंट्री").
 String count(int n, String one, String many) => '$n ${n == 1 ? one : many}';
 
 double numOf(dynamic v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
@@ -90,6 +94,35 @@ class DairyStore {
   Map<String, Rate> rates = {};
   List<Map<String, dynamic>> products = [];
 
+  /// 'hi' or 'en'; the whole app rebuilds when it changes.
+  final lang = ValueNotifier<String>('hi');
+  bool get hi => lang.value == 'hi';
+  Future<void> setLang(String l) async {
+    lang.value = l;
+    (await _p).setString('dairy_lang', l);
+  }
+
+  /// The dairy's own ads (feature 'ads'): one goes under each slip or bill sent, in turn. How often each went out is
+  /// counted here and sent with the next sync, so the dairy can tell the shop "your ad reached farmers 1,200 times".
+  List<Map<String, dynamic>> ads = [];
+  Map<String, int> adViews = {};
+  int _adTurn = Random().nextInt(1000);
+  List<Map<String, dynamic>> get liveAds => on('ads') ? ads.where((a) => a['active'] != false).toList() : [];
+
+  /// The next ad to print (and counts it), or null when ads are off or none is active.
+  Map<String, dynamic>? takeAd() {
+    final l = liveAds;
+    if (l.isEmpty) return null;
+    final a = l[_adTurn++ % l.length];
+    adViews['${a['id']}'] = (adViews['${a['id']}'] ?? 0) + 1;
+    _p.then((p) => p.setString('dairy_ad_views', jsonEncode(adViews)));
+    return a;
+  }
+
+  /// An ad as the last lines of a WhatsApp slip or bill.
+  String adText(Map a) => '\n\n— ${tr('Advertisement', 'विज्ञापन')} —\n${a['title']}'
+      '${'${a['body'] ?? ''}'.isNotEmpty ? '\n${a['body']}' : ''}${'${a['phone'] ?? ''}'.isNotEmpty ? '\n📞 ${a['phone']}' : ''}';
+
   /// Entries made on this phone (last 15 days), each with 'synced'.
   List<Map<String, dynamic>> entries = [];
   bool online = true;
@@ -108,6 +141,8 @@ class DairyStore {
   /// A free demo dairy may add only a few entries (server says how many in /me 'limit'); null means no limit.
   Map? get limit => me['limit'] as Map?;
   String limitMessage = '';
+  String get limitText => tr('Free demo: ${limit?['max'] ?? 10} entries used. To keep adding, subscribe on WhatsApp +91 72229 77927.',
+      'फ्री डेमो: ${limit?['max'] ?? 10} एंट्री पूरी हो गईं। आगे एंट्री के लिए WhatsApp +91 72229 77927 पर सब्सक्राइब करें।');
   bool get limitReached {
     final l = limit;
     return l != null && ((l['used'] as num?) ?? 0) >= ((l['max'] as num?) ?? 0);
@@ -117,7 +152,7 @@ class DairyStore {
   Future<void> _useEntry() async {
     final l = limit;
     if (l == null) return;
-    if (limitReached) throw DairyError('${l['message'] ?? 'Free demo limit reached. Contact Altrobyte to subscribe.'}');
+    if (limitReached) throw DairyError(limitText);
     l['used'] = ((l['used'] as num?) ?? 0) + 1;
     (await _p).setString('dairy_me', jsonEncode(me));
   }
@@ -141,6 +176,7 @@ class DairyStore {
   Future<void> load() async {
     final p = await _p;
     token = p.getString('dairy_token') ?? '';
+    lang.value = p.getString('dairy_lang') ?? 'hi';
     try {
       final b = p.getString('dairy_boot');
       if (b != null) _applyBoot(jsonDecode(b) as Map);
@@ -148,6 +184,8 @@ class DairyStore {
       if (m != null) me = Map<String, dynamic>.from(jsonDecode(m) as Map);
       final e = p.getString('dairy_entries');
       if (e != null) entries = (jsonDecode(e) as List).map((x) => Map<String, dynamic>.from(x as Map)).toList();
+      final v = p.getString('dairy_ad_views');
+      if (v != null) adViews = {for (final x in (jsonDecode(v) as Map).entries) '${x.key}': (x.value as num).toInt()};
     } catch (_) {}
   }
 
@@ -166,10 +204,12 @@ class DairyStore {
     token = t;
     final p = await _p;
     if (t.isEmpty) {
-      for (final k in ['dairy_token', 'dairy_boot', 'dairy_me', 'dairy_today']) {
+      for (final k in ['dairy_token', 'dairy_boot', 'dairy_me', 'dairy_today', 'dairy_ad_views']) {
         await p.remove(k);
       }
       me = {};
+      ads = [];
+      adViews = {};
       farmers = [];
       // Sent entries belong to the dairy that signed out; only unsent ones stay (they go when it signs in again).
       entries.removeWhere((e) => e['synced'] == true);
@@ -183,6 +223,7 @@ class DairyStore {
     farmers = ((b['customers'] as List?) ?? []).map((m) => Farmer.from(m as Map)).toList();
     rates = {for (final e in ((b['rates'] as Map?) ?? {}).entries) '${e.key}': Rate.from(e.value as Map)};
     products = ((b['products'] as List?) ?? []).map((m) => Map<String, dynamic>.from(m as Map)).toList();
+    ads = ((b['ads'] as List?) ?? []).map((m) => Map<String, dynamic>.from(m as Map)).toList();
   }
 
   Future<void> _saveEntries() async {
@@ -211,10 +252,10 @@ class DairyStore {
       online = true;
     } on TimeoutException {
       online = false;
-      throw DairyError('No internet. Your entries are saved on the phone and will be sent later.');
+      throw DairyError(_noNet);
     } catch (_) {
       online = false;
-      throw DairyError('No internet. Your entries are saved on the phone and will be sent later.');
+      throw DairyError(_noNet);
     }
     dynamic data;
     try {
@@ -223,10 +264,13 @@ class DairyStore {
     if (r.statusCode >= 400) {
       final d = data is Map ? data['detail'] : null;
       if (r.statusCode == 401) await setToken('');
-      throw DairyError(d is String ? d : 'Something went wrong. Please try again.');
+      throw DairyError(d is String ? d : tr('Something went wrong. Please try again.', 'कुछ गड़बड़ हुई। फिर से कोशिश करें।'));
     }
     return data;
   }
+
+  String get _noNet => tr('No internet. Your entries are saved on the phone and will be sent later.',
+      'इंटरनेट नहीं है। एंट्री फ़ोन में सेव है, इंटरनेट आते ही चली जाएगी।');
 
   /// One piece of an entry in the natural voice (wav), or null when the cloud cannot answer in time.
   Future<List<int>?> speech(String text) async {
@@ -271,13 +315,21 @@ class DairyStore {
   Future<int> _sync() async {
     if (_syncing || token.isEmpty) return pending;
     final wait = entries.where((e) => e['synced'] != true && mine(e)).take(400).toList();
-    if (wait.isEmpty) return 0;
+    final views = Map<String, int>.from(adViews);
+    if (wait.isEmpty && views.isEmpty) return 0;
     _syncing = true;
     try {
       final r = await api('POST', '/sync', {
         'collections': [for (final e in wait) if (e['type'] == 'col') e['data']],
         'ledger': [for (final e in wait) if (e['type'] == 'led') e['data']],
+        if (views.isNotEmpty) 'ad_views': views,
       });
+      // Counted by the server now; slips sent meanwhile stay for the next sync.
+      for (final k in views.keys) {
+        final left = (adViews[k] ?? 0) - views[k]!;
+        if (left > 0) { adViews[k] = left; } else { adViews.remove(k); }
+      }
+      (await _p).setString('dairy_ad_views', jsonEncode(adViews));
       final done = {...((r['done'] as List?) ?? []), ...((r['skipped'] as List?) ?? [])};
       for (final e in entries) {
         if (done.contains(e['data']['uid'])) e['synced'] = true;
@@ -303,7 +355,7 @@ class DairyStore {
     required double liters, required double fat, required double snf,
   }) async {
     final r = rates[animal];
-    if (r == null) throw DairyError('Set the $animal rate first (Rate chart).');
+    if (r == null) throw DairyError(tr('Set the $animal rate first (Rate chart).', 'पहले रेट चार्ट में रेट डालें।'));
     await _useEntry();
     final rate = r.of(fat, snf);
     final data = {
@@ -373,6 +425,16 @@ class DairyStore {
 
   Future<void> editFarmer(int id, Map<String, dynamic> patch) async {
     await api('PATCH', '/customers/$id', patch);
+    await refresh();
+  }
+
+  Future<void> saveAd(Map<String, dynamic> a, {int? id}) async {
+    await api(id == null ? 'POST' : 'PATCH', id == null ? '/ads' : '/ads/$id', a);
+    await refresh();
+  }
+
+  Future<void> deleteAd(int id) async {
+    await api('DELETE', '/ads/$id');
     await refresh();
   }
 
