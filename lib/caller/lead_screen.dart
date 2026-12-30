@@ -1,7 +1,9 @@
 // One lead: who they are, and everything that happened with them in order (calls, notes, WhatsApp).
 
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../constants/app_colors.dart';
 import 'caller_api.dart';
@@ -37,6 +39,46 @@ class _LeadScreenState extends State<LeadScreen> {
     }
   }
 
+  /// 30 Dec 2026 (founder): the team WhatsApps a lead from their own or the company phone (Android asks which
+  /// WhatsApp), with a greeting ready to edit. That chat stays on the phone, so the CRM only notes that it happened.
+  /// Automatic follow-ups carry on. A failed note never stops WhatsApp from opening.
+  Future<void> _whatsApp(CallerController c, Lead lead) async {
+    final msg = ScaffoldMessenger.of(context);
+    try {
+      await c.api.waOwn(lead.phone);
+    } on CallerError catch (e) {
+      if (e.status == 409) {
+        if (!mounted) return;
+        final go = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('No WhatsApp, they said'),
+            content: const Text('This person asked not to get WhatsApp messages. Message them anyway?'),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Message anyway')),
+            ],
+          ),
+        );
+        if (go != true) return;
+        try {
+          await c.api.waOwn(lead.phone, force: true);
+        } catch (_) {}
+      }
+    } catch (_) {}
+    var d = lead.phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (d.length == 10) d = '91$d';
+    final first = lead.name.trim().split(' ').first;
+    final me = (c.me?.name ?? '').trim().split(' ').first;
+    final text = 'Hi${first.isEmpty ? '' : ' $first'}, ${me.isEmpty ? 'greetings' : 'this is $me'} from Altrobyte Lab. ';
+    var ok = false;
+    try {
+      ok = await launchUrl(Uri.parse('https://wa.me/$d?text=${Uri.encodeComponent(text)}'), mode: LaunchMode.externalApplication);
+    } catch (_) {}
+    if (!ok) msg.showSnackBar(const SnackBar(content: Text('WhatsApp is not on this phone.')));
+    if (mounted) _load();
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.watch<CallerController>();
@@ -49,6 +91,7 @@ class _LeadScreenState extends State<LeadScreen> {
       backgroundColor: AppColors.background,
       appBar: AppBar(title: Text(lead.displayName), backgroundColor: AppColors.primary, foregroundColor: Colors.white,
           actions: [
+            IconButton(tooltip: 'WhatsApp', icon: const FaIcon(FontAwesomeIcons.whatsapp), onPressed: () => _whatsApp(c, lead)),
             PopupMenuButton<String>(
               onSelected: (_) => _markPersonal(context, c, lead.phone),
               itemBuilder: (_) => const [PopupMenuItem(value: 'personal', child: Text('Personal contact, remove from leads'))],

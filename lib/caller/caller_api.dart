@@ -165,6 +165,9 @@ class CallerApi {
   Future<String> chatMode(String phone, {String? set}) async =>
       '${((await _send(set == null ? 'GET' : 'PUT', '/crm/leads/$phone/mode', set == null ? null : {'status': set})) as Map)['mode'] ?? ''}';
 
+  /// They were sent a WhatsApp from the team's own phone: put it on the lead's record (409 if they asked for none).
+  Future<void> waOwn(String phone, {bool force = false}) => _send('POST', '/crm/leads/$phone/wa-own', {'force': force});
+
   Future<Map<String, dynamic>> timeline(String phone) async =>
       ((await _send('GET', '/crm/leads/$phone/timeline')) as Map).cast<String, dynamic>();
 
