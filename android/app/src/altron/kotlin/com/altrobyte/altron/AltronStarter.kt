@@ -24,8 +24,10 @@ object AltronStarter {
         }
     }
 
-    fun go(a: Activity, key: String, api: String) {
-        val i = Intent(a, WakeService::class.java).setAction(WakeService.ACTION_TALK).putExtra("key", key).putExtra("api", api)
+    fun go(a: Activity, key: String, api: String, talk: Boolean = true, wake: String? = null) {
+        val i = Intent(a, WakeService::class.java).putExtra("key", key).putExtra("api", api)
+        if (talk) i.action = WakeService.ACTION_TALK
+        if (wake != null) i.putExtra("wake", wake)
         if (Build.VERSION.SDK_INT >= 26) a.startForegroundService(i) else a.startService(i)
         TasksWidget.refreshAll(a)
     }

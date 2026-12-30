@@ -243,6 +243,17 @@ class CallerApi {
   Future<void> campaignCancel(int id) => _send('DELETE', '/crm/campaigns/$id');
 
   // ── team leads ──
+  /// The home screen's numbers: day-by-day leads, follow-ups done, demos and enrolled, what stands now, lead sources.
+  Future<Map<String, dynamic>> analytics(int days) async =>
+      ((await _send('GET', '/crm/analytics?days=$days')) as Map).cast<String, dynamic>();
+
+  /// Who did what and when (calls, notes, WhatsApp), newest first, with a count per person.
+  Future<Map<String, dynamic>> teamActivity(int days) async =>
+      ((await _send('GET', '/crm/team/activity?days=$days')) as Map).cast<String, dynamic>();
+
+  /// Altron's own key from this login (owner and team leads), so Altron needs no second sign-in.
+  Future<String> altronKey() async => '${((await _send('POST', '/founder/key-from-caller')) as Map)['key'] ?? ''}';
+
   Future<Map<String, dynamic>> teamStats(int days) async =>
       ((await _send('GET', '/crm/team-stats?days=$days')) as Map).cast<String, dynamic>();
 

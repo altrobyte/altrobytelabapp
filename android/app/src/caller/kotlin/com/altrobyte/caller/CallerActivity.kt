@@ -43,8 +43,11 @@ class CallerActivity : FlutterActivity() {
                 "start" -> {
                     altronKey = call.argument<String>("key") ?: ""
                     altronApi = call.argument<String>("api") ?: ""
+                    // 31 Dec 2026: talk=false starts listening only (the app opening), and "wake" is the custom name
+                    val talk = call.argument<Boolean>("talk") ?: true
+                    val wake = call.argument<String>("wake")
                     AltronStarter.askOnce(this)
-                    if (Settings.canDrawOverlays(this)) { AltronStarter.go(this, altronKey, altronApi); result.success("started") }
+                    if (Settings.canDrawOverlays(this)) { AltronStarter.go(this, altronKey, altronApi, talk, wake); result.success("started") }
                     else {
                         waitingForOverlay = true
                         startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
@@ -52,6 +55,7 @@ class CallerActivity : FlutterActivity() {
                     }
                 }
                 "stop" -> { AltronStarter.stop(this); result.success(true) }
+                "canOverlay" -> result.success(Settings.canDrawOverlays(this))
                 else -> result.notImplemented()
             }
         }

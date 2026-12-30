@@ -18,6 +18,8 @@ import 'caller_api.dart';
 import 'caller_controller.dart';
 import 'altron_tab.dart';
 import 'calls_screen.dart';
+import 'engine_screen.dart';
+import 'home_screen.dart';
 import 'demo_client.dart';
 import 'leads_screen.dart';
 import 'lead_screen.dart';
@@ -101,7 +103,10 @@ class _CallerHomeState extends State<CallerHome> with WidgetsBindingObserver {
     _c = context.read<CallerController>();
     _c.addListener(_react);
     WidgetsBinding.instance.addObserver(this);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _react());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _react();
+      Altron.autoStart(_c);
+    });
   }
 
   @override
@@ -160,7 +165,10 @@ class _CallerHomeState extends State<CallerHome> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final c = context.watch<CallerController>();
     final lead = c.me?.teamLead ?? false;
-    final tabs = [('Altron', Icons.graphic_eq), ('Today', Icons.today), ('Leads', Icons.people), ('Calls', Icons.history), if (lead) ('WhatsApp', Icons.chat), if (lead) ('Team', Icons.leaderboard)];
+    // 31 Dec 2026 (founder): Home with the numbers first; no Altron tab (Altron starts by itself, settings in the menu);
+    // Lead Engine for the owner and team leads.
+    final tabs = [('Home', Icons.insights), ('Today', Icons.today), ('Leads', Icons.people), ('Calls', Icons.history),
+      if (lead) ('WhatsApp', Icons.chat), if (lead) ('Team', Icons.leaderboard), if (lead) ('Engine', Icons.rocket_launch)];
     final tab = _tab.clamp(0, tabs.length - 1);
     return Scaffold(
       appBar: AppBar(
@@ -180,12 +188,19 @@ class _CallerHomeState extends State<CallerHome> with WidgetsBindingObserver {
                 Navigator.of(context).push(MaterialPageRoute(
                     builder: (ctx) => PermissionsScreen(onDone: () => Navigator.of(ctx).pop())));
               }
-              if (v == 'out') c.signOut();
+              if (v == 'altron') {
+                Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AltronSettingsScreen()));
+              }
+              if (v == 'out') {
+                Altron.signOut();
+                c.signOut();
+              }
               if (v == 'auto') c.setAutoAdd(!c.autoAdd);
             },
             itemBuilder: (_) => [
               PopupMenuItem(enabled: false, child: Text(c.me?.name ?? '')),
               CheckedPopupMenuItem(value: 'auto', checked: c.autoAdd, child: const Text('Add new numbers as leads')),
+              const PopupMenuItem(value: 'altron', child: Text('Altron')),
               const PopupMenuItem(value: 'perms', child: Text('Permissions')),
               if (!c.demo) const PopupMenuItem(value: 'out', child: Text('Sign out')),
             ],
@@ -193,7 +208,8 @@ class _CallerHomeState extends State<CallerHome> with WidgetsBindingObserver {
         ],
       ),
       body: switch (tabs[tab].$1) {
-        'Altron' => const AltronTab(),
+        'Home' => const HomeScreen(),
+        'Engine' => const EngineScreen(),
         'Calls' => const CallsScreen(),
         'Leads' => const LeadsScreen(),
         'Team' => const TeamScreen(),
@@ -201,6 +217,7 @@ class _CallerHomeState extends State<CallerHome> with WidgetsBindingObserver {
         _ => const TodayScreen(),
       },
       bottomNavigationBar: NavigationBar(
+        labelBehavior: tabs.length > 5 ? NavigationDestinationLabelBehavior.onlyShowSelected : null,
         selectedIndex: tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         destinations: [for (final t in tabs) NavigationDestination(icon: Icon(t.$2), label: t.$1)],

@@ -60,7 +60,8 @@ class _LeadsScreenState extends State<LeadsScreen> {
   @override
   Widget build(BuildContext context) {
     final now = context.watch<CallerController>().now;
-    final all = _counts.values.fold<int>(0, (a, b) => a + ((b as num?)?.toInt() ?? 0));
+    // 31 Dec 2026: "All leads" leaves out enrolled people (the server does too); they have their own chip.
+    final all = _counts.entries.where((e) => e.key != 'customer').fold<int>(0, (a, e) => a + ((e.value as num?)?.toInt() ?? 0));
     return Column(children: [
       Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
@@ -85,7 +86,7 @@ class _LeadsScreenState extends State<LeadsScreen> {
             Padding(
               padding: const EdgeInsets.only(right: 6, top: 4),
               child: ChoiceChip(
-                label: Text('${h.isEmpty ? 'All' : heatLabels[h]} ${h.isEmpty ? all : (_counts[h] ?? 0)}'),
+                label: Text('${h.isEmpty ? 'All leads' : h == 'customer' ? 'Enrolled' : heatLabels[h]} ${h.isEmpty ? all : (_counts[h] ?? 0)}'),
                 selected: _heat == h,
                 onSelected: (_) {
                   setState(() => _heat = h);

@@ -92,6 +92,13 @@ android {
 
     // lintVitalAnalyzeRelease crashes inside lint itself on AGP 9.3.1 (NoSuchMethodError in JavaDocParser), not on
     // our code. Skip it on release builds; turn back on after the next AGP update.
+    // 31 Dec 2026: native libraries compressed inside the APK, so the team APK fits a 30 MB chat attachment.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     lint {
         checkReleaseBuilds = false
     }

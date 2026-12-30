@@ -99,6 +99,15 @@ class WakeService : Service(), RecognitionListener {
             getSharedPreferences("altron", MODE_PRIVATE).edit()
                 .putString("key", k).putString("api", intent.getStringExtra("api") ?: "").apply()
         }
+        // 31 Dec 2026 (founder): a name of the user's own to call Altron by, set in the app's settings
+        intent?.getStringExtra("wake")?.let { w ->
+            val clean = w.lowercase().replace(Regex("[^a-z ]"), " ").trim().replace(Regex(" +"), " ")
+            val p = getSharedPreferences("altron", MODE_PRIVATE)
+            if (clean != (p.getString("wake", "") ?: "")) {
+                p.edit().putString("wake", clean).apply()
+                if (speech != null) { quiet(); listen() }   // hear the new name from now on
+            }
+        }
         // the plain "Sir, aapka phone aa raha hai" ready before any ring, so the first words come at once
         if (!voiceFile("").exists()) Thread { fetchVoice("") }.start()
         when (intent?.action) {
@@ -144,7 +153,7 @@ class WakeService : Service(), RecognitionListener {
         val m = model ?: return
         if (speech != null || web != null || inCall) return
         try {
-            val r = Recognizer(m, 16000.0f, GRAMMAR).apply { setWords(true) }
+            val r = Recognizer(m, 16000.0f, grammar()).apply { setWords(true) }
             speech = SpeechService(r, 16000.0f).also { it.startListening(this) }
         } catch (e: Exception) {
             // The voice page that just closed can hold the microphone a moment longer: try again shortly.
@@ -168,11 +177,34 @@ class WakeService : Service(), RecognitionListener {
             val one = w.optString("word") in ONE_WORD && w.optDouble("conf") >= MIN_CONF
             val two = a != null && a.optString("word") in FIRST && w.optString("word") == "tron" &&
                 a.optDouble("conf") >= MIN_CONF && w.optDouble("conf") >= MIN_CONF
-            if (one || two) {
+            if (one || two || custom(words, i)) {
                 main.post { talk() }
                 return
             }
         }
+    }
+
+    /** The custom name's words, from the settings ("" when none). Altron and Jarvis keep working beside it. */
+    private fun wakeWords(): List<String> =
+        (getSharedPreferences("altron", MODE_PRIVATE).getString("wake", "") ?: "").split(" ").filter { it.length >= 2 }
+
+    /** The fixed grammar plus the custom name's words. A word the offline model does not know is dropped by Vosk, so a
+     *  rare name may not wake it: the settings screen says to pick a common English-sounding name in that case. */
+    private fun grammar(): String {
+        val extra = wakeWords().filter { !GRAMMAR.contains("\"$it\"") }
+        if (extra.isEmpty()) return GRAMMAR
+        return GRAMMAR.dropLast(1) + extra.joinToString("") { ", \"$it\"" } + "]"
+    }
+
+    /** Word i ends the custom name, every word of it heard in order at MIN_CONF or more. */
+    private fun custom(words: org.json.JSONArray, i: Int): Boolean {
+        val name = wakeWords()
+        if (name.isEmpty() || i + 1 < name.size) return false
+        for (k in name.indices) {
+            val w = words.getJSONObject(i - name.size + 1 + k)
+            if (w.optString("word") != name[k] || w.optDouble("conf") < MIN_CONF) return false
+        }
+        return true
     }
 
     override fun onResult(hypothesis: String?) = heard(hypothesis)

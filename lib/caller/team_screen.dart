@@ -1,6 +1,7 @@
 // For team leads: everyone's numbers, and the leads nobody has yet, dealt out to the team in turn.
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../constants/app_colors.dart';
@@ -14,12 +15,112 @@ class TeamScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => const DefaultTabController(
-        length: 2,
+        length: 3,
         child: Column(children: [
-          TabBar(labelColor: AppColors.primary, tabs: [Tab(text: 'Leaderboard'), Tab(text: 'Unassigned')]),
-          Expanded(child: TabBarView(children: [Leaderboard(), UnassignedLeads()])),
+          TabBar(labelColor: AppColors.primary, tabs: [Tab(text: 'Leaderboard'), Tab(text: 'Work log'), Tab(text: 'Unassigned')]),
+          Expanded(child: TabBarView(children: [Leaderboard(), WorkLog(), UnassignedLeads()])),
         ]),
       );
+}
+
+/// Who did what and when (31 Dec 2026, founder: "jiske paas login hai uska naam, taaki dekh paaye kab kisne kitna kaam
+/// kiya"): a line per person with their counts and when they were last active, then every call, note and WhatsApp in
+/// order, newest first.
+class WorkLog extends StatefulWidget {
+  const WorkLog({super.key});
+
+  @override
+  State<WorkLog> createState() => _WorkLogState();
+}
+
+class _WorkLogState extends State<WorkLog> {
+  int _days = 1;
+  Map<String, dynamic>? _data;
+  String? _problem;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _problem = null);
+    try {
+      final d = await context.read<CallerController>().api.teamActivity(_days);
+      if (mounted) setState(() => _data = d);
+    } on CallerError catch (e) {
+      if (mounted) setState(() => _problem = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _problem = 'Could not load the work log. Pull down to try again.');
+    }
+  }
+
+  static String _at(dynamic iso) {
+    final t = DateTime.tryParse('${iso ?? ''}')?.toLocal();
+    if (t == null) return '';
+    final now = DateTime.now();
+    final sameDay = t.year == now.year && t.month == now.month && t.day == now.day;
+    return sameDay ? DateFormat('h:mm a').format(t) : DateFormat('d MMM, h:mm a').format(t);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final people = ((_data?['people'] as List?) ?? const []).map((e) => (e as Map).cast<String, dynamic>()).toList();
+    final events = ((_data?['events'] as List?) ?? const []).map((e) => (e as Map).cast<String, dynamic>()).toList();
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(padding: const EdgeInsets.all(12), children: [
+        Wrap(spacing: 8, children: [
+          for (final d in const [1, 7])
+            ChoiceChip(
+              label: Text(d == 1 ? 'Today' : 'Last 7 days'),
+              selected: _days == d,
+              onSelected: (_) {
+                setState(() => _days = d);
+                _load();
+              },
+            ),
+        ]),
+        const SizedBox(height: 8),
+        if (_problem != null)
+          Column(children: [Text(_problem!), TextButton(onPressed: _load, child: const Text('Try again'))])
+        else if (_data == null)
+          const Center(child: Padding(padding: EdgeInsets.all(24), child: CircularProgressIndicator()))
+        else if (events.isEmpty)
+          const Padding(padding: EdgeInsets.all(24), child: Text('No work logged in this period yet.', textAlign: TextAlign.center))
+        else ...[
+          for (final p in people)
+            Card(
+              child: ListTile(
+                leading: CircleAvatar(backgroundColor: AppColors.primaryLight, foregroundColor: Colors.white,
+                    child: Text('${p['by']}'.isEmpty ? '?' : '${p['by']}'[0].toUpperCase())),
+                title: Text('${p['by']}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: Text('${p['calls']} calls · ${p['whatsapp']} WhatsApp · ${p['notes']} notes\nLast active ${_at(p['last_at'])}'),
+                isThreeLine: true,
+              ),
+            ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(4, 12, 4, 6),
+            child: Text('Everything, newest first', style: TextStyle(fontWeight: FontWeight.w800)),
+          ),
+          for (final e in events)
+            ListTile(
+              dense: true,
+              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+              leading: Icon(
+                e['kind'] == 'call' ? Icons.call : e['kind'] == 'whatsapp' ? Icons.chat : Icons.sticky_note_2_outlined,
+                color: e['kind'] == 'whatsapp' ? AppColors.whatsapp : AppColors.primary,
+              ),
+              title: Text('${e['by']} · ${'${e['name']}'.isEmpty ? e['phone'] : e['name']}',
+                  style: const TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text('${e['text']}'),
+              trailing: Text(_at(e['at']), style: const TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+            ),
+        ],
+      ]),
+    );
+  }
 }
 
 String talk(int s) => s >= 3600 ? '${s ~/ 3600}h ${(s % 3600) ~/ 60}m' : '${s ~/ 60}m';
