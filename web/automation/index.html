@@ -504,9 +504,10 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
         '<text x="' + (L - 6) + '" y="' + (+y + 4) + '" fill="#9FB0C3" font-size="11" text-anchor="end">' + fmt(v) + (unit === '%' ? '%' : '') + '</text>';
     }
     const span = t1 - t0, day = 86400000;
-    const step = span <= 1.5 * day ? 3 * 3600000 : span <= 10 * day ? day : 5 * day;
-    let tk = new Date(t0); tk.setMinutes(0, 0, 0);
-    if (step >= day) tk.setHours(0); else tk.setHours(Math.ceil(tk.getHours() / 3) * 3);
+    const step = span <= 2.5 * 3600000 ? 15 * 60000 : span <= 9 * 3600000 ? 3600000 : span <= 1.5 * day ? 3 * 3600000 : span <= 10 * day ? day : 5 * day;
+    let tk = new Date(t0); tk.setSeconds(0, 0);
+    if (step >= day) tk.setHours(0, 0); else if (step >= 3 * 3600000) { tk.setMinutes(0); tk.setHours(Math.ceil(tk.getHours() / 3) * 3); }
+    else { const m = step / 60000; tk.setMinutes(Math.ceil(tk.getMinutes() / m) * m); }
     for (let t = tk.getTime(); t <= t1; t += step) {
       if (t < t0) continue;
       const x = X(t).toFixed(1), dt = new Date(t);
@@ -531,7 +532,7 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
     ht.textContent = fmt(best[1]) + (c.unit ? ' ' + c.unit : '') + ' · ' + new Date(best[0]).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const right = px > c.W / 2; ht.setAttribute('x', right ? px - 8 : px + 8); ht.setAttribute('text-anchor', right ? 'end' : 'start'); ht.setAttribute('visibility', 'visible');
   }
-  const RANGES = [[24, '24 hours'], [168, '7 days'], [720, '30 days']];
+  const RANGES = [[1, '1 hour'], [6, '6 hours'], [24, '24 hours'], [168, '7 days'], [720, '30 days']];
   let chartHours = 24;
   async function loadCharts(id) {
     const d = devices.find((x) => x.id === id), box = $('dCharts'); if (!d || !box) return;
@@ -541,7 +542,10 @@ Location:   "gps": {"lat": 23.2599, "lon": 77.4126}</pre>
       const h = await call('/devices/' + id + '/history?hours=' + chartHours);
       chartPts.length = 0;
       const ws = widgetsOf(d).filter((w) => w.chart || w.kind === 'gauge');
-      const charts = ws.map((w) => '<h3 style="font-size:15px;margin:14px 0 6px">' + esc(w.label) + '</h3>' + chart(h.readings, w.key, w.unit, h.from, h.to, h.bucket_s)).join('');
+      // 30 Dec 2026: latest value beside each chart title, so a short live stretch at the right edge is still easy to read.
+      const now = (key) => { for (let i = h.readings.length - 1; i >= 0; i--) { const r = h.readings[i], v = r.values[key]; if (typeof v === 'number') return ' <span class="note" style="font-weight:400">· now ' + fmt(v) + (w2u[key] === '%' ? '%' : w2u[key] ? ' ' + esc(w2u[key]) : '') + ' (' + esc(ago(Math.max(0, Math.round((Date.now() - Date.parse(r.at)) / 1000)))) + ')</span>'; } return ''; };
+      const w2u = {}; ws.forEach((w) => { w2u[w.key] = w.unit; });
+      const charts = ws.map((w) => '<h3 style="font-size:15px;margin:14px 0 6px">' + esc(w.label) + now(w.key) + '</h3>' + chart(h.readings, w.key, w.unit, h.from, h.to, h.bucket_s)).join('');
       const bat = h.readings.some((r) => r.battery_percent != null) ? '<h3 style="font-size:15px;margin:14px 0 6px">Battery</h3>' + chart(h.readings.map((r) => ({ at: r.at, values: { b: r.battery_percent } })), 'b', '%', h.from, h.to, h.bucket_s) : '';
       box.innerHTML = charts + bat || '<p class="note">No readings in this period.</p>';
     } catch (e) { box.innerHTML = '<p class="err">' + esc(e.message) + '</p>'; }
